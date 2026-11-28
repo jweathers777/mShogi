@@ -32,6 +32,15 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(affected(['tools/ci_checks.py']), (False, False))
         self.assertTrue(tooling_affected(['.githooks/pre-commit']))
 
+    def test_wire_sources_generator_and_output_select_the_frontend_gate(self):
+        for path in ('crates/mshogi-core/src/game.rs', 'crates/mshogi-engine/src/adapter.rs',
+                     'crates/mshogi-desktop-session/src/shared.rs', 'desktop/src/wire.generated.ts',
+                     'desktop/scripts/wire-types/src/schema.rs', 'desktop/scripts/wire-types/Cargo.lock'):
+            with self.subTest(path=path):
+                self.assertIn('frontend', checks.integration_suites([path]))
+                self.assertTrue(plan('rust', 'push', {}, [path])['frontend'])
+        self.assertEqual(checks.integration_suites(['desktop/src/wire.generated.ts']), ['frontend'])
+
     def test_position_changes_run_both_sides_locally_and_in_routine_ci(self):
         for game in ('chess', 'shogi', 'xiangqi', 'tori', 'chu', 'tenjiku'):
             native = f'crates/mshogi-core/src/{game}/legal.rs'

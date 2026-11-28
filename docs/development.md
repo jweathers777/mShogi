@@ -133,6 +133,26 @@ Chess position, shared traversal and build configuration changes also select
 divides and published deep bitboard totals in release mode. Run any of these
 suites directly with `python3 tools/checks.py run --suite NAME`.
 
+### Desktop wire types
+
+Rust owns the desktop JSON contract. After a contract change, run
+`npm --prefix desktop run wire:generate` and commit
+[the declarations](../desktop/src/wire.generated.ts). The generator uses Syn
+and Serde's derive metadata to read the source. Its [catalog](../desktop/scripts/wire-types/src/catalog.rs)
+names the boundary types, the underlying declarations for custom serializers,
+and the associated types of the five generic engine adapters. Update these
+entries when a serializer or adapter changes representation. Opaque actions
+keep their wire spelling. The embedded canonical record payload stays opaque
+to the UI.
+
+[Session presentation types](../desktop/src/sessionTypes.ts) narrow the
+generated envelope to the active game and the commands its controls expose.
+The game menu owns the display names and order. `npm --prefix desktop run check`
+checks freshness and compiles the UI and Rust fixture literals in one strict
+TypeScript run. Its Rust build is limited to the small standalone generator.
+Routine CI uses this frontend gate for changes to the UI, generator or shared
+Rust contracts.
+
 ## CI
 
 Pushes to any branch, and pull requests to `main`, run the

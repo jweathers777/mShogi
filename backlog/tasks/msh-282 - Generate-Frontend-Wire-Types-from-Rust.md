@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T22:41:00Z'
+updated_date: '2026-11-28T22:53:00Z'
 labels:
   - technical-debt
   - model:large
@@ -33,8 +33,16 @@ Build on the shared frontend types from MSH-264 by making authoritative Rust def
 - [ ] #5 Use a maintainable generation mechanism and retain the existing serialization and frontend contract tests.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Read the desktop DTOs with Syn and Serde metadata in a standalone development tool. Generate the command input, snapshot, execution and identity declarations and keep runtime refinements in the frontend. Check the output on shared contract changes through the existing check policy. Verify the contract tests, deterministic output, stale detection, review and platform CI.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Generate wire types from the Rust definitions and module boundaries left by MSH-280 and MSH-281. Reuse the simplified square-board consumers from MSH-279 and the check infrastructure from MSH-277. Keep presentation types in the frontend.
+
+Checkpoint on codex/msh-282-wire-types. The standalone generator reads the desktop, engine and core contracts with Syn and Serde derive metadata (both MIT/Apache-2.0). The UI and all 115 Rust frontend fixtures pass strict TypeScript. Generator Clippy and freshness pass. Next: fresh review, integration checks, required platform CI, and cleanup.
 <!-- SECTION:NOTES:END -->

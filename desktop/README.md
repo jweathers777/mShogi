@@ -69,8 +69,10 @@ notarization arrangement. macOS local builds use the normal Tauri application
 bundle; production distribution signing and minimum OS release policy remain
 MSH-58 work in M6.
 
-`npm run check` checks strict TypeScript; `npm test` runs focused interaction
-tests against generated snapshots. `npm run build` builds embedded web
+`npm run check` checks the generated wire contract, strict TypeScript and the
+Rust snapshot fixtures. Run `npm run wire:generate` after changing the
+[Rust contract](../docs/development.md#desktop-wire-types). `npm test` runs focused
+interaction tests against those snapshots. `npm run build` builds embedded web
 assets. In `src-tauri`, `cargo fmt --all -- --check`,
 `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked`
 verify the desktop host. CI builds the normal packages on Windows,

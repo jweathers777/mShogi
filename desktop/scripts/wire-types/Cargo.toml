@@ -1,0 +1,13 @@
+[package]
+name = "mshogi-wire-types"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# A development tool. Reading the Rust sources does not build the engine or host.
+[workspace]
+
+[dependencies]
+quote = "1"
+syn = { version = "2", features = ["full"] }
+serde_derive_internals = "=0.29.1"

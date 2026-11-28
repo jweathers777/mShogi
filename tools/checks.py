@@ -35,9 +35,10 @@ def changed(root, base=None, staged=False):
 def format_commands(root, paths):
     """Use Cargo's edition/config handling, selecting packages without compiling."""
     manifests = sorted(root.glob('crates/*/Cargo.toml'))
-    host = root / 'desktop/src-tauri/Cargo.toml'
-    if host.exists():
-        manifests.append(host)
+    for package in ('desktop/src-tauri', 'desktop/scripts/wire-types'):
+        manifest = root / package / 'Cargo.toml'
+        if manifest.exists():
+            manifests.append(manifest)
     broad = any(p in ('Cargo.toml', 'rust-toolchain.toml', 'rust-toolchain',
                       'rustfmt.toml', '.rustfmt.toml') or p.startswith('.cargo/') for p in paths)
     commands = []

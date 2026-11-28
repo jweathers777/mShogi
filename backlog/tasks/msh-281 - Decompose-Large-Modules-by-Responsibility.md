@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T22:27:00Z'
+updated_date: '2026-11-28T22:35:00Z'
 labels:
   - technical-debt
   - model:large
@@ -45,4 +45,6 @@ Re-inventory the named modules after MSH-278, MSH-280 and MSH-279. Chess consoli
 Inventory after MSH-278/280/279: the desktop has parallel installed and worker game enums plus repeated stop/install dispatch. game_session mixes snapshot projection with commands. The console adapter reaches into its worker lock. Tauri duplicates verification preset metadata across the menu and callback. Alpha-beta shares private per-ply buffers, PV and history across main search and quiescence; a file split alone adds no owner. EngineGame and the five-game result validator serve independent protocol, desktop and runner consumers; Chess retains its matched claim/PV semantics. Wire generation belongs to MSH-282.
 
 Checkpoint on codex/msh-281-decompose-modules: admission and installed state now use ActiveGame; runtime metadata belongs to the controller. Snapshots, console worker ownership and verification window presets have separate owners. All 196 desktop session tests with verification and 8 console unit tests passed. Next: fresh review, compare fixed-work protocol output, run the shared gate and targeted CI, integrate.
+
+Release comparison on Apple silicon, 504006f vs 7a77b4c, USI and Xiangqi UCI go depth 3 nodes 50000. Each of six positions returned the same depth, nodes, score, PV and move in five alternating pairs. Median total time across the three positions per game: Shogi 9.229 to 9.236 ms, Xiangqi 15.440 to 15.482 ms. All 159 generated desktop fixtures matched byte for byte. The fresh review cleared the diff. On codex/msh-281-decompose-modules the remaining work is to finish the shared and cross-platform checks, then integrate.
 <!-- SECTION:NOTES:END -->

@@ -1,10 +1,11 @@
 ---
 id: MSH-283
 title: Reconcile Documentation with Current Implementation
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T20:55:00Z'
+updated_date: '2026-11-28T23:11:00Z'
 labels:
   - technical-debt
   - model:medium

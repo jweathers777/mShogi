@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T22:14:00Z'
+updated_date: '2026-11-28T22:19:00Z'
 labels:
   - technical-debt
   - model:large
@@ -33,8 +33,16 @@ Follow up MSH-239 and MSH-264 by evaluating duplication among Board, SquareBoard
 - [ ] #5 Verify frontend behavior and appearance at supported window sizes.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Use one square grid and choice controller for all five square-board games and the verification fixture. Compose the selected artwork and hand trays in the product frame. Preserve the three square-board layouts and the Xiangqi intersection renderer. Check behavior, compare browser renders against the claim commit at the supported sizes, and get a fresh review.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Use the refreshed Tenjiku analysis and engine-play snapshots from MSH-289 as the starting point for frontend verification. Consolidate square-board presentation before MSH-282 migrates the surviving components to generated wire types.
+
+Checkpoint on codex/msh-279-square-board. The five square-board games use one grid. Hand trays and tile artwork compose in the product frame. Strict TypeScript and the production build pass. All 27 Chromium screenshots match the claim commit at 760 × 650, 1180 × 820 and 960 × 1000, including four refreshed Tenjiku fixtures. Next: fresh review, shared checks and integration.
 <!-- SECTION:NOTES:END -->

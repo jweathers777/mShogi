@@ -32,6 +32,9 @@ command. Preferences share one settings shape across all games. The frontend
 uses one `useGameSession` owner and `ApplicationView` for all games. The
 shared board choice controller handles selection, completion and cancellation
 with game-specific geometry and choices supplied by the active game.
+Chess and the four shogi games share one square grid. The game supplies its
+piece artwork. Standard Shogi and Tori also place hand trays by each player.
+Xiangqi uses its own intersection grid with the same choice controller.
 
 The controller captures operation authority before starting a private
 admission job. The host holds one exclusive lifecycle reservation through its

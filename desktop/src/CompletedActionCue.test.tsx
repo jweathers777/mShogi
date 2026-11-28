@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { TestBoard as Board } from "./testing/TestBoard";
 
-import { ShogiBoard } from "./product/ShogiBoard";
+import { SquareBoard } from "./product/SquareBoard";
 import { XiangqiBoard } from "./product/XiangqiBoard";
 import { GameBoard } from "./product/GameBoard";
 
@@ -47,7 +47,7 @@ it("distinguishes ordered same-endpoint compound actions including return to ori
   expect(document.querySelector(".completed-action-route")?.getAttribute("data-route")).toBe("e2>f3>e2");
 });
 it("draws a Shogi drop destination only and retains separate inspection/selection semantics", () => {
-  render(<ShogiBoard snapshot={shogiJson as ShogiSnapshot} disabled={false} onPlay={vi.fn()} completedAction={{ ...action, origin: { kind: "hand", owner: "sente", piece_kind: "pawn" }, steps: ["5e"] }} />);
+  render(<SquareBoard snapshot={shogiJson as ShogiSnapshot} disabled={false} onPlay={vi.fn()} completedAction={{ ...action, origin: { kind: "hand", owner: "sente", piece_kind: "pawn" }, steps: ["5e"] }} />);
   expect(marks("origin")).toEqual([]); expect(marks("destination")).toEqual(["5e"]);
   const cue = document.querySelector('[data-last-move="destination"]')!;
   expect(cue.getAttribute("data-cue-signature")).toBe("double-underline");

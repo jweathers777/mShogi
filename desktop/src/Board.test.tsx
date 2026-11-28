@@ -183,7 +183,7 @@ it("keeps a marked inspection destination read-only, then permits explicit frien
 it("keeps live inspection help in the shell footer without changing board selection or keyboard clearing", async () => {
   const onPlay = vi.fn(), onInspect = vi.fn().mockResolvedValue(inspectedPawn);
   const { container } = render(<Board pieces={standard.pieces} choices={standard.choices} version={0} orientation="white" disabled={false} humanOwner="white" onPlay={onPlay} onInspect={onInspect} inspectionDisabled={false}
-    frame={(board, footer, focus) => <div {...focus}><div className="slot">{board}</div><footer>{footer}</footer></div>} />);
+    frame={({ board, footer, interaction }) => <div onFocusCapture={interaction.onFocusCapture} onBlurCapture={interaction.onBlurCapture}><div className="slot">{board}</div><footer>{footer}</footer></div>} />);
   const help = container.querySelector("footer")!;
   expect(help.textContent).toContain("Arrows: move focus");
   expect(container.querySelector(".slot .board-help")).toBeNull();

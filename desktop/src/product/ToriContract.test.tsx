@@ -7,10 +7,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { invoke } from "@tauri-apps/api/core";
-import { ShogiBoard as ShogiBoardForTori } from "./ShogiBoard";
 import { GameBoard } from "./GameBoard";
 import { GameHistory } from "./GameSessionPanels";
-import { ShogiBoard } from "./ShogiBoard";
+import { SquareBoard } from "./SquareBoard";
 
 import contractJson from "../__fixtures__/shared-tori-contract.json";
 import capturedJson from "../__fixtures__/shared-tori-captured-promoted.json";
@@ -93,7 +92,7 @@ it("retires a delayed inspection across exact selection and game replacement", a
 });
 it("cannot override historical admission with disabled=false, while readonly inspection stays enabled", async () => {
   const snapshot = historyJson as unknown as ToriSnapshot, onPlay = vi.fn();
-  const onInspect = vi.fn().mockResolvedValue(null); render(<ShogiBoard snapshot={snapshot} disabled={false} inspectionDisabled={false} onInspect={onInspect} onPlay={onPlay} />);
+  const onInspect = vi.fn().mockResolvedValue(null); render(<SquareBoard snapshot={snapshot} disabled={false} inspectionDisabled={false} onInspect={onInspect} onPlay={onPlay} />);
   await userEvent.click(screen.getByRole("button", { name: "4g, Sente Phoenix" })); expect(onPlay).not.toHaveBeenCalled(); expect(onInspect).toHaveBeenCalledWith("4g");
 });
 it("projects only board rows, nonmove events and selected completed geometry", () => {
@@ -205,7 +204,7 @@ it("keeps finished Tori in the common shell without engineering prose, encoded P
 });
 it("preserves historical game labels and read-only inspection on the actual production renderer", async () => {
   const snapshot = historyJson as unknown as ToriSnapshot, onPlay = vi.fn(), onInspect = vi.fn().mockResolvedValue(null);
-  render(<ShogiBoardForTori snapshot={snapshot} disabled={false} inspectionDisabled={false} onInspect={onInspect} onPlay={onPlay} />);
+  render(<SquareBoard snapshot={snapshot} disabled={false} inspectionDisabled={false} onInspect={onInspect} onPlay={onPlay} />);
   await userEvent.click(screen.getByRole('button', { name: '4g, Sente Phoenix' }));
   expect(onPlay).not.toHaveBeenCalled(); expect(onInspect).toHaveBeenCalledWith('4g');
 });

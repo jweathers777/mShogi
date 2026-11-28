@@ -1,6 +1,5 @@
 import type { CompletedActionGeometry, GameSnapshot, Operation } from "../sessionTypes";
 
-import { ShogiBoard } from "./ShogiBoard";
 import { SquareBoard } from "./SquareBoard";
 import { XiangqiBoard } from "./XiangqiBoard";
 import { useMovementInspection } from "./useMovementInspection";
@@ -17,7 +16,6 @@ export function GameBoard({ snapshot, disabled, inspectionDisabled, command, com
     onPlay: (action: string) => { void command({ kind: "play", action }); },
     completedAction: completedAction === undefined ? snapshot.moves.last_action : completedAction,
   };
-  if (snapshot.game === "shogi" || snapshot.game === "tori") return <ShogiBoard snapshot={snapshot} {...props} />;
   if (snapshot.game === "xiangqi") return <XiangqiBoard snapshot={snapshot} {...props} />;
   return <SquareBoard snapshot={snapshot} {...props} />;
 }

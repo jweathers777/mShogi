@@ -715,6 +715,14 @@ mod prefix_identity_tests {
         .unwrap();
         let terminal = GameRecord::from_game(&game);
         assert_eq!(game.position(), Game::new().position());
+        assert_eq!(terminal.prefix(0).unwrap().conclusion(), None);
+        assert_eq!(
+            terminal.prefix(1).unwrap().conclusion(),
+            Some(Conclusion::Win {
+                winner: Side::Gote,
+                reason: WinReason::Resignation,
+            })
+        );
         assert!(terminal.has_prefix(&empty));
         assert!(terminal.has_prefix(&terminal));
         assert!(!empty.has_prefix(&terminal));
@@ -736,6 +744,10 @@ mod prefix_identity_tests {
             .unwrap(),
         );
         let root = GameRecord::from_game(&root);
+        assert_eq!(
+            root.prefix(0).unwrap().conclusion(),
+            Some(Conclusion::Draw(DrawReason::Length))
+        );
         assert!(root.has_prefix(&root));
         assert!(!root.has_prefix(&empty));
     }

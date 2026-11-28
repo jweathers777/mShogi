@@ -1,10 +1,11 @@
 ---
 id: MSH-284
 title: Confirm the Adams Tenjiku heavy-piece development pattern at ordinary clocks
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-11-27T22:25:00Z'
-updated_date: '2026-11-28T20:54:00Z'
+updated_date: '2026-11-28T23:23:00Z'
 labels:
   - tenjiku
   - strength

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T21:58:00Z'
+updated_date: '2026-11-28T22:01:00Z'
 labels:
   - technical-debt
   - model:large
@@ -50,4 +50,6 @@ Inventory. Board history needs the previous position, reversible-move flag and c
 Retained bounds and measurements. Chess UCI permits depth 128, optional nodes and combined limits. Internal Chess analysis caps depth at 8 and nodes at five million. The five finite root adapters cap depth at 64 and PV length at eight; Chess reports board plies up to its selective depth plus a final claim. Fixed Chess movetime starts at private search, while a game-clock request charges setup. Other internal adapters charge setup and reserve validation time. Protocol 7 sends the whole Chess history; it lacks a typed admitted Chess suffix. Other games already have an atomic command/effect delta. The Chess match runner needs its separate timestamped match record to reproduce rejections, clocks and outcomes; it uses the common experiment scheduler and statistics. Current baseline zero-work round trips through a kept child cost 1.568 ms at start and 2.231 ms at 193 plies on M1 Pro. The full record is 10,338 request bytes for the latter. No measured need warrants a new Chess delta/transaction format.
 
 Checkpoint on codex/msh-280-chess-specializations, based on 646cabe. The serial worker/poll path and redundant shape checks are removed. UCI and the playing algorithm retain their contracts. The frozen depth-4 blunder screen avoided 80/146 recorded mistakes, matching 19 reference moves. Next: compare all candidate observations, get fresh review, finish local and process CI checks and integrate.
+
+Fresh review found that the experiment runner repeated Chess shape checks and accepted the Xiangqi-only Unresolved status on direct admission. The runner now uses the engine shape check and still admits every PV action and claim through ChessMatch. A regression checks refusal and exact preservation of the match. All 21 focused experiment tests passed. Next on codex/msh-280-chess-specializations: finish the workspace, signature, blunder and process checks. The first signature invocation supplied the benchmark positions field where the harness requires openings; repeat with the same 18 unmodified rows under its required field.
 <!-- SECTION:NOTES:END -->

@@ -146,7 +146,7 @@ impl Telemetry {
         (self.selective_depth <= mshogi_search::search::MAX_DEPTH).then_some(self.selective_depth)
     }
 
-    fn valid_selective_shape(&self, limits: WorkLimits) -> bool {
+    fn valid_selective_shape(&self) -> bool {
         let Some(bound) = self.variation_depth_bound() else {
             return false;
         };
@@ -155,9 +155,7 @@ impl Telemetry {
             .iter()
             .filter(|choice| matches!(choice, EngineChoice::Move { .. }))
             .count();
-        self.completed_depth <= limits.depth
-            && self.nodes <= limits.nodes
-            && self.status != StopReason::Unresolved
+        self.status != StopReason::Unresolved
             && self.score.is_some() == (self.completed_depth > 0)
             && self.score.is_none_or(|score| {
                 score.unsigned_abs() <= mshogi_search::search::MATE_SCORE.unsigned_abs()
@@ -274,6 +272,13 @@ impl ChessResult {
     /// Check the decision, continuation shape and work against the submitted budget.
     /// The caller checks the game identity and admits the line through the rules.
     pub fn matches_limits(&self, limits: WorkLimits) -> bool {
+        self.telemetry()
+            .is_none_or(|t| t.completed_depth <= limits.depth && t.nodes <= limits.nodes)
+            && self.valid_shape()
+    }
+
+    /// Check the reported decision and search observations before admitting a match command.
+    pub fn valid_shape(&self) -> bool {
         let (telemetry, decision_matches) = match self {
             Self::Move { action, telemetry } => (
                 telemetry,
@@ -294,7 +299,7 @@ impl ChessResult {
             ),
             Self::Failure { failure } => return failure.message.len() <= MAX_STDERR_BYTES,
         };
-        decision_matches && telemetry.valid_selective_shape(limits)
+        decision_matches && telemetry.valid_selective_shape()
     }
 
     pub(crate) fn failure(kind: FailureKind, message: impl ToString) -> Self {

@@ -116,32 +116,12 @@ fn finished<T: Eq>(actual: Option<T>, reported: T) -> Result<Admission, String> 
     }
 }
 
-fn chess_choice(
+fn validate_chess_line(
     game: &chess::ChessMatch,
-    telemetry: &mshogi_engine::Telemetry,
-    choice: mshogi_engine::EngineChoice,
+    line: &[mshogi_engine::EngineChoice],
 ) -> Result<(), String> {
-    let bound = telemetry
-        .variation_depth_bound()
-        .ok_or("Chess selective depth exceeds its search bound")?;
-    if telemetry.completed_depth == 0
-        || telemetry.nodes == 0
-        || telemetry
-            .score
-            .is_none_or(|s| i64::from(s).abs() > i64::from(mshogi_search::search::MATE_SCORE))
-        || telemetry.principal_variation.first() != Some(&choice)
-        || telemetry
-            .principal_variation
-            .iter()
-            .filter(|choice| matches!(choice, mshogi_engine::EngineChoice::Move { .. }))
-            .count()
-            > usize::from(bound)
-        || telemetry.principal_variation.len() > usize::from(bound) + 1
-    {
-        return Err("Chess choice has no consistent completed search iteration".into());
-    }
     let mut pv = game.clone();
-    for (i, choice) in telemetry.principal_variation.iter().enumerate() {
+    for choice in line {
         if pv.conclusion().is_some() {
             return Err("Chess PV continues after game conclusion".into());
         }
@@ -149,8 +129,8 @@ fn chess_choice(
         let command = match choice {
             mshogi_engine::EngineChoice::Move { action } => chess::MatchCommand::Move(*action),
             mshogi_engine::EngineChoice::Claim { claim } => {
-                if claim.actor != actor || i + 1 != telemetry.principal_variation.len() {
-                    return Err("Chess PV claim actor/continuation invalid".into());
+                if claim.actor != actor {
+                    return Err("Chess PV claim actor disagrees with the side to move".into());
                 }
                 chess::MatchCommand::Claim {
                     reason: claim.reason,
@@ -366,13 +346,16 @@ fn admit_chess(
     let ExecutionResult::Chess { result } = result else {
         return Err("execution result belongs to a different game".into());
     };
+    if !result.valid_shape() {
+        return Err("Chess decision disagrees with its search observations".into());
+    }
+    if let Some(t) = result.telemetry()
+        && !t.principal_variation.is_empty()
+    {
+        validate_chess_line(game, &t.principal_variation)?;
+    }
     match result {
-        ChessResult::Move { action, telemetry } => {
-            chess_choice(
-                game,
-                telemetry,
-                mshogi_engine::EngineChoice::Move { action: *action },
-            )?;
+        ChessResult::Move { action, .. } => {
             chess_command(
                 game,
                 game.game().position().side_to_move(),
@@ -380,12 +363,7 @@ fn admit_chess(
             )?;
             Ok(Admission::Applied)
         }
-        ChessResult::Claim { claim, telemetry } => {
-            chess_choice(
-                game,
-                telemetry,
-                mshogi_engine::EngineChoice::Claim { claim: *claim },
-            )?;
+        ChessResult::Claim { claim, .. } => {
             chess_command(
                 game,
                 claim.actor,
@@ -400,13 +378,6 @@ fn admit_chess(
             finished(game.conclusion(), chess::MatchConclusion::Chess(*outcome))
         }
         ChessResult::Incomplete { telemetry } => {
-            if telemetry.completed_depth != 0
-                || telemetry.score.is_some()
-                || !telemetry.principal_variation.is_empty()
-                || telemetry.status == mshogi_engine::StopReason::Complete
-            {
-                return Err("Chess incomplete result claims completed work".into());
-            }
             Ok(Admission::Incomplete(format!("{:?}", telemetry.status)))
         }
         ChessResult::Failure { failure } => Ok(Admission::Failed(format!(
@@ -569,6 +540,16 @@ mod tests {
                 telemetry: move_telemetry("e2e5".parse().unwrap()),
             },
         };
+        let unresolved = ExecutionResult::Chess {
+            result: ChessResult::Incomplete {
+                telemetry: Telemetry {
+                    status: StopReason::Unresolved,
+                    ..telemetry()
+                },
+            },
+        };
+        assert!(state.admit(&unresolved).is_err());
+        same_root(&root, &state.root().unwrap());
         assert!(state.admit(&invalid).is_err());
         same_root(&root, &state.root().unwrap());
         let fallback = ExecutionResult::Chess {

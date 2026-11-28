@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T22:01:00Z'
+updated_date: '2026-11-28T22:04:00Z'
 labels:
   - technical-debt
   - model:large
@@ -52,4 +52,6 @@ Retained bounds and measurements. Chess UCI permits depth 128, optional nodes an
 Checkpoint on codex/msh-280-chess-specializations, based on 646cabe. The serial worker/poll path and redundant shape checks are removed. UCI and the playing algorithm retain their contracts. The frozen depth-4 blunder screen avoided 80/146 recorded mistakes, matching 19 reference moves. Next: compare all candidate observations, get fresh review, finish local and process CI checks and integrate.
 
 Fresh review found that the experiment runner repeated Chess shape checks and accepted the Xiangqi-only Unresolved status on direct admission. The runner now uses the engine shape check and still admits every PV action and claim through ChessMatch. A regression checks refusal and exact preservation of the match. All 21 focused experiment tests passed. Next on codex/msh-280-chess-specializations: finish the workspace, signature, blunder and process checks. The first signature invocation supplied the benchmark positions field where the harness requires openings; repeat with the same 18 unmodified rows under its required field.
+
+Release measurements, Apple M1 Pro, Rust 1.99.1, 646cabe vs b375c86. tools.strength.cli signature and blunders, depth 4 and 500,000 nodes. All 18 benchmark roots gave identical full results, including decisions, depth, selective depth, nodes, scores, stop reason and PV. All 146 development blunder rows were identical, with 80 avoided and 19 reference alternatives. Persistent internal-search, median of 41 timed zero-node replies: start 1.568 to 0.017 ms; 193-ply history 2.231 to 0.480 ms. This measures serial protocol overhead. Search policy and the clocked UCI path are unchanged, so no strength SPRT was applicable. Next: final checks, review confirmation and integration.
 <!-- SECTION:NOTES:END -->

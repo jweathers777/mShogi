@@ -1,19 +1,15 @@
 # Reproducible experiments (MSH-48)
 
-Current use follows the [selected strength roadmap](strength-roadmap.md)
-and AGENTS.md: engineering tests/tactics/profiling and small development matches
-support coherent conventional-engine implementation. Routine local matches have
-a 15-minute cumulative compute allowance per task; substantial/formal studies and
-multi-hour benchmarks require explicit owner approval at major engine/evaluation
-milestones. These tools and historical pilots are not instructions to run a
-formal study after every technique. The earlier MSH-49 depth-handicapped study
-is stopped; preserve its evidence rather than resume it.
+The [strength roadmap](strength-roadmap.md) gives the purpose of each
+comparison. Follow the [project compute rules](../../AGENTS.md#heavy-compute-and-run-data)
+for the machine, spending cap and run records.
 
-The existing `mshogi-match` runner now supports offline experiments with mShogi's
-actual supervised internal-search executable. It does not add a second rules
-engine, engine protocol, application runtime or Python dependency. The concrete
-Game owners admit every complete action. Chess additionally retains the
-untimed M2 MatchRecord; Full and timed internal matches are explicitly refused.
+The `mshogi-match` runner uses the supervised `internal-search` process for
+all six games. Each game's rules admit its complete actions. A Chess
+experiment root also contains an untimed `MatchRecord`. This preserves
+offers, accepted claims and ordered match commands for replay. When the
+experiment uses a Fischer clock, the runner records the balances and elapsed
+time for each step separately.
 
 ## Running and replaying
 
@@ -45,13 +41,11 @@ verified separately. Declared provenance and hashes are not authentication. The
 build dirty fingerprint covers tracked Rust source changes; commit all sources
 before reproducible acceptance runs, including newly created files.
 
-Internal protocol4 accepts depth/nodes and complete history, not arbitrary
-arguments, model files, options or a search seed. Those config fields are rejected.
-Internal model identity is explicitly `executable-embedded`; evaluator/search IDs
-where the existing protocol supplies them stay in actual telemetry. Chess's
-older telemetry has no separate evaluator ID. Effective executable identity and
-build receipt therefore identify its embedded evaluator. No model loading or
-learned evaluator is claimed here; that lifecycle belongs to MSH-55.
+The runner submits depth and node limits through the
+[internal execution protocol](../desktop/internal-execution-v4.md). A clocked
+step also supplies the move's allocated time. The experiment configuration
+identifies the executable and its build. These identify the embedded Chess
+evaluator. The other five adapters also report evaluator and search IDs.
 
 The seed selects a SHA256 counter/rejection permutation of the finite opening
 catalog each cycle. Every opening is visited once per cycle against every
@@ -66,7 +60,7 @@ remain responsible for detecting related diagrams imported as distinct roots.
 
 | Game / whole profile | Game choices and conclusions | Score interpretation / independent-opponent status |
 | --- | --- | --- |
-| Chess `mshogi.chess.match.v1` | Moves/claims in an untimed M2 match | Root-side static-evaluation/mate-distance telemetry; actual UCI adapter also supports existing clocked matches. Current own evaluator adds positional terms to material. |
+| Chess `mshogi.chess.match.v1` | Moves/claims in an untimed M2 match | Root-side search score in centipawns or mate distance in plies. The UCI adapter supports external clocked matches. |
 | Shogi `mshogi.shogi.csa36.v1` | Moves/drops/promotions and formal declaration | Game root-side heuristic/command-edge win distance; existing actual USI adapter available |
 | Xiangqi `mshogi.xiangqi.wxf2018.v1` | Moves, claims, pending adjudication | Game root-side score; pending stays unscored; existing actual Xiangqi UCI0–9 adapter available |
 | Tori `mshogi.tori.modern.v1` | Complete actions and conclusions | Perspective/score retained; compatible independent opponent not established |
@@ -75,9 +69,9 @@ remain responsible for detecting related diagrams imported as distinct roots.
 | Tenjiku `mshogi.tenjiku.muller-completed.v1` | Same authoritative API under the distinct accepted whole profile | Never pooled with Adams histories/results; compatible independent opponent not established |
 
 The exact profile IDs are authoritative in generated config/game records. The
-engine result alone determines a score. Experimental action/wall/artifact caps,
-cancellation, process failure and incomplete results end a game without a
-score. The runner can admit a legal move at depth zero when the engine result
+game rules establish the outcome and score. Experiment clock expiry, action
+limits, wall or artifact limits, cancellation, process failures and incomplete
+results end live play without a score. The runner can admit a legal move at depth zero when the engine result
 contract permits it. Such a move has no search score and play continues.
 Observations precede accepted actions and preserve exact request, purpose,
 participant, session, limits, history and profile identities.

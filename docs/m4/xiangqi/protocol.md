@@ -32,10 +32,13 @@ generic UCI1-10 dialect is advertised or silently converted.
   `btime` for Black, optional increments `winc` and `binc`, and positive
   `movestogo` (default 30). Clock and move-time requests require time-based
   play. Pondering, searchmoves, mate searches and profile changes are unsupported.
+- Timed work can return a legal depth-zero fallback with no score when time
+  or the node ceiling stops the first iteration. Explicit cancellation
+  suppresses the fallback.
 - Actual reported score/perspective, completed depth, visits, elapsed time and
   board PV are reported. Reported scores are soldier-hundredths or
   terminal command-edge distance, not a falsely labeled Chess centipawn or
-  mate score. A engine result without a UCI action representation reports an
+  mate score. An engine result without a UCI action representation reports an
   explicit execution failure. `0000`/`(none)` are not silently mapped to a draw
   or resignation. The runner accepts an explicit `bestmove resign` proposal
   as a participant resignation; mShogi does not choose heuristic
@@ -121,7 +124,7 @@ only documented deterministic engine settings and finite work permit a move/
 semantic comparison; OS times, PIDs and diagnostics remain observations.
 No identical rerun is promised for timed measurements. This bounded runner
 rejects timed engine work entirely; watchdog and elapsed times remain recorded.
-These short functional matches do not establish competitive playing strength.
+For persistent clocked matches, see the [strength harness](../../m5/strength-harness.md).
 
 ## Launch and verification
 

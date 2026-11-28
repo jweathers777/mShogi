@@ -1,4 +1,4 @@
-# Shogi USI and untimed experiments
+# Shogi USI and external matches
 
 The USI adapter uses the selected `mshogi.shogi.csa36.v1` profile.
 The rules library admits the full supplied game history and complete actions.
@@ -33,7 +33,7 @@ continues to take its game from the structured request and rejects `--game`.
 | `position startpos [moves ...]` | Standard root plus the entire supplied known sequence |
 | `position sfen <four fields> [moves ...]` | Imported root/counter plus complete supplied suffix |
 | `go [depth N] [nodes N]` | A bare request uses one second. An explicit depth or node limit, including a configured option, selects fixed work. |
-| `go infinite [depth N] [nodes N]` | Same finite work, then hold its real result until `stop` |
+| `go infinite [depth N] [nodes N]` | Run fixed work, then hold the result until `stop` |
 | `stop` | Cooperatively stop current work; publish its legitimate last complete iteration if available |
 | `gameover win\|lose\|draw` | Retire work and mark protocol game ended; no adjudication |
 | `quit` / EOF | Retire work and terminate, suppressing pending bestmove |
@@ -42,8 +42,8 @@ continues to take its game from the structured request and rejects `--game`.
 Use `go movetime MS` for 1–60,000 ms, or give the moving side's clock with
 `btime` (Sente) or `wtime` (Gote). The clock accepts `binc`, `winc`,
 `byoyomi` and positive `movestogo` (default 30). Clock and move-time requests
-require time-based play. The allocator currently treats byoyomi as an increment and caps spending at
-remaining main time. With zero main time it assigns zero thinking time (MSH-275).
+require time-based play. The allocator treats byoyomi as an increment and caps
+spending at remaining main time. Zero main time assigns zero thinking time.
 Pondering, ponderhit and searchmoves are unsupported.
 Invalid go controls produce a bounded stderr diagnostic, no bestmove, and leave
 the adapter available for a corrected request. An external controller must not
@@ -67,6 +67,10 @@ as SFEN remains an imported root, distinct from `startpos` complete history.
 Every supplied move/drop/promotion is parsed and admitted by the game;
 replacement is all-or-none. As a safety rule, a position/go command retires old
 work even if the requested replacement is invalid; the previous game survives.
+
+Timed work can return a legal depth-zero fallback with no score when time or
+the node ceiling stops the first iteration. The fallback uses the first legal
+move in root order. Explicit cancellation suppresses it.
 
 `stop` preserves current request identity and completed iterations. Position/go
 replacement, new-game, accepted option change, gameover and quit retire identity
@@ -93,14 +97,13 @@ resignation/draw policy was added. An already checkmated root returns the specif
 resignation/win. They emit a terminal diagnostic and terminate without a
 fabricated bestmove; a desktop host checks conclusions before requesting search.
 
-USI has no standard unscored no-result bestmove. Zero/insufficient/stopped work
-without a complete iteration, or failure, emits bounded
-`info string mshogi execution_failure ...` plus stderr, then exits 1. It never
-substitutes resignation, declaration, score or a lexically chosen legal move.
-Completed iterations survive later node exhaustion/stop. `info` and `gameover`
-are observations/notifications; neither overrides game outcomes or awards points.
+USI has no standard token for incomplete work. If no complete iteration or
+permitted timed fallback supplies a result, the adapter emits bounded
+`info string mshogi execution_failure ...` plus stderr and exits 1. Search
+failures use the same channel. Completed iterations survive later node
+exhaustion or stop. `info` and `gameover` do not decide game outcomes.
 
-## Experiment host
+## Untimed experiment host
 
 ```sh
 ./target/release/mshogi-match shogi-run CONFIG.json REPORT.json
@@ -146,6 +149,6 @@ Full-prefix digests identify history, not merely board position. Offline
 replay reconstructs each opening and game command, verifies turn context/limits
 against actual command/response/process evidence, and checks exact canonical game,
 conclusion, stop and score. Duplicates remain visible to strict raw parsers.
-Scores are half-point units ordered Sente/Gote: win[2,0]/[0,2], draw[1,1]. Failed
-or unfinished experiments have no competition score. No administrative foul or
-engine-failure penalty is silently invented.
+Scores are half-point units ordered Sente/Gote: win [2,0] or [0,2], draw [1,1].
+Failed or unfinished experiments have no competition score. For persistent
+clocked USI matches, see the [Shogi anchor method](../m5/shogi-anchor-method.md).

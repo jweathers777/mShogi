@@ -27,14 +27,15 @@ precedence over the pin, so check `rustc --version` when results differ.
 ## Workspace
 
 The root is a virtual Cargo workspace. `desktop/src-tauri` is a separate
-package outside it.
+package outside it. The desktop wire generator is a separate development-only
+package under `desktop/scripts/wire-types`.
 
 | Crate | Role |
 | --- | --- |
 | `mshogi-core` | Rules, positions, histories and records of all six games |
 | `mshogi-conformance` | Development-only conformance machinery for the fixtures; no rules |
 | `mshogi-search` | Shared alpha-beta core and per-game search positions and evaluation |
-| `mshogi-engine` | Internal engine protocol and process |
+| `mshogi-engine` | Shared internal protocol, retained engine session and process supervision |
 | `mshogi-console` | The `mshogi` binary: shell, UCI and other adapters |
 | `mshogi-runner` | `mshogi-match`: recorded and clocked engine matches and experiments |
 | `mshogi-desktop-session` | Desktop session state between the rules and the UI |
@@ -163,10 +164,10 @@ The Rust and Desktop workflows also run on demand:
 ```sh
 # Rust: suite=configuration|search|process|persistence|fixtures|full
 #       platform=ubuntu-24.04|macos-15|windows-2022|all
-gh workflow run 393975947 --ref main -f suite=process -f platform=all
+gh workflow run rust.yml --ref main -f suite=process -f platform=all
 
 # Desktop: operation=configuration|host|package, same platforms
-gh workflow run 395991468 --ref main -f operation=host -f platform=ubuntu-24.04
+gh workflow run desktop.yml --ref main -f operation=host -f platform=ubuntu-24.04
 ```
 
 Use them for platform-sensitive changes on the affected systems. The process

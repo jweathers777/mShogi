@@ -34,8 +34,9 @@ Select a piece, then one of the highlighted choices. Game-specific choices
 include drops, promotion and compound routes. When offered, **Complete action
 here** commits the selected route. Arrow keys move board focus, Enter or Space
 selects, and Escape clears an uncommitted selection. **Flip board** changes
-orientation. The Xiangqi board uses intersections. Shogi-family games use
-[bundled kanji](../docs/m4/shogi-font.md).
+orientation. Chess and the four Shogi games use the shared square grid.
+Standard Shogi and Tori also have hand trays. The Xiangqi board uses
+intersections. Shogi-family games use [bundled kanji](../docs/m4/shogi-font.md).
 
 Use **Save** and **Load** for .mshogi documents. First Save asks for a path.
 Load and New game replace the current document after successful admission.
@@ -121,10 +122,12 @@ supported Computer Use app API. The release/bundle verification output is a
 staging input, not another launch identity. Keep the primary-checkout helper
 and fixed launch paths even when source is built in a temporary worktree.
 The separate application name, identifier and window title label test state.
-Fixture names are `standard`, `claim` (intended fifty-move claim), `current-claim`,
-`concluded`, `incomplete`, `promotion` and `capacity`. `promotion` uses a real
-chess position with four a7–a8 promotion choices. `incomplete` uses an actual zero-node
-engine request; Retry uses ordinary play limits. The `capacity` fixture
+The [QA fixture catalog](scripts/gui_support.py) lists the supported startup
+names. Chess examples include `standard`, `claim` (intended fifty-move claim),
+`current-claim`, `concluded`, `incomplete`, `promotion` and `capacity`.
+`promotion` uses a Chess position with four a7–a8 promotion choices.
+`incomplete` uses a zero-node engine request. Retry uses ordinary play limits.
+The `capacity` fixture
 starts with 255 session observations. It exercises
 retention of the newest 256 observations across further searches. Close before
 launching another fixture.

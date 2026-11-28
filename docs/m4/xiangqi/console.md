@@ -49,7 +49,8 @@ quit
 - `eligibility red|black` is advisory. `claim`, `resign`, `offer-draw`,
   `accept-draw`, `decline-draw` submit actual game commands with the specified actor. Claims use
   claimant-specific history and can return an admitted rejection audit without
-  a board action or penalty. Turn admission remains and command-specific.
+  a board action or penalty. Game admission checks the actor and context of each
+  command.
 - `undo [n]` reverses **game commands**, not arbitrary individual derived events.
   Claims, offers and resignation can consume a command while preserving board ply.
   Restored records retain undo across their entire known command history. Root
@@ -57,10 +58,8 @@ quit
 - `perft <0..3>` / `divide <1..3>` are explicitly local legality diagnostics, ignoring
   match outcomes. Complete actions/counts remain rules-owned.
 
-The compact board follows the [common console presentation](../../console-presentation.md)
-selected in MSH-110. It uses one-character cells separated by spaces; the river
-and files/ranks stay. The earlier MSH-96 prefixed-board evidence remains
-historical. This presentation change does not alter FEN, action or record encoding.
+The [compact board diagram](../../console-presentation.md) uses one-character
+cells separated by spaces and shows the river, files and ranks.
 
 ## Canonical Save/Load and bounds
 
@@ -76,12 +75,10 @@ Failed saves preserve the existing file and complete session. No canonical
 history/audit is discarded. Game records have no command, event or byte limit
 (MSH-268).
 
-The minimal extension `GameRecord::to_game_with_undo` runs the same strict
-bounded authoritative replay while optionally retaining LIFO handles;
-ordinary parser/`to_game` callers do not pay for retained undo history. Consumers
-never reconstruct commands from warnings or derived events. `Game::claim_policy`
-is a read-only getter for the actual recorded policy. Neither changes canonical
-schema, rules, outcomes, default replay behavior or existing game compatibility.
+`GameRecord::to_game_with_undo` uses rules-owned replay and retains the undo
+handle for each complete command. `GameRecord::to_game` returns only the
+replayed game. Warning and claim events are derived by the rules. Read the
+admitted policy through `Game::claim_policy`.
 
 Commands produce common tagged text/JSON on stdout, bounded escaped diagnostics
 on stderr (`error: line N:`). Exit status 0 means success,1 any shell error,2 invalid

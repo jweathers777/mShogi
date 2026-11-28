@@ -1,6 +1,6 @@
 # Chess search
 
-The Chess engine runs on the shared search core of MSH-164 (Shared Search Core).
+The Chess engine uses the same classical alpha-beta loop as the other games.
 [Shared search core](m5/shared-search-core.md) describes the structure, the
 authority of the rules, the state that lasts for a game, and how to add a
 game. This page gives the public Chess search contract.

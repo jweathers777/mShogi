@@ -6,12 +6,11 @@ command dispatch and result admission. Each game adapter supplies its own
 rules profile, commands, history, choices and outcomes. Tenjiku Shogi uses one
 of two immutable profiles per game.
 
-The worker returns a validated game session with its current game, history
-selection and recent engine observations. The controller installs that session
-directly. Ordinary commands keep the document identity. New Game and Load
-install the session with fresh runtime identities. `RuntimeMetadata` owns the document identity,
-version, revision, selection and request counters, saved revision, path and
-capacity state. See the [document format](document-v1.md) for the saved
+The admission worker returns a validated `ActiveGame`, the same game-tagged
+session type that the controller installs. Ordinary commands keep the document
+identity. New Game and Load install the session with fresh runtime identities.
+`RuntimeMetadata` owns the document identity, version, revision, selection and
+request counters, saved revision, path and capacity state. See the [document format](document-v1.md) for the saved
 fields and the [internal execution contract](internal-execution-v4.md) for
 engine request identity.
 
@@ -30,7 +29,9 @@ engine request identity.
 
 Commands and inspection requests reach the strict Rust parsers as JSON text.
 The session resolves the actor and applies a complete choice or a typed game
-command. Preferences share one settings shape across all games. The frontend
+command. The [generated TypeScript contract](../development.md#desktop-wire-types)
+follows the Rust command, snapshot and result definitions. Preferences share
+one settings shape across all games. The frontend
 uses one `useGameSession` owner and `ApplicationView` for all games. The
 shared board choice controller handles selection, completion and cancellation
 with game-specific geometry and choices supplied by the active game.

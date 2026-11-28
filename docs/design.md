@@ -168,9 +168,10 @@ and every result identify the request and its base position and version.
 Superseded results cannot change the current game. Cancellation must not
 corrupt the game or block behind unbounded progress messages.
 
-The desktop application supervises the engine executable for
-substantial search work. Quick rules queries may call the rules library in
-process. Move generation, evaluation and search run in Rust without
+All six games use one [classical alpha-beta search core](m5/shared-search-core.md)
+with game-specific positions, evaluation and root decisions. The desktop
+application supervises the engine executable for substantial search work.
+Quick rules queries may call the rules library in process. Move generation, evaluation and search run in Rust without
 frontend or Python round trips.
 
 The console stays independently usable. Human interaction and machine protocol
@@ -267,11 +268,13 @@ product uses.
 
 One application/runtime controller, exactly one active game-tagged document,
 one internal execution contract
-([internal-execution-v4](desktop/internal-execution-v4.md)), one desktop
+([engine protocol](desktop/internal-execution-v4.md)), one desktop
 envelope with game payloads, one frontend session/operation owner and one
-shared board interaction controller (2026-10-30). Rules, actions,
-histories, adjudication, search and justified optimized structures stay
-independent per game.
+shared board interaction controller (2026-10-30). The controller owns runtime
+identity and installs a validated game-tagged session. Rust definitions generate
+the TypeScript wire declarations. Frontend types refine the active-game
+presentation and available controls. Each game supplies its rules, actions,
+history, adjudication and optimized search position.
 
 There is **one product interface**, not separate applications under common
 chrome. The application owns layout and visual hierarchy, the dark responsive
@@ -282,12 +285,11 @@ accessibility conventions. Common controls stay in the same slots for every
 game; game-specific content (Chess claims, Shogi declarations, Xiangqi
 warnings) composes into those sections without its own layout.
 
-Game renderers supply topology, geometry, coordinates and decorations; piece
-art, typography and orientation; hands and other genuine board-adjacent
-content; and promotion, compound-route and specialized completion views. One
-common choice interaction owns selection, cancellation, inspection and
-completion. This does not require a universal board renderer, rules
-model or frontend rules interpreter.
+The five square-board games share one grid renderer. Xiangqi supplies its
+intersection geometry, river and palaces. Game-specific artwork, hand trays
+and specialized completion views compose into the shared application. One
+choice controller owns selection, cancellation, movement inspection and
+completion for both geometries.
 
 ### A-11. Desktop UX
 
@@ -317,8 +319,9 @@ model or frontend rules interpreter.
   browsing, with a fresh admission check; play stopped by Load, Take back,
   cancellation or failure stays explicitly stopped (Resume or Retry).
 - [Take back](desktop/take-back.md) restores human decision points
-  atomically by cutting the game's command list, and retires abandoned
-  execution; restored play needs an explicit Resume.
+  in human-versus-engine play and removes the last complete command in
+  two-human play. Both cut the command list atomically, retire abandoned
+  execution and need an explicit Resume.
 
 ## 4. Milestones
 

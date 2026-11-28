@@ -4,7 +4,7 @@ title: Resolve release policy and complete three-platform product distribution
 status: To Do
 assignee: []
 created_date: '2026-10-25T15:39:00Z'
-updated_date: '2026-11-25T09:15:00Z'
+updated_date: '2026-11-28T23:22:00Z'
 labels:
   - model:large
   - effort:high
@@ -38,3 +38,9 @@ Open D-10 questions: release licensing and redistribution permissions, supported
 - [ ] #3 Relevant documentation and follow-up tasks are current.
 - [ ] #4 The result is integrated into the recorded integration branch with a durable completion or handoff summary.
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+MSH-283 found outdated package metadata in `desktop/src-tauri/tauri.conf.json`: `shortDescription` names only Chess and Shogi and repeats the product name. Include this field when verifying six-game installation metadata.
+<!-- SECTION:NOTES:END -->

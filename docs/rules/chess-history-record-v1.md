@@ -29,12 +29,22 @@ Payloads are tagged with `kind`: `move` carries a complete coordinate `action`; 
 
 `GameRecord::push_event` supports assembling untrusted data. `replay_history()` verifies every event's declared ply and applies every played action through the rules library. It returns the rebuilt `Game` and `ContextualObservation` entries with one-based **event sequence**, action ply, full position at that context and the original observation. Multiple observations can share a ply; event sequence keeps their total order. A bad action/context returns an error with event index and no partial game. JSON order and full typed state, rather than hash iteration, determine record output and replay.
 
-This is **history and observation replay**, not full match replay. An observed request may be invalid; an observed clock may be inconsistent. MSH-16 preserves both honestly and does not silently apply, approve or discard them. The separate live/match APIs (MSH-17/18) validate their rule/clock semantics and establish outcomes. Engine configuration, proofs, match conclusions/failures and further runner metadata belong to a versioned match envelope when those consumers arrive. They can embed this history without serializing private undo. The future full replay obligation remains MSH-23/MSH-25.
+History replay preserves observed commands and clocks. The
+[Chess match API](chess-match-api.md) validates ordered match events and
+restores clocks and outcomes. The [Chess match runner](../match-runner.md)
+preserves engine configuration, process evidence and experiment failures.
 
 ## Real adapter and verification
 
 The diagnostic shell now holds a `Game`, with no separate position/undo stack. `history` reports action count, origin, stored policy and current repetition count. `record print` prints `record <envelope JSON>`; `record load-json <JSON>` and `record load-file <path>` restore action history atomically, including policy and undo. The shell explicitly refuses observation-bearing records because it cannot restore their match semantics; failure preserves its prior game. Standard position loads reset history; FEN loads mark imported history. The shell depth limit remains; input lines have no byte limit. The shell stores auto-claim policy without acting as an unattended runner.
 
-Run `cargo test -p mshogi-core --test game_history --test game_record --locked` and `cargo test -p mshogi-console --test cli --locked`. Tests consume the independent MSH-15 history/identity fixtures and M1 special-action after-states, verify exact complete-game restoration over 933 fixed-seed plies from the 35 corpus positions, and check canonical encoding, malformed records, same-ply observations, intended claims and fresh-process console reload/undo. These tests establish history/transport behavior, not unimplemented adjudication.
+Run `cargo test -p mshogi-core --test game_history --test game_record --locked`
+and `cargo test -p mshogi-console --test cli --locked`. The tests cover
+independent history and identity fixtures, canonical encoding, malformed
+records, same-ply observations, intended claims and fresh-process console reload
+and undo.
 
-Dependency boundary: the codec uses exact `serde = 1.0.229` with derive and `serde_json = 1.0.145`, already represented in the lockfile; JSON moves from test-only to production for this real record consumer. Local registry manifests and MIT license texts were inspected; both are `MIT OR Apache-2.0`, with supported minimum Rust versions below the pinned Rust 1.89. Transitive package versions/checksums stay unchanged. JSON handles strict typed decoding/escaping without a bespoke parser; the rules library still has no console/filesystem/network I/O or Python/UI dependency. The deferred release licensing decision remains unchanged.
+The codec uses Serde for strict typed JSON decoding and escaping. The rules
+library performs no console, filesystem or network I/O. The
+[development guide](../development.md#dependencies) describes dependency
+versions and licensing review.

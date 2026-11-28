@@ -55,7 +55,7 @@ Each step is one bounded task. Skip a step only with a recorded reason.
 ## Game tests
 
 - Freeze the predecessor at the start of the task
-  (`python3 -m tools.strength.cli build-engine`). Later tasks use the last
+  (`python3 -m tools.strength.cli build-engine REVISION`). Later tasks use the last
   accepted engine.
 - Before the work, record the baseline, the intended benefit, the comparison
   method, the caps and the decision checkpoint.

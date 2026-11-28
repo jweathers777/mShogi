@@ -16,4 +16,6 @@ Cancellation acknowledgement is bounded in search work by the current node's rul
 
 A timed adapter can track its own monotonic deadline, poll completions and call `cancel()` on expiry. Deterministic node/depth limits remain part of the request context. Timed observations must additionally be recorded by that adapter; identical timed reruns are not promised. Machine stdout formatting, UCI scheduling and process-failure reporting remain adapter/runner responsibilities.
 
-Focused verification: `cargo test -p mshogi-search --locked` exercises real worker completion, caller preservation, cancellation while demonstrably active and before completion, delayed results after game changes, exact same-position/different-history rejection, ABA versions, identities across coordinators, 200 rapid replacements, invalid submission preservation and shutdown acknowledgement. Existing search oracle, policy, work-limit and evaluator tests remain applicable. `cargo clippy -p mshogi-search --all-targets --locked -- -D warnings` checks the changed crate and targets; platform evidence and independent review are recorded in MSH-21.
+Run `cargo test -p mshogi-search --locked coordination::tests` for worker
+completion, cancellation, stale-result rejection, rapid replacement and
+shutdown acknowledgement.

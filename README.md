@@ -6,13 +6,12 @@ two separately identified rules profiles: Adams and Muller. The rules own
 legal complete actions, history and game results for every client.
 
 The Tauri desktop provides untimed human-versus-engine and local two-human play,
-read-only analysis, Save/Open, Take back and history inspection through one shared
-interface. Large
-boards, drops, promotions and compound routes use the selected game's rules.
-The six-game integration milestone is complete; see the
-accepted delivery record. This is an unreleased
-product. Signing, distribution policy and release qualification remain separate
-work. Functional game support does not establish competitive playing strength.
+read-only analysis, Save and Load, Take back and history inspection through one
+shared interface. Large boards, drops, promotions and compound routes use the
+selected game's rules. The [six-game integration milestone](docs/design.md#4-milestones)
+is complete. This is an unreleased product. Signing, distribution policy and release qualification
+remain separate work. Functional game support does not establish competitive
+playing strength.
 
 ## Start here
 
@@ -50,18 +49,19 @@ runtime dependency. Required fonts and their notices are bundled.
 
 ## Console and engine interfaces
 
-Select a game explicitly: `mshogi --game chess shell`, or use `shogi`, `xiangqi`,
-`tori`, `chu` or `tenjiku` in place of `chess`. Type `help` for the selected game's
-commands and supported bounds. Each console uses the same rules as the
-desktop. Canonical records preserve complete actions and known history; board
-notation alone is not a complete saved game.
+Start the console with `mshogi --game chess shell`. Use `shogi`, `xiangqi`,
+`tori` or `chu` in place of `chess` to select another game. For Tenjiku Shogi, use
+`mshogi --game tenjiku --profile adams shell` or select `--profile muller`.
+Type `help` for the selected game's commands and bounds. Each console uses the
+same rules as the desktop. Canonical records preserve the initial state,
+complete actions and known history.
 
 The [UCI adapter](docs/uci.md) serves Chess. The [USI adapter](docs/m4/usi.md)
-serves standard Shogi. The structured internal-search interface supports
-engine execution across all six games. The [match runner](docs/match-runner.md)
-and shared experiment runner retain replayable records, executable identities,
-resource bounds and failures. Their available protocol adapters are explicit;
-not every game supports every external protocol.
+serves Standard Shogi, and the [Xiangqi UCI adapter](docs/m4/xiangqi/protocol.md)
+serves Xiangqi. The structured internal-search interface supports engine
+execution across all six games. The [Chess match runner](docs/match-runner.md)
+and [shared experiment runner](docs/m5/experiments.md) retain replayable
+records, executable identities, resource bounds and failures.
 
 All six games use the shared classical alpha-beta search core with
 game-specific search positions.
@@ -80,14 +80,11 @@ is used. [BSD-LICENSE](BSD-LICENSE) and third-party notices remain applicable.
 Mini Shogi, the old custom `.pgn`-named file format and legacy search/Force
 controls are not current requirements. Local two-human desktop play uses the same
 actions and saved history as human-versus-engine play. See
-[two-human play](docs/desktop/two-human-play.md). The optional frozen legacy Chu
-opponent and runner adapters are tracked separately by MSH-173 through MSH-176; they are not
-product or conformance dependencies.
+[two-human play](docs/desktop/two-human-play.md).
 
 Use Backlog.md **1.55.3** for task operations. Run `backlog instructions overview`
-and the relevant operation guide before changing task records. Historical reports,
-source-specific measurements and the bootstrap handoff remain available in Git
-and the documentation; their dates and source revisions limit their claims.
+and the relevant operation guide before changing task records. Backlog and Git
+history retain task reports and source-specific measurements.
 
 ## Checked Chess console example
 

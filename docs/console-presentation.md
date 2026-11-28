@@ -1,47 +1,33 @@
 # Human console board presentation
 
-Selected convention (MSH-110,2026-10-28): the three implemented games
-use the compact Chess-style case distinction for board ownership. These are
-human `show` diagrams, independent of action labels, protocol tokens and
-canonical records. Game adapters still own piece/side identities,
-coordinates, rules and complete actions.
+The `show` command prints a compact board in each game. Chess, Standard
+Shogi and Xiangqi distinguish sides by letter case. Tori, Chu and Tenjiku use
+side prefixes for their multi-character piece codes. Game adapters own
+piece and side identities and complete actions.
 
 | Game | Uppercase | Lowercase | Cell format |
 | --- | --- | --- | --- |
-| Chess | White | Black | One piece letter or dot, separated by spaces; unchanged. |
+| Chess | White | Black | One piece letter or dot, separated by spaces. |
 | Standard Shogi | Sente | Gote | Two-character right-aligned token, separated by spaces; leading `+` marks promotion. |
-| Xiangqi | Red | Black | One piece letter or dot, separated by spaces; river retained. |
+| Xiangqi | Red | Black | One piece letter or dot, separated by spaces. The river separates the halves. |
 
 Shogi examples: `P`, `p`, `+P`, `+p`. Every Shogi diagram reserves the promotion
 column even if no piece is currently promoted. Piece letters, empty dots and
 file labels therefore stay aligned when a promotion occurs. Shogi ranks a–i,
 files 9–1 and hands remain. Xiangqi retains ranks 9–0, files a–i,
 intersections and the river; `B/b` means Elephant and `N/n` means Horse.
-Chess remains byte-compatible with its existing board diagram.
 
-For future variants whose abbreviations require multiple characters,
-such as `Lg` or `FK`, use the owner-preferred compact prefix convention:
-a lowercase side marker immediately followed by the abbreviation,
-**without a colon** (`sLg`, `gLg`, `sFK`, `gFK` where Sente/Gote apply).
-Preserve the abbreviation's capitalization. Choose a stable cell width that
-fits that game's longest token, including any promotion notation;
-align coordinates and empty dots consistently. Side markers, promotion and
-piece abbreviations must be selected from the real game's semantics, not
-assumed universal. This records presentation direction; no future variant or
-universal renderer is implemented by this follow-up.
+## Tori, Chu and Tenjiku
 
-This replaces the human Shogi owner-colon format from MSH-90 and Xiangqi
-owner-prefix format from MSH-96. Their task records, source revisions and
-verification evidence remain preserved history. Verbose source-explicit Shogi
-action labels still contain their existing separators; SFEN/FEN, USI/UCI,
-structured engine requests, game records and desktop rendering are unchanged.
+A lowercase `s` for Sente or `g` for Gote immediately precedes the piece
+code (`sPh`, `gRQ`, `sFK`). The renderer right-aligns the token or an empty dot
+within each cell.
 
-## Tori consumer
+| Game | Cell width | Piece code | Coordinates |
+| --- | --- | --- | --- |
+| [Tori](m4/tori/notation.md) | 3 | Current face, including `Ea` and `Go` after promotion. `LQ` and `RQ` retain their identities on capture. | Files 7–1, ranks a–g |
+| [Chu](m4/chu/notation.md) | 4 | Original piece code with trailing `+` when promoted. | Files 12–1, ranks a–l |
+| [Tenjiku](m4/tenjiku/notation.md) | 5 | Original piece code with trailing `+` when promoted. | Files 16–1, ranks a–p |
 
-MSH-42 applies the multi-character convention to Tori's real human console:
-`sPh gPh sFa gEa sLQ gRQ`, with three-character right-aligned cells and
-files 7–1/ranks a–g. Promoted faces have their own exact identities (`Ea`, `Go`);
-quails retain their handed identities when captured. Hands show counts
-separately. The [Tori action notation](m4/tori/notation.md) uses complete sources,
-capture/drop markers and compulsory result identity; board abbreviations do not
-grant action admission or replace canonical records.
+Standard Shogi and Tori show hands separately. Use the game-specific action
+notation to submit commands and canonical records to preserve history.

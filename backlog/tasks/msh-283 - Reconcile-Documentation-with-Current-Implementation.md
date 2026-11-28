@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T23:11:00Z'
+updated_date: '2026-11-28T23:22:00Z'
 labels:
   - technical-debt
   - model:medium
@@ -33,8 +33,18 @@ Follow up MSH-235 by auditing remaining architectural, development, protocol, an
 - [ ] #4 Verify applicable documentation links and executable examples.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Compare the README and current architecture, development, protocol and desktop guides with the six-game implementation and the MSH-235 and MSH-277 through MSH-282 handoffs.
+2. Correct concrete contract and instruction drift. Preserve selected rules, architectural rationale and documented product limits.
+3. Check local links and run the applicable command examples with the unchanged implementation. Run the shared check selector, verify the task and integrate.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Audit the resulting implementation after MSH-277 through MSH-282. Reuse the documentation and checks updated by those tasks, then address the remaining cross-cutting gaps.
+
+Checkpoint on codex/msh-283-docs-reconciliation. Audited current docs against MSH-235 and MSH-277 through MSH-282. Verified the README shared-core statement for all six games. Corrected desktop architecture, CLI and protocol behavior, check instructions and stale task-era prose. The scoped CLI examples, wire freshness, local and cited protocol links and Backlog structure passed. Next: compare the integrated diff, run the change-path gate and fast-forward main.
 <!-- SECTION:NOTES:END -->

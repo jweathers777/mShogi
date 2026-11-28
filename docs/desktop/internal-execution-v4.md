@@ -26,7 +26,7 @@ all fixed-work requests use the full request form.
 
 The reply is `{ protocol: 7, request_digest, endpoint, result }`. The digest
 is the SHA-256 of the exact encoded request bytes, excluding the framing
-newline. The endpoint is null or `{ request_id }` for an acknowledged timed
+newline. It is a JSON array of 32 bytes. The endpoint is null or `{ request_id }` for an acknowledged timed
 session. The host checks the reply's shape, version, digest, endpoint and
 result against its pending request. A valid reply consumes that request once.
 The host attaches its own submitted context to make an `ExecutionObservation`
@@ -42,10 +42,12 @@ stderr is bounded to 4,096 UTF-8 bytes.
 ## Search and result admission
 
 `WorkLimits` contains `depth` and `nodes`, and may contain `time_ms` from
-0 to 60,000 milliseconds. The budget belongs to one search. The host process
-watchdog separately covers the exchange and cleanup. Fixed work omits
-`time_ms` and uses fresh search state. Each game validates its search limits
-and defines its own scoring and terminal-distance units.
+0 to 60,000 milliseconds. The host process watchdog separately covers the
+exchange and cleanup. Fixed work omits `time_ms` and uses fresh search state.
+Chess engine turns accept depth 1–128 and an unsigned 64-bit node
+limit. Chess analysis accepts depth 1–8 and 0–5,000,000 nodes. The other
+adapters accept depth 1–64 and 0–5,000,000 nodes. Each game defines its
+scoring and terminal-distance units.
 
 The result is game-tagged or a typed unscored failure. Chess can return a
 move, a current or intended-move claim, a concluded root, or incomplete work
@@ -74,10 +76,10 @@ reported with bounded diagnostics.
 
 Timed requests can reuse search state for exact same-game, same-profile
 descendants. A timed game switch or incompatible history starts fresh.
-The child calls the Chess search synchronously. It compares the initial
-position, history origin, claim policy and ordered events when deciding whether
-to retain Chess search state. Fixed work does not advance the retained timed
-endpoint. Desktop New game, Load and Take back retire the preceding execution, including idle child
-state. Runtime authority is never recovered from saved history. The
+The serial child calls the Chess search directly, like the other game adapters.
+It compares the initial position, history origin, claim policy and ordered
+events when deciding whether to retain Chess search state. Fixed work does not
+advance the retained timed endpoint. Desktop New game, Load and Take back
+retire the preceding execution, including idle child state. Runtime authority is never recovered from saved history. The
 [desktop session contract](native-application.md) describes observation
 retention, and the [document format](document-v1.md) describes Save and Load.

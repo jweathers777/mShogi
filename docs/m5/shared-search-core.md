@@ -31,24 +31,29 @@ subtraction game, and all six target games use it through the same trait.
 
 ## Authority of the rules
 
-The search is private analysis. The rules in `mshogi_core` decide the
-real game:
+The rules in `mshogi_core` decide the real game. Each adapter uses the rules
+for the root outcome and command admission. The private tree can approximate
+history-dependent scores under [A-03](../design.md#a-03-position-history-and-match-state).
+The [development guide](../development.md#rules-and-search-consistency)
+describes the checks that compare both position representations.
 
-- A concluded root returns its game outcome. No search runs.
+### Chess root and tree
+
+- With work available, a concluded root returns the game outcome directly.
 - Draw claims at the root come from `AdjudicatedGame::available_claims`.
-  `AutoClaim` takes a claim at once. An optional claim is preferred to a move
-  whose score is not above zero. A consumer that cannot claim always gets a move.
-- The adapter returns a move only if the legal actions contain it, and
-  it reports a representation error (for example a move counter overflow)
-  before it searches.
-- A line with score zero is reported with the claim that ends it, when
-  the rules make a claim available there.
+  An adapter that accepts claims takes an available `AutoClaim` immediately
+  and otherwise prefers an optional claim to a move scored at zero or below.
+  UCI submits with optional root claims disabled.
+- The adapter verifies the selected move against the rules' legal actions
+  and checks root transitions for representation errors such as counter overflow.
+- A zero-scored line can end with the claim the rules make available there.
+  UCI emits only the board actions in its PV.
 
 Inside the tree the search uses approximations, as classical engines do
 (design A-03, owner clarification of 2026-11-13):
 
 - The transposition table key is the board state: pieces, side to move,
-  castling rights, and the en passant file only when a capture is possible. An
+  castling rights, and the en passant file only when a pawn attacks its target. An
   entry can serve a position that was reached through a different history.
 - A position that occurs again on the search path is scored as a draw. A
   position from the game before the root is scored as a draw at its third
@@ -58,8 +63,8 @@ Inside the tree the search uses approximations, as classical engines do
   least a draw.
 - King against king, and king and one minor piece against king, are draws.
 
-These approximations apply also when the consumer cannot claim (UCI), because
-the opponent or the controller can claim.
+These private scores also apply to UCI search. Actual optional claims belong
+to the match controller when its recorded policy permits them.
 
 ## State that lasts for a game
 
@@ -70,10 +75,9 @@ server calls the same search directly. Its host supervises the child process.
 - `SearchCoordinator::new_game()` clears it. UCI calls this on `ucinewgame`.
 - `SearchCoordinator::set_table_megabytes(n)` sets the table size. UCI exposes
   it as `setoption name Hash value N` (1 to 4096, default 64).
-- The desktop keeps one engine process (MSH-169 (Engine Session Persistence),
-  `docs/desktop/internal-execution-v4.md`). A timed search continues with the
-  state of the earlier moves of the same game. Explicit cancellation stops
-  active or idle processes, and the next search starts with empty state.
+- The desktop can retain one engine process between requests. A timed
+  same-game descendant can reuse prior search state. Explicit cancellation
+  retires the process, so the next request starts with empty state.
 - A fresh engine gives the same result for the same depth or node limit. A
   warm table changes node counts; that is intended.
 
@@ -121,8 +125,7 @@ Chu uses side × 42 original-identity/promotion states × 144 destinations,
 so original identity remains distinct even when movement faces agree. The
 MSH-178 estimate used 29 movement faces; the cap accommodates the implemented
 index without a core change. Tenjiku uses side × 44 movement faces × 256
-destinations. The cap needs no game-specific
-core branch or new trait method. See history verification.
+destinations. Both use the same capped table.
 
 ## Acceptance of engine changes
 
@@ -245,9 +248,8 @@ limit stops the first iteration, the result has a legal choice, depth zero, no
 score, actual visited nodes and a one-move unsearched continuation. This includes
 zero-node timed requests. Explicit cancellation suppresses fallback. Already
 concluded roots return the engine result; declaration choices remain distinct.
-Mandatory game root checks can exceed a minimum time budget. Fixed-work search
-keeps its prior incomplete-result semantics. No evaluation or selectivity policy
-changes are part of this task.
+Mandatory game root checks can exceed a minimum time budget. Fixed work
+can return an incomplete result when the first iteration does not finish.
 
 The identities are `mshogi.shogi.shared-core.v1` and
 `mshogi.shogi.material-placement.v1`. Observation admission accepts only the
@@ -289,13 +291,12 @@ Private approximations are explicit:
   advancement and centralization/development placement with a tempo bonus.
   It is not a rules adjudication or a learned evaluator.
 
-Depth is 1–64 and nodes are bounded at 5,000,000. Default UCI 0–9 and desktop
-play use depth 64 and 300,000 nodes. The reported line has at most eight actions.
+Depth is 1–64 and nodes are bounded at 5,000,000. Desktop play uses depth
+64 and 300,000 nodes. Bare UCI 0–9 `go` uses 1,000 ms, with a ceiling of
+5,000,000 nodes. The reported line has at most eight actions.
 Fixed-limit requests start with empty tables; timed requests use the shared
 session policy above. The identities are `mshogi.xiangqi.shared-core.v1` and
 `mshogi.xiangqi.material-placement.v1`.
-
-See verification and predecessor evidence.
 
 ## Chu Shogi on the core
 
@@ -513,14 +514,11 @@ repetition departures.
   uses private static pruning. The rules library decides root outcomes.
   Low-material LMR is enabled.
 - MSH-167 (Engine Time Management) adds shared clock allocation and adaptive
-  soft targets, with a hard response budget. Chess UCI uses it; fixed move-time
-  diagnostics and desktop defaults retain their policy. See the
-  bounded comparison.
-- The evaluation has the same arithmetic as before. MSH-168 (Classical Endgame
-  and King Evaluation) owns its improvement.
+  soft targets with a hard response budget. Chess UCI uses this policy for
+  game-clock requests. Fixed move-time requests use a per-search hard budget.
 - All six games support time budgets and retained state through the internal
-  protocol. Desktop choices remain in MSH-140 (Player Thinking Time); existing
-  defaults retain their fixed node limits outside Chess.
+  protocol. Desktop play uses one second per Chess and Standard Shogi search.
+  Xiangqi, Tori, Chu and Tenjiku use fixed depth and node limits.
 - Search margins scale with the game's material unit. Standard Shogi and
   Tori use 200. Chess, Xiangqi, Chu and Tenjiku use 100. Standard Shogi,
   Tori and Xiangqi enable both the bounded quiescence check stage and the

@@ -129,7 +129,7 @@ stored in a file, and no hash substitutes for game admission.
 
 JSONL projection still replays transitions to construct before/after
 states. It reuses the validated report for its source digest and does not repeat
-whole-report validation. See measurements and review.
+whole-report validation.
 
 JSONL rows bind the exact source-report SHA/config identity, participant/executable,
 opening/pair/split/lineage, before/after complete game roots, actual request and

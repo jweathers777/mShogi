@@ -168,7 +168,7 @@ status
 EOF
 ```
 
-After capture, Sente has a promoted rook5c and one unpromoted pawn in hand.
+After capture, Sente has a promoted rook on 5c and one unpromoted pawn in hand.
 Resignation concludes a Sente win at event 2 with only one known board action;
 undo restores the live post-capture prefix. Saving again to the same path
 explicitly fails; use a new path.

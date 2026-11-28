@@ -125,7 +125,7 @@ export function Board<P extends GridPiece>({ pieces, choices, files, ranks, labe
         {files.map((file, index) => <text key={`file-${index}`} className={coordinates.className} data-coordinate-axis="file" x={padding + index * 100 + 50} y={height - coordinates.bottomInset} textAnchor="middle">{file}</text>)}
         {ranks.map((rank, index) => <text key={`rank-${index}`} className={coordinates.className} data-coordinate-axis="rank" x={width - coordinates.rightInset} y={padding + index * 100 + coordinates.rankBaseline} textAnchor="middle">{rank}</text>)}
       </g>}
-      {selected && prefix.length > 0 && !inspection && !stationarySelection && <g className="selected-route" aria-hidden="true" pointerEvents="none" data-selected-route={[selected, ...prefix].join(">")}>
+      {!shogi && selected && prefix.length > 0 && !inspection && !stationarySelection && <g className="selected-route" aria-hidden="true" pointerEvents="none" data-selected-route={[selected, ...prefix].join(">")}>
         <polyline points={[selected, ...prefix].map(key => center(key)?.join(",")).join(" ")} />
         {prefix.map((key, index) => { const [x, y] = center(key)!; return <g key={index} transform={`translate(${x + 34} ${y - 34})`}><circle r="14" /><text textAnchor="middle" y="5">{index + 1}</text></g>; })}
       </g>}

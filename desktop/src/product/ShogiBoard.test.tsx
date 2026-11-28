@@ -47,6 +47,7 @@ it.each([["Promote", "5d5c+"], ["Do not promote", "5d5c"]])("keeps optional prom
   const { onPlay } = board(promotionJson as GameSnapshot);
   fireEvent.click(square("5d")); fireEvent.click(square("5c"));
   const dialog = screen.getByRole("dialog", { name: "Choose promotion" });
+  expect(document.querySelector(".selected-route")).toBeNull();
   expect(onPlay).not.toHaveBeenCalled();
   fireEvent.keyDown(dialog, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull(); expect(onPlay).not.toHaveBeenCalled();

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-27T22:25:00Z'
-updated_date: '2026-11-28T23:26:00Z'
+updated_date: '2026-11-28T23:30:00Z'
 labels:
   - tenjiku
   - strength
@@ -48,4 +48,6 @@ MSH-53.3 screened 72 accepted Adams moves at 60+1.5 from eight archive openings 
 John released this confirmation task to Ready on 2026-11-28. Use the accepted baseline revision 747e7db for the confirmation. Any proposed evaluation change requires separate approval.
 
 Full-game feasibility before judging: the exact 747e7db MSH-53.4 run completed 62/64 Adams games and 30/32 pairs, with no depth-zero, watchdog, clock or wall stops. Longest concluded game 785 plies, maximum wall 2466.3 s (<2732.4 s), request 6.10 s (<60 s), 1.41M nodes (<5M), 1024 plies and 11981 s Batch limit. Both ply-censored prefixes remain eligible where selected. Reuse the complete archives without another match. For <=240 sampled turns, 16 concurrent lanes across eight c3-standard-4 VMs allow <=15 turns/lane when balanced. Three 60 s watchdogs/turn plus staging and cleanup fit a 4000 s allocation (<= $1.80 at $0.201608/VM-hour), plus $1 for Cloud Build, storage and transfer, under $10. Prior ordinary screen on this machine reached median +3 depth. Handoff on codex/msh-284-adams-development: measurements next; no change to the engine.
+
+Handoff on codex/msh-284-adams-development: the accepted native reader validated all 207 selected moves and histories from the ten independent groups (19 conclusions and one 1024-ply prefix). Early/middle/late sampled/eligible are 80/399, 75/618, 52/698. The diagnostic recovered all 14 original shallow examples and their exact +7 to +18 destination gains. Shared Batch job strength-msh284-confirm is judging both children where applicable with 747e7db on c3-standard-4; audit, cleanup and integration next. Projected VM bound $1.80; inputs and outputs under gs://mshogi-experiments-216675633801/runs/msh-284/.
 <!-- SECTION:NOTES:END -->

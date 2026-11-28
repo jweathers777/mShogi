@@ -29,8 +29,6 @@ macro_rules! wiring {
         const EVALUATOR_ID: &'static str = mshogi_search::$core::EVALUATOR_ID;
         const SEARCH_ID: &'static str = mshogi_search::$core::SEARCH_ID;
 
-        type Side = $core::Side;
-        type Conclusion = $core::Conclusion;
         type Game = $core::Game;
         type Record = $core::GameRecord;
         type Command = $core::GameCommand;
@@ -99,8 +97,6 @@ macro_rules! board_action_game {
             mshogi_search::$core::DEFAULT_LIMITS.depth,
             mshogi_search::$core::DEFAULT_LIMITS.nodes,
         );
-        type Choice = $core::Action;
-        type Pending = NoPending;
         fn command(choice: &$core::Action, turn: $core::Side) -> ($core::Side, $core::GameCommand) {
             let action = choice.clone();
             (turn, $core::GameCommand::Play { action })
@@ -112,6 +108,11 @@ macro_rules! board_action_game {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Chu;
 impl EngineGame for Chu {
+    type Side = chu::Side;
+    type Conclusion = chu::Conclusion;
+    type Choice = chu::Action;
+    type Pending = NoPending;
+
     wiring!(Chu, chu, ChuPosition);
     const SCORE_UNIT: &'static str = "Pawns";
     board_action_game!(chu);
@@ -137,6 +138,11 @@ impl EngineGame for Chu {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Tenjiku;
 impl EngineGame for Tenjiku {
+    type Side = tenjiku::Side;
+    type Conclusion = tenjiku::Conclusion;
+    type Choice = tenjiku::Action;
+    type Pending = NoPending;
+
     wiring!(Tenjiku, tenjiku, TenjikuPosition);
     const SCORE_UNIT: &'static str = "Pawns";
     board_action_game!(tenjiku);
@@ -162,6 +168,11 @@ impl EngineGame for Tenjiku {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Tori;
 impl EngineGame for Tori {
+    type Side = tori::Side;
+    type Conclusion = tori::Conclusion;
+    type Choice = tori::Action;
+    type Pending = NoPending;
+
     wiring!(Tori, tori, ToriPosition);
     const SCORE_UNIT: &'static str = "Swallows";
     board_action_game!(tori);
@@ -210,6 +221,11 @@ impl From<mshogi_search::shogi::Choice> for ShogiChoice {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Shogi;
 impl EngineGame for Shogi {
+    type Side = shogi::Side;
+    type Conclusion = shogi::Conclusion;
+    type Choice = ShogiChoice;
+    type Pending = NoPending;
+
     wiring!(Shogi, shogi, ShogiPosition);
     const SCORE_UNIT: &'static str = "pawns";
     const DISTANCE_UNIT: [&'static str; 2] = [
@@ -222,8 +238,6 @@ impl EngineGame for Shogi {
         depth: Self::MAX_DEPTH,
         nodes: Self::MAX_NODES,
     };
-    type Choice = ShogiChoice;
-    type Pending = NoPending;
     fn command(choice: &ShogiChoice, turn: shogi::Side) -> (shogi::Side, shogi::GameCommand) {
         match *choice {
             ShogiChoice::Move { action } => (turn, shogi::GameCommand::Play(action)),
@@ -290,6 +304,11 @@ impl From<mshogi_search::xiangqi::Choice> for XiangqiChoice {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Xiangqi;
 impl EngineGame for Xiangqi {
+    type Side = xiangqi::Side;
+    type Conclusion = xiangqi::Conclusion;
+    type Choice = XiangqiChoice;
+    type Pending = xiangqi::PendingAdjudication;
+
     wiring!(Xiangqi, xiangqi, XiangqiPosition);
     const SCORE_UNIT: &'static str = "soldiers";
     const DISTANCE_UNIT: [&'static str; 2] = ["game command edge", "game command edges"];
@@ -297,8 +316,6 @@ impl EngineGame for Xiangqi {
         mshogi_search::xiangqi::DEFAULT_LIMITS.depth,
         mshogi_search::xiangqi::DEFAULT_LIMITS.nodes,
     );
-    type Choice = XiangqiChoice;
-    type Pending = xiangqi::PendingAdjudication;
     fn command(
         choice: &XiangqiChoice,
         turn: xiangqi::Side,

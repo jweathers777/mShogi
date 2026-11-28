@@ -140,8 +140,9 @@ Rust owns the desktop JSON contract. After a contract change, run
 [the declarations](../desktop/src/wire.generated.ts). The generator uses Syn
 and Serde's derive metadata to read the source. Its [catalog](../desktop/scripts/wire-types/src/catalog.rs)
 names the boundary types, the underlying declarations for custom serializers,
-and the associated types of the five generic engine adapters. Update these
-entries when a serializer or adapter changes representation. Opaque actions
+and their module names. The generator reads the Rust engine adapters’ associated
+types and the rules profile ID methods. Update the catalog when a custom
+serializer changes representation. Opaque actions
 keep their wire spelling. The embedded canonical record payload stays opaque
 to the UI.
 

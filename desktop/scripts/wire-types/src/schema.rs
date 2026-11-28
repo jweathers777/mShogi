@@ -94,7 +94,7 @@ impl Renderer<'_> {
         }
     }
 
-    fn properties(&self, fields: &[Field], mut props: Vec<String>) -> String {
+    fn properties(&self, fields: &[Field], defaulted: bool, mut props: Vec<String>) -> String {
         for f in fields {
             let skipped = if self.input {
                 f.attrs.skip_deserializing()
@@ -105,13 +105,22 @@ impl Renderer<'_> {
                 continue;
             }
             assert!(
-                !f.attrs.flatten() && f.attrs.serialize_with().is_none(),
+                !f.attrs.flatten()
+                    && if self.input {
+                        f.attrs.deserialize_with().is_none()
+                    } else {
+                        f.attrs.serialize_with().is_none()
+                    },
                 "custom wire field {}",
                 f.member.to_token_stream()
             );
             let mut ty = self.ty(f.ty);
             let mut optional = "";
-            if let Some(skip) = f.attrs.skip_serializing_if() {
+            if self.input {
+                if defaulted || !f.attrs.default().is_none() || ty.ends_with(" | null") {
+                    optional = "?";
+                }
+            } else if let Some(skip) = f.attrs.skip_serializing_if() {
                 assert_eq!(skip.path.to_token_stream().to_string(), "Option :: is_none");
                 ty = ty.strip_suffix(" | null").expect("optional output").into();
                 optional = "?";
@@ -168,7 +177,9 @@ impl Renderer<'_> {
             input.ident
         );
         match container.data {
-            Data::Struct(Style::Struct, fields) => self.properties(&fields, vec![]),
+            Data::Struct(Style::Struct, fields) => {
+                self.properties(&fields, !container.attrs.default().is_none(), vec![])
+            }
             Data::Enum(variants) => {
                 let mut cases = vec![];
                 for v in variants {
@@ -180,7 +191,14 @@ impl Renderer<'_> {
                     if skipped {
                         continue;
                     }
-                    assert!(!v.attrs.untagged() && v.attrs.serialize_with().is_none());
+                    assert!(
+                        !v.attrs.untagged()
+                            && if self.input {
+                                v.attrs.deserialize_with().is_none()
+                            } else {
+                                v.attrs.serialize_with().is_none()
+                            }
+                    );
                     let name = self.name(v.attrs.name());
                     match container.attrs.tag() {
                         TagType::External => {
@@ -194,7 +212,7 @@ impl Renderer<'_> {
                                 Style::Struct => format!(
                                     "{{ {}: {} }}",
                                     self.field_name(name),
-                                    self.properties(&v.fields, vec![])
+                                    self.properties(&v.fields, false, vec![])
                                 ),
                                 Style::Tuple => panic!("unsupported tuple variant {name}"),
                             });
@@ -205,6 +223,7 @@ impl Renderer<'_> {
                             if !v.fields.iter().any(|field| self.ty(field.ty) == "never") {
                                 cases.push(self.properties(
                                     &v.fields,
+                                    false,
                                     vec![format!("{}: {name:?}", self.field_name(tag))],
                                 ));
                             }

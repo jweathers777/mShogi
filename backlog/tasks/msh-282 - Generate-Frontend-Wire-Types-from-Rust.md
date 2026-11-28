@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T22:53:00Z'
+updated_date: '2026-11-28T22:57:00Z'
 labels:
   - technical-debt
   - model:large
@@ -45,4 +45,6 @@ Read the desktop DTOs with Syn and Serde metadata in a standalone development to
 Generate wire types from the Rust definitions and module boundaries left by MSH-280 and MSH-281. Reuse the simplified square-board consumers from MSH-279 and the check infrastructure from MSH-277. Keep presentation types in the frontend.
 
 Checkpoint on codex/msh-282-wire-types. The standalone generator reads the desktop, engine and core contracts with Syn and Serde derive metadata (both MIT/Apache-2.0). The UI and all 115 Rust frontend fixtures pass strict TypeScript. Generator Clippy and freshness pass. Next: fresh review, integration checks, required platform CI, and cleanup.
+
+Review corrections on codex/msh-282-wire-types: model omitted Chess claim inputs separately from required nullable output, forbid inactive snapshot payloads and include the Tori command. RulesProfile IDs and each generic engine result now follow the actual Rust definitions. All 115 frontend fixture literals and direct negative type checks pass. Next: confirm review and rerun the selected integration and platform checks.
 <!-- SECTION:NOTES:END -->

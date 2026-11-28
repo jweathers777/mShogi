@@ -50,6 +50,7 @@ const DESKTOP: &[(&str, &str)] = &[
     ),
 ];
 const ENGINE: &[(&str, &str)] = &[
+    ("adapter", "NoPending"),
     (
         "lib",
         "WorkLimits EngineClaim EngineChoice StopReason Telemetry FailureKind EngineFailure ChessResult",
@@ -67,7 +68,7 @@ const CORE: &[(&str, &str)] = &[
     ("chess/adjudication", "DrawReason ChessOutcome"),
     (
         "chess/matchplay",
-        "MatchConclusion TerminationTrigger MatchCommand MatchRecord MatchEvent MatchRequest MatchReply MatchRejection MatchRejectCode TimeControl",
+        "MatchConclusion TerminationTrigger MatchCommand MatchCommand=MatchCommandInput MatchRecord MatchEvent MatchRequest MatchReply MatchRejection MatchRejectCode TimeControl",
     ),
     (
         "shogi/record",
@@ -83,7 +84,7 @@ const CORE: &[(&str, &str)] = &[
         "GameCommand WinReason DrawReason Conclusion ClaimPolicy NaturalCountEligibility Warning PendingAdjudication EventKind GameEvent",
     ),
     ("tori/mod", "Side Action Face RootKind"),
-    ("tori/game", "Repetition Conclusion"),
+    ("tori/game", "Repetition Conclusion GameCommand"),
     ("chu/position", "Side Piece Face Base RootMetadata RootKind"),
     ("chu/legal", "Action Effects Capture LionProtection"),
     (
@@ -108,6 +109,7 @@ pub struct Scope<'a> {
     game: &'a str,
     core: bool,
     engine_game: &'a str,
+    associated: Option<&'a BTreeMap<String, String>>,
 }
 
 impl Scope<'_> {
@@ -116,16 +118,7 @@ impl Scope<'_> {
         let name = parts.last().unwrap().as_str();
         let owner = parts.iter().rev().nth(1).map(String::as_str);
         if owner == Some("G") {
-            return match name {
-                "Side" | "Conclusion" => format!("{}{name}", self.engine_game),
-                "Choice" if ["Xiangqi", "Shogi"].contains(&self.engine_game) => {
-                    format!("{}Choice", self.engine_game)
-                }
-                "Choice" => format!("{}Action", self.engine_game),
-                "Pending" if self.engine_game == "Xiangqi" => "XiangqiPendingAdjudication".into(),
-                "Pending" => "never".into(),
-                _ => panic!("unknown EngineGame associated type {name}"),
-            };
+            return self.associated.expect("expected EngineGame specialization")[name].clone();
         }
         if name == "EngineTelemetry" {
             return format!("{}Telemetry", self.engine_game);
@@ -180,6 +173,43 @@ fn declaration(file: &syn::File, name: &str) -> DeriveInput {
     syn::parse2(item.to_token_stream()).unwrap()
 }
 
+// The custom RulesProfile serializer calls id(). Follow its exhaustive Rust
+// match to the constants and the Tenjiku profile IDs it returns.
+fn id_arms<'a>(file: &'a syn::File, owner: &str) -> BTreeMap<String, &'a syn::Expr> {
+    let method = file
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Impl(i)
+                if i.trait_.is_none() && i.self_ty.to_token_stream().to_string() == owner =>
+            {
+                Some(i)
+            }
+            _ => None,
+        })
+        .flat_map(|i| &i.items)
+        .find_map(|item| match item {
+            syn::ImplItem::Fn(f) if f.sig.ident == "id" => Some(f),
+            _ => None,
+        })
+        .expect("missing profile id method");
+    let [syn::Stmt::Expr(syn::Expr::Match(m), None)] = method.block.stmts.as_slice() else {
+        panic!("{owner}::id must match its profile variants");
+    };
+    m.arms
+        .iter()
+        .map(|arm| {
+            let syn::Pat::Path(p) = &arm.pat else {
+                panic!("expected a named profile variant")
+            };
+            (
+                p.path.segments.last().unwrap().ident.to_string(),
+                arm.body.as_ref(),
+            )
+        })
+        .collect()
+}
+
 fn profile_id(file: syn::File, name: &str) -> String {
     file.items
         .iter()
@@ -217,6 +247,7 @@ pub fn generate(root: &Path) -> String {
                 game,
                 core: package == "core",
                 engine_game: "",
+                associated: None,
             };
             for spec in names.split_whitespace() {
                 let (name, export) = spec.split_once('=').unwrap_or((spec, ""));
@@ -227,7 +258,8 @@ pub fn generate(root: &Path) -> String {
                         | "SessionOperation"
                         | "MovementInspectionQuery"
                         | "SharedDesktopCommand"
-                );
+                        | "SyntheticCommand"
+                ) || export == "MatchCommandInput";
                 let renderer = Renderer {
                     scope: Scope { ..scope },
                     input,
@@ -248,12 +280,48 @@ pub fn generate(root: &Path) -> String {
         }
     }
     let adapter = load(root, "engine", "adapter");
-    for game in &GAMES[1..] {
+    let engine_games = load(root, "engine", "game");
+    for item in &engine_games.items {
+        let Item::Impl(implementation) = item else {
+            continue;
+        };
+        if !implementation
+            .trait_
+            .as_ref()
+            .is_some_and(|(_, path, _)| path.is_ident("EngineGame"))
+        {
+            continue;
+        }
+        let game = implementation.self_ty.to_token_stream().to_string();
+        let scope = Scope {
+            game: "",
+            core: false,
+            engine_game: &game,
+            associated: None,
+        };
+        let associated = implementation
+            .items
+            .iter()
+            .filter_map(|item| {
+                let syn::ImplItem::Type(t) = item else {
+                    return None;
+                };
+                let syn::Type::Path(path) = &t.ty else {
+                    panic!("unsupported associated type")
+                };
+                let name = scope.resolve(&path.path);
+                let ty = if types.get(&name).is_some_and(|ty| ty == "never") {
+                    "never".into()
+                } else {
+                    name
+                };
+                Some((t.ident.to_string(), ty))
+            })
+            .collect();
         let renderer = Renderer {
             scope: Scope {
-                game: "",
-                core: false,
-                engine_game: game,
+                associated: Some(&associated),
+                ..scope
             },
             input: false,
         };
@@ -279,6 +347,7 @@ pub fn generate(root: &Path) -> String {
                 game: "",
                 core: false,
                 engine_game: "",
+                associated: None,
             };
             let syn::Type::Path(p) = &f.unnamed[0].ty else {
                 panic!("expected game side")
@@ -291,21 +360,50 @@ pub fn generate(root: &Path) -> String {
         })
         .collect::<Vec<_>>();
     types.insert("TaggedSide".into(), tags.join("\n  | "));
-    let mut profiles = vec![profile_id(
-        load(root, "core", "lib"),
-        "CHESS_MATCH_PROFILE_ID",
-    )];
-    for game in ["shogi", "xiangqi", "tori", "chu"] {
-        profiles.push(profile_id(
-            load(root, "core", &format!("{game}/mod")),
-            "PROFILE_ID",
-        ));
+    let tenjiku = load(root, "core", "tenjiku/position");
+    let tenjiku_ids = id_arms(&tenjiku, "Profile");
+    let ids = id_arms(&core_game, "RulesProfile");
+    let syn::Data::Enum(profiles) = declaration(&core_game, "RulesProfile").data else {
+        unreachable!()
+    };
+    let mut result = "// Generated from Rust. Run the wire-types tool described in docs/development.md.\n\nexport const rulesProfiles = {\n".to_owned();
+    for v in profiles.variants {
+        let name = v.ident.to_string();
+        let id = match ids[&name] {
+            syn::Expr::Path(p) => {
+                let segments = &p.path.segments;
+                assert_eq!(segments.len(), 2, "expected a qualified profile constant");
+                let module = segments[0].ident.to_string();
+                let file = if module == "crate" {
+                    "lib".into()
+                } else {
+                    format!("{module}/mod")
+                };
+                profile_id(load(root, "core", &file), &segments[1].ident.to_string())
+            }
+            syn::Expr::MethodCall(call) if call.method == "id" => {
+                let syn::Expr::Path(p) = call.receiver.as_ref() else {
+                    panic!("expected a Tenjiku profile")
+                };
+                let syn::Expr::Lit(l) =
+                    tenjiku_ids[&p.path.segments.last().unwrap().ident.to_string()]
+                else {
+                    panic!("expected a literal Tenjiku profile ID")
+                };
+                let syn::Lit::Str(s) = &l.lit else {
+                    panic!("expected a string ID")
+                };
+                format!("{:?}", s.value())
+            }
+            _ => panic!("unsupported RulesProfile::id expression for {name}"),
+        };
+        result.push_str(&format!("  {name}: {id},\n"));
     }
-    profiles.push("TenjikuProfile".into());
-    types.insert("RulesProfile".into(), profiles.join("\n  | "));
-    let mut result =
-        "// Generated from Rust. Run the wire-types tool described in docs/development.md.\n"
-            .to_owned();
+    result.push_str("} as const;\n");
+    types.insert(
+        "RulesProfile".into(),
+        "(typeof rulesProfiles)[keyof typeof rulesProfiles]".into(),
+    );
     for (name, body) in types {
         result.push_str(&format!("\nexport type {name} = {body};\n"));
     }

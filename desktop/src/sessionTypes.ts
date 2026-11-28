@@ -18,22 +18,27 @@ export type SyntheticSnapshot = Wire.SyntheticSnapshot & {
   choices: Array<Wire.SyntheticChoice & { completion: null }>;
 };
 
+type PayloadKey = Exclude<Extract<keyof Wire.SharedSnapshot, Wire.GameKind>, "chess">;
 type Snapshot<K extends Wire.GameKind> = Wire.SharedSnapshot & {
   game: K;
   chess: K extends "chess" ? Wire.ChessPresentation : null;
-} & (K extends keyof Wire.SharedSnapshot ? Required<Pick<Wire.SharedSnapshot, K>> : object);
+} & { [P in Exclude<PayloadKey, K>]?: never }
+  & Required<Pick<Wire.SharedSnapshot, Extract<K, PayloadKey>>>;
 export type ChessSnapshot = Snapshot<"chess">;
 export type ShogiSnapshot = Snapshot<"shogi">;
 export type XiangqiSnapshot = Snapshot<"xiangqi">;
 export type ToriSnapshot = Snapshot<"tori">;
 export type ChuSnapshot = Snapshot<"chu">;
-export type TenjikuSnapshot = Snapshot<"tenjiku"> & { profile: Wire.TenjikuProfile };
+export type TenjikuSnapshot = Snapshot<"tenjiku"> & {
+  profile: Wire.TenjikuProfile;
+  tenjiku: Wire.TenjikuPresentation & { profile: Wire.TenjikuProfile };
+};
 export type GameSnapshot = { [K in Wire.GameKind]: K extends "tenjiku" ? TenjikuSnapshot : Snapshot<K> }[Wire.GameKind];
 
 // SessionOperation carries an opaque JSON command. Only these rules commands
 // have controls in the product. Board choices and resignation use dedicated operations.
 export type GameCommand =
-  | Extract<Wire.MatchCommand, { claim: unknown }>
+  | Extract<Wire.MatchCommandInput, { claim: unknown }>
   | Extract<Wire.ShogiGameCommand, { kind: "declare_entering_king" }>
   | Extract<Wire.XiangqiGameCommand | Wire.ChuGameCommand | Wire.TenjikuGameCommand,
       { kind: "offer_draw" | "accept_draw" | "decline_draw" | "claim_natural_count" }>;

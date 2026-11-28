@@ -1,5 +1,15 @@
 // Generated from Rust. Run the wire-types tool described in docs/development.md.
 
+export const rulesProfiles = {
+  ChessMatchV1: "mshogi.chess.match.v1",
+  ShogiCsa36V1: "mshogi.shogi.csa36.v1",
+  XiangqiWxf2018V1: "mshogi.xiangqi.wxf2018.v1",
+  ToriModernV1: "mshogi.tori.modern.v1",
+  ChuJcsa2019V1: "mshogi.chu.jcsa2019.v1",
+  TenjikuAdamsModernV1: "mshogi.tenjiku.adams1999-modern.v1",
+  TenjikuMullerCompletedV1: "mshogi.tenjiku.muller-completed.v1",
+} as const;
+
 export type AnalysisOperation = { depth: number; nodes: number };
 
 export type AnalysisPhase = "idle"
@@ -369,6 +379,15 @@ export type MatchCommand = "start"
   | "decline_draw"
   | { observe: { witness: Array<string> | null } };
 
+export type MatchCommandInput = "start"
+  | { move: string }
+  | { claim: { reason: DrawClaim; intended?: string | null } }
+  | { resign: { witness?: Array<string> | null } }
+  | "offer_draw"
+  | "accept_draw"
+  | "decline_draw"
+  | { observe: { witness?: Array<string> | null } };
+
 export type MatchConclusion = { chess: ChessOutcome }
   | { win: { winner: Color; trigger: TerminationTrigger } }
   | { draw: { trigger: TerminationTrigger | null } }
@@ -433,6 +452,8 @@ export type MovementInspectionQuery = { expected: SessionToken; origin: string }
 export type MovesProjection = { root: MovesRoot; entries: Array<PresentedMove>; last_action: CompletedActionGeometry | null };
 
 export type MovesRoot = { label: string; numbering: string };
+
+export type NoPending = never;
 
 export type OrderedActionEffects = { kind: "tenjiku"; stationary_target: string | null; phases: Array<TenjikuEffectPhase> };
 
@@ -544,12 +565,7 @@ export type ResourceScope = "application"
 export type ResourceUnit = "identities"
   | "milliseconds";
 
-export type RulesProfile = "mshogi.chess.match.v1"
-  | "mshogi.shogi.csa36.v1"
-  | "mshogi.xiangqi.wxf2018.v1"
-  | "mshogi.tori.modern.v1"
-  | "mshogi.chu.jcsa2019.v1"
-  | TenjikuProfile;
+export type RulesProfile = (typeof rulesProfiles)[keyof typeof rulesProfiles];
 
 export type SessionOperation = { kind: "play"; action: string }
   | { kind: "command"; command: unknown }
@@ -874,6 +890,11 @@ export type ToriFace = "phoenix"
   | "right_quail"
   | "swallow"
   | "goose";
+
+export type ToriGameCommand = { kind: "play"; action: ToriAction }
+  | { kind: "resign" }
+  | { kind: "agree_draw" }
+  | { kind: "declare_impasse" };
 
 export type ToriHistoryPresentation = {
   event_index: number;

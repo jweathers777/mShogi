@@ -21,12 +21,40 @@ def platforms(value):
     raise ValueError("Unsupported platform: " + str(value))
 
 
+def shared_configuration(path):
+    return path in ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rust-toolchain",
+                    "rustfmt.toml", ".rustfmt.toml") or path.startswith((".cargo/", ".github/workflows/"))
+
+
+def position_suites(paths):
+    """Check both implementations when either crate or its rules evidence changes."""
+    shared = paths is None or any(shared_configuration(p) for p in paths)
+    fixtures = {
+        "tests/fixtures/chess/corpus.json", "tests/fixtures/chess/divide.json",
+        "tests/fixtures/shogi/board-rules.json", "tests/fixtures/shogi/legal-completeness.json",
+        "tests/fixtures/xiangqi/board.json", "docs/m4/tori/fixtures.json",
+        "docs/m4/tori/rules-fixture-ownership.json", "docs/m4/chu/fixtures.json",
+        "docs/m4/tenjiku/fixtures.json", "docs/m4/tenjiku/profile.json",
+    }
+    crates = ("crates/mshogi-core/", "crates/mshogi-search/", "crates/mshogi-conformance/")
+    inputs = [p for p in paths or () if not p.endswith(".md") and (p.startswith(crates) or p in fixtures)]
+    if not shared and not inputs:
+        return []
+    suites = ["search-smoke", "rules-perft"]
+    chess = ("crates/mshogi-core/src/chess/", "crates/mshogi-search/src/chess_bitboard/",
+             "tests/fixtures/chess/")
+    common = {"crates/mshogi-core/src/perft.rs", "crates/mshogi-core/tests/perft.rs",
+              "crates/mshogi-core/src/lib.rs", "crates/mshogi-search/src/lib.rs",
+              "crates/mshogi-core/Cargo.toml", "crates/mshogi-search/Cargo.toml"}
+    if shared or any(p.startswith(chess) or p in common for p in inputs):
+        suites.append("chess-deep-perft")
+    return suites
+
+
 def affected(paths):
     """Union all changed paths, including deletions and both sides of renames."""
     paths = [p for p in paths if not p.endswith(".md") and not p.startswith(("docs/", "backlog/"))]
-    shared = any(p in ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml",
-                              "rust-toolchain", "rustfmt.toml", ".rustfmt.toml")
-                 or p.startswith((".cargo/", ".github/workflows/")) for p in paths)
+    shared = any(shared_configuration(p) for p in paths)
     rust = shared or any(p.startswith("crates/") for p in paths)
     frontend = shared or any(p.startswith(("desktop/", "crates/mshogi-core/",
                                            "crates/mshogi-engine/",
@@ -72,7 +100,10 @@ def plan(kind, event_name, event, paths=None):
     if event_name not in ("push", "pull_request"):
         raise ValueError("Unsupported automatic event")
     rust, frontend = (True, True) if paths is None else affected(paths)
+    suites = position_suites(paths)
     return {"matrix": {"os": [PLATFORMS[0]]}, "rust": rust, "frontend": frontend,
+            "search": rust or "search-smoke" in suites, "rules_perft": "rules-perft" in suites,
+            "chess_deep_perft": "chess-deep-perft" in suites,
             "tooling": paths is None or tooling_affected(paths),
             "scripts": paths is None or any(p.endswith(".py") for p in paths)}
 

@@ -12,7 +12,7 @@ import tempfile
 import tomllib
 
 sys.dont_write_bytecode = True
-from ci_checks import affected, changed_paths, tooling_affected
+from ci_checks import affected, changed_paths, position_suites, tooling_affected
 
 
 def git(root, *args, input=None):
@@ -59,6 +59,12 @@ SUITES = {
     'rust-lint': [(['cargo', 'clippy', '--workspace', '--all-targets', '--locked', '--', '-D', 'warnings'], '.')],
     'rust-test': [(['cargo', 'test', '--workspace', '--locked'], '.')],
     'search-smoke': [(['cargo', 'test', '--release', '--locked', '-p', 'mshogi-search', '--lib'], '.')],
+    'rules-perft': [(['cargo', 'test', '--release', '--locked', '-p', 'mshogi-core', '--lib',
+                      '--test', 'perft', '--test', 'shogi_legal', '--test', 'xiangqi_board'], '.')],
+    'chess-deep-perft': [
+        (['cargo', 'test', '--release', '--locked', '-p', 'mshogi-core', '--test', 'perft', '--', '--ignored'], '.'),
+        (['cargo', 'test', '--release', '--locked', '-p', 'mshogi-search', '--lib',
+          'chess_bitboard::', '--', '--ignored'], '.')],
     'frontend': [(['npm', 'run', 'check'], 'desktop'), (['npm', 'test'], 'desktop')],
     'host': [(['npm', 'run', 'engine:prepare'], 'desktop'),
              (['cargo', 'fmt', '--all', '--', '--check'], 'desktop/src-tauri'),
@@ -73,6 +79,8 @@ SUITES = {
 def integration_suites(paths):
     rust, frontend = affected(paths)
     suites = ['rust-format', 'rust-lint', 'rust-test'] if rust else []
+    # The debug workspace test already runs the ordinary core and search targets.
+    suites.extend(s for s in position_suites(paths) if not rust or s == 'chess-deep-perft')
     if frontend:
         suites.append('frontend')
     if any(p.startswith('desktop/src-tauri/') and not p.endswith('.md') for p in paths):

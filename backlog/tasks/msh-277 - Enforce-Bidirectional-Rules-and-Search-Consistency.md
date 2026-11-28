@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T21:15:00Z'
+updated_date: '2026-11-28T21:20:00Z'
 labels:
   - technical-debt
   - model:large
@@ -33,3 +33,17 @@ Make agreement between authoritative rules positions and optimized search positi
 - [ ] #5 Check-selection tests prove that changes on either side cannot silently omit the applicable checks.
 - [ ] #6 Reuse tools/checks.py, tools/ci_checks.py, and existing tests. Keep pre-commit hooks lightweight and avoid unnecessary repeated builds.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Reuse the workspace test run locally and the release search library in CI. Select native perft/conformance targets for rules, search and their fixture inputs. Run the ignored deep Chess perft cases for Chess and shared inputs. Test local and GitHub event selection for each game and document the evidence and search-only exceptions.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Audit at add9fc5. On either crate change the local workspace ran ordinary native and search tests. Routine CI ran the release search library only. Both skipped fixture-only edits and the ignored deep Chess divide and bitboard counts. Existing differentials cover complete actions, successors, game effects and make/unmake for all six games, including both Tenjiku profiles. Native evidence lives in core lib (Tori, Chu, Tenjiku), perft (Chess), shogi_legal and xiangqi_board. The separate deep Chess sequence walk and manual search benchmarks measure other properties.
+
+Checkpoint on codex/msh-277-consistency. Added shared selection, native CI suites and tests covering each game and both changed sides. The selection tests pass; the first tooling run found a broken default Node installation. The integration run uses the available supported Node 24.21.0. Next, verify local and CI results, integrate and clean up.
+<!-- SECTION:NOTES:END -->

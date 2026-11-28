@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import checks
-from ci_checks import affected, tooling_affected
+from ci_checks import affected, plan, tooling_affected
 
 SOURCE = Path(__file__).resolve().parents[1]
 
@@ -24,13 +24,52 @@ class SelectionTests(unittest.TestCase):
 
     def test_rust_consumers_frontend_host_and_tooling(self):
         self.assertEqual(checks.integration_suites(['crates/mshogi-search/src/lib.rs']),
-                         ['rust-format', 'rust-lint', 'rust-test'])
+                         ['rust-format', 'rust-lint', 'rust-test', 'chess-deep-perft'])
         self.assertIn('frontend', checks.integration_suites(['crates/mshogi-core/src/lib.rs']))
         self.assertEqual(checks.integration_suites(['desktop/src/App.tsx']), ['frontend'])
         self.assertEqual(checks.integration_suites(['desktop/src-tauri/src/main.rs']), ['frontend', 'host'])
         self.assertEqual(checks.integration_suites(['tools/checks.py']), ['tooling'])
         self.assertEqual(affected(['tools/ci_checks.py']), (False, False))
         self.assertTrue(tooling_affected(['.githooks/pre-commit']))
+
+    def test_position_changes_run_both_sides_locally_and_in_routine_ci(self):
+        for game in ('chess', 'shogi', 'xiangqi', 'tori', 'chu', 'tenjiku'):
+            native = f'crates/mshogi-core/src/{game}/legal.rs'
+            search = ('crates/mshogi-search/src/chess_bitboard/mod.rs' if game == 'chess'
+                      else f'crates/mshogi-search/src/{game}/position.rs')
+            for path in (native, search):
+                with self.subTest(path=path):
+                    suites = checks.integration_suites([path])
+                    self.assertIn('rust-test', suites)
+                    self.assertNotIn('rules-perft', suites)
+                    self.assertNotIn('search-smoke', suites)
+                    self.assertEqual('chess-deep-perft' in suites, game == 'chess')
+                    for event in ('push', 'pull_request'):
+                        ci = plan('rust', event, {}, [path])
+                        self.assertTrue(ci['search'] and ci['rules_perft'])
+                        self.assertEqual(ci['chess_deep_perft'], game == 'chess')
+
+    def test_position_fixtures_select_both_sides_without_a_workspace_run(self):
+        for path in ('tests/fixtures/chess/divide.json', 'tests/fixtures/shogi/board-rules.json',
+                     'tests/fixtures/xiangqi/board.json', 'docs/m4/tori/fixtures.json',
+                     'docs/m4/chu/fixtures.json', 'docs/m4/tenjiku/fixtures.json'):
+            with self.subTest(path=path):
+                suites = checks.integration_suites([path])
+                self.assertIn('search-smoke', suites)
+                self.assertIn('rules-perft', suites)
+                self.assertNotIn('rust-test', suites)
+                ci = plan('rust', 'push', {}, [path])
+                self.assertTrue(ci['search'] and ci['rules_perft'])
+                self.assertFalse(ci['rust'] or ci['frontend'])
+
+    def test_shared_traversal_unknown_base_and_documentation(self):
+        for paths in (None, ['crates/mshogi-core/src/perft.rs'], ['Cargo.lock']):
+            ci = plan('rust', 'push', {}, paths)
+            self.assertTrue(ci['search'] and ci['rules_perft'] and ci['chess_deep_perft'])
+            if paths:
+                self.assertIn('chess-deep-perft', checks.integration_suites(paths))
+        ci = plan('rust', 'push', {}, ['docs/m4/tenjiku/fixtures.md'])
+        self.assertFalse(ci['search'] or ci['rules_perft'] or ci['chess_deep_perft'])
 
     @unittest.skipUnless(shutil.which('npm'), 'npm is not installed')
     def test_command_runner_launches_npm_on_this_platform(self):

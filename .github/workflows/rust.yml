@@ -52,8 +52,14 @@ jobs:
         run: |
           python3 tools/checks.py run --suite rust-format --suite rust-lint
       - name: Focused search regressions
-        if: steps.scope.outputs.rust == 'true'
+        if: steps.scope.outputs.search == 'true'
         run: python3 tools/checks.py run --suite search-smoke
+      - name: Native rules perft and conformance
+        if: steps.scope.outputs.rules_perft == 'true'
+        run: python3 tools/checks.py run --suite rules-perft
+      - name: Deep Chess rules divides and search perft
+        if: steps.scope.outputs.chess_deep_perft == 'true'
+        run: python3 tools/checks.py run --suite chess-deep-perft
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         if: steps.scope.outputs.frontend == 'true'
         with:

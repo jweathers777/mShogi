@@ -105,6 +105,34 @@ them. The command stops at the first failure. It does not replace rules evidence
 strength matches, platform CI or review required by AGENTS.md. Reuse valid results;
 commits and pushes do not require another full run by themselves.
 
+### Rules and search consistency
+
+Edits to `mshogi-core`, `mshogi-search` or `mshogi-conformance` select checks
+for both position representations. The local workspace test already runs the
+ordinary cases. Routine CI runs the release search library (`search-smoke`)
+and the native `rules-perft` suite. Changes confined to the fixture inputs
+for these tests select the two suites directly.
+
+| Game | Native perft and divide evidence | Search comparison |
+| --- | --- | --- |
+| Chess | `perft` corpus and ordered divides | Bitboard actions, castling rights, en passant, promotion, child state and undo |
+| Standard Shogi | `shogi_legal` fixture totals and divides | Board and hands, drops, promotion choices and check evasions |
+| Xiangqi | `xiangqi_board` hand-derived totals and divides | Cannon screens, horse legs, checks and complete legal actions |
+| Tori Shogi | Core library tests for bounded local perft and divide | Drops, Swallow restrictions, promotion and forbidden root departures |
+| Chu Shogi | Core library conformance fixtures for the remote-kings divide | Lion rights, complete compound routes, victims and royal captures |
+| Tenjiku Shogi | Core library full-game perft and divide for Adams Modern and Muller | Both profiles' complete routes, promotion rights, burns and undo |
+
+The search tests compare legal actions and resulting state against the rules,
+including restored state after make/unmake. Full legal generation retains
+all compound routes. Private search can group routes with identical successors
+and approximate repetition inside the tree. The game decides root admission
+and the actual outcome. See the [search position design](m5/shared-search-core.md).
+
+Chess position, shared traversal and build configuration changes also select
+`chess-deep-perft` locally and in routine CI. This runs the ignored native
+divides and published deep bitboard totals in release mode. Run any of these
+suites directly with `python3 tools/checks.py run --suite NAME`.
+
 ## CI
 
 Pushes to any branch, and pull requests to `main`, run the

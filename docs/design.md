@@ -129,6 +129,22 @@ cases. It never decides a real game result; the rules library does (2026-11-13).
 An undo record restores every affected field and incremental cache. Public
 saved-game records must not depend on the engine's private undo layout.
 
+Tori, Chu and Tenjiku keep a root snapshot and one restorable snapshot for
+each command. Their history owner can undo by truncating one event and its
+snapshot. Standard Shogi also has one event per command. Its live game keeps
+the current position, repetition occurrences and check history. It rebuilds a
+playable prefix from the admitted root and commands, which restores the checks
+needed for continuous-check adjudication without storing a position at each
+event. An immutable Shogi record can copy its validated event prefix directly.
+
+Xiangqi stores command boundaries and a separate snapshot for each derived
+event. A count claim can produce several events at the same board ply. Root
+admission can also produce events. Inspection can stop at any event. Play can
+resume only after root admission or a complete command, with piece identities,
+pursuit evidence and warnings restored by replay. Shogi and Xiangqi bind each
+undo token to the checkpoint before its command. All five games share request
+binding, transaction rollback and runtime retirement.
+
 ### A-04. Ruleset identity and honest coverage
 
 Every rules profile has an explicit identity and version. Record authoritative

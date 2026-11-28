@@ -10,8 +10,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use super::{
     Conclusion, CounterSource, DeclarationEligibility, DrawReason, Game, GameCommand, GameError,
-    GameEvent, GamePrefixError, GameRequest, GameRoot, INITIAL_SFEN, MutualCheckDiagnostic,
-    PROFILE_ID, Position, RootCategory, Side, WinReason,
+    GameEvent, GameRequest, GameRoot, INITIAL_SFEN, MutualCheckDiagnostic, PROFILE_ID, Position,
+    RootCategory, Side, WinReason,
 };
 use crate::game::history::AppendGame;
 
@@ -21,7 +21,8 @@ pub const SHOGI_RECORD_SCHEMA_VERSION: u32 = 2;
 /// Lossless canonical game and untimed match-command ledger.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GameRecord {
-    wire: CachedRecord,
+    root: WireRoot,
+    events: Vec<WireEvent>,
 }
 
 /// New game events after an exact transport-bound retained state.
@@ -157,12 +158,11 @@ impl GameRecord {
     }
     /// Accepted command-event count, independent of the declared SFEN counter.
     pub fn event_count(&self) -> usize {
-        self.wire.events.len()
+        self.events.len()
     }
     /// Board actions in known history; terminal commands add no board ply.
     pub fn known_board_actions(&self) -> usize {
-        self.wire
-            .events
+        self.events
             .iter()
             .filter(|event| matches!(event.command, WireCommand::Play { .. }))
             .count()
@@ -171,20 +171,18 @@ impl GameRecord {
     /// replaying history on a host acceptance path. This is not an SFEN restore.
     pub fn side_to_move(&self) -> Side {
         let sfen = self
-            .wire
             .events
             .last()
-            .map_or(self.wire.root.sfen.as_str(), |event| {
-                event.after_sfen.as_str()
-            });
+            .map_or(self.root.sfen.as_str(), |event| event.after_sfen.as_str());
         Position::from_sfen(sfen)
             .expect("game record diagrams are validated before construction")
             .side_to_move()
     }
     /// Final conclusion retained in the validated record, without replay.
     pub fn conclusion(&self) -> Option<Conclusion> {
-        self.wire
-            .conclusion
+        self.events
+            .last()
+            .map_or(&self.root.conclusion, |event| &event.conclusion)
             .clone()
             .map(WireConclusion::into_conclusion)
     }
@@ -192,26 +190,21 @@ impl GameRecord {
     pub fn from_game(game: &Game) -> Self {
         let initial = Game::from_root(game.root().clone());
         Self {
-            wire: CachedRecord {
-                root: WireRoot {
-                    category: match game.root().category() {
-                        RootCategory::Standard => Category::Standard,
-                        RootCategory::FullMaterialDiagram => Category::FullMaterialDiagram,
-                        RootCategory::ReducedMaterialDiagram => Category::ReducedMaterialDiagram,
-                    },
-                    sfen: game.root().position().to_sfen(),
-                    counter_source: match game.root().counter_source() {
-                        None => Source::InitialFixed,
-                        Some(CounterSource::Supplied) => Source::Supplied,
-                        Some(CounterSource::Defaulted) => Source::Defaulted,
-                    },
-                    conclusion: initial.conclusion().map(WireConclusion::from),
-                    score_half_points: score(initial.conclusion()),
+            root: WireRoot {
+                category: match game.root().category() {
+                    RootCategory::Standard => Category::Standard,
+                    RootCategory::FullMaterialDiagram => Category::FullMaterialDiagram,
+                    RootCategory::ReducedMaterialDiagram => Category::ReducedMaterialDiagram,
                 },
-                events: game.events().iter().map(WireEvent::from).collect(),
-                conclusion: game.conclusion().map(WireConclusion::from),
-                score_half_points: score(game.conclusion()),
+                sfen: game.root().position().to_sfen(),
+                counter_source: match game.root().counter_source() {
+                    None => Source::InitialFixed,
+                    Some(CounterSource::Supplied) => Source::Supplied,
+                    Some(CounterSource::Defaulted) => Source::Defaulted,
+                },
+                conclusion: initial.conclusion().map(WireConclusion::from),
             },
+            events: game.events().iter().map(WireEvent::from).collect(),
         }
     }
 
@@ -244,49 +237,32 @@ impl GameRecord {
     /// Whether an already validated record is an exact prefix of this record.
     /// This compares cache identity only; it does not admit input or reconstruct
     /// a game. Root provenance, policies, every event and the prefix's
-    /// terminal result must agree. Use `prefix` when reconstruction is needed.
+    /// terminal result must agree.
     pub fn has_prefix(&self, earlier: &Self) -> bool {
-        let current = &self.wire;
-        let previous = &earlier.wire;
-        let count = previous.events.len();
-        if count > current.events.len()
-            || current.root != previous.root
-            || current.events[..count] != previous.events
-        {
-            return false;
-        }
-        let (conclusion, score) = if count == 0 {
-            (&current.root.conclusion, current.root.score_half_points)
-        } else {
-            let event = &current.events[count - 1];
-            (&event.conclusion, event.score_half_points)
-        };
-        conclusion == &previous.conclusion && score == previous.score_half_points
+        self.root == earlier.root && self.events.starts_with(&earlier.events)
     }
 
     /// Copy only new events for an incremental transport. The host must first
     /// establish the exact previous record with `has_prefix`; a count alone
     /// cannot establish that relationship. No replay or full ledger copy occurs.
     pub fn suffix(&self, start_event: usize) -> Result<GameDelta, RecordError> {
-        if start_event > self.wire.events.len() {
-            return Err(RecordError::Prefix);
-        }
+        let events = self.events.get(start_event..).ok_or(RecordError::Prefix)?;
+        let conclusion = self.conclusion();
         Ok(GameDelta {
             start_event,
-            events: self.wire.events[start_event..].to_vec(),
-            conclusion: self.wire.conclusion.clone(),
-            score_half_points: self.wire.score_half_points,
+            events: events.to_vec(),
+            conclusion: conclusion.map(WireConclusion::from),
+            score_half_points: score(conclusion),
         })
     }
 
-    /// Rebuild an event prefix; a same-board terminal command remains a distinct prefix.
+    /// Copy a prefix of the validated ledger, including same-board terminal commands.
     pub fn prefix(&self, event_count: usize) -> Result<Self, RecordError> {
-        let game = self.to_game()?;
-        let prefix = game.prefix(event_count).map_err(|error| match error {
-            GamePrefixError::OutOfRange => RecordError::Prefix,
-            GamePrefixError::Replay { event_index, error } => replay_error(event_index, error),
-        })?;
-        Ok(Self::from_game(&prefix))
+        let events = self.events.get(..event_count).ok_or(RecordError::Prefix)?;
+        Ok(Self {
+            root: self.root.clone(),
+            events: events.to_vec(),
+        })
     }
 }
 
@@ -312,14 +288,6 @@ fn required_option<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
     Option::<T>::deserialize(d)
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
-struct CachedRecord {
-    root: WireRoot,
-    events: Vec<WireEvent>,
-    conclusion: Option<WireConclusion>,
-    score_half_points: Option<[u8; 2]>,
-}
-
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SavedRecord {
@@ -338,17 +306,16 @@ struct SavedRoot {
 }
 impl SavedRecord {
     fn from_record(record: &GameRecord) -> Self {
-        let wire = &record.wire;
         Self {
             schema_version: SHOGI_RECORD_SCHEMA_VERSION,
             profile_id: PROFILE_ID.into(),
             profile_edition: super::PROFILE_EDITION.into(),
             root: SavedRoot {
-                category: wire.root.category,
-                sfen: wire.root.sfen.clone(),
-                counter_source: wire.root.counter_source,
+                category: record.root.category,
+                sfen: record.root.sfen.clone(),
+                counter_source: record.root.counter_source,
             },
-            events: wire
+            events: record
                 .events
                 .iter()
                 .map(|event| RecordedCommand {
@@ -466,7 +433,6 @@ struct WireRoot {
     sfen: String,
     counter_source: Source,
     conclusion: Option<WireConclusion>,
-    score_half_points: Option<[u8; 2]>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

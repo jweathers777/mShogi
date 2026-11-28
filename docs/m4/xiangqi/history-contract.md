@@ -132,7 +132,8 @@ runtime revision never rewinds, and newly admitted branches receive fresh
 command lineage IDs. Returning to the same board
 or record cannot revive old requests or undo handles from a different reopen.
 
-Admission constructs a private candidate before committing. Records have no
+Admission saves a checkpoint before a command. On refusal, it restores the
+mutable state and truncates the appended commands, events and board steps. Records have no
 command, event or byte limit (MSH-268); audited rejected claims are kept like
 other commands and no accepted history is dropped.
 Later shared envelope/archive owners must measure their own additional overhead

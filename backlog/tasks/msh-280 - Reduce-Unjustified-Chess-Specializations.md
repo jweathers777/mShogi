@@ -4,7 +4,7 @@ title: Reduce Unjustified Chess Specializations
 status: Ready
 assignee: []
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T20:55:00Z'
+updated_date: '2026-11-28T21:41:00Z'
 labels:
   - technical-debt
   - model:large
@@ -35,4 +35,6 @@ Review Chess exceptions across rules history, search roots, execution adapters, 
 
 <!-- SECTION:NOTES:BEGIN -->
 Start from the history interfaces and specialization decisions left by MSH-278. Recheck the Chess-specific history inventory against those results before adding or extracting shared behavior. Use the rules and search checks from MSH-277 where applicable.
+
+MSH-278 found three reusable pieces in game/history.rs: Request<Side, Command>, Authority for instance/node identity, and AppendGame for checkpoint rollback and bound undo. GameHistory assumes one restorable snapshot per command. Audit chess::Game (board steps and repetition) separately from ChessMatch (clock, claims and ordered match events) before choosing either abstraction. An immutable record can slice a validated ledger where each boundary has a known result. Reconstructing a playable prefix also requires the complete rules and match state.
 <!-- SECTION:NOTES:END -->

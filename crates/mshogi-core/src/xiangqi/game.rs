@@ -5,7 +5,7 @@ use super::{
     Position, PositionRoot, Side,
 };
 pub use crate::game::GameContext;
-use crate::game::history::{AppendGame, Authority, GameUndo as Binding};
+use crate::game::history::{AppendGame, Authority, Request, UndoCheckpoint};
 use crate::repetition::RepetitionIndex;
 use serde::{Deserialize, Serialize};
 use std::{error::Error, fmt};
@@ -220,15 +220,7 @@ pub struct HistorySnapshot {
     pub no_win_assessment: NoWinAssessment,
 }
 /// Context-bound participant request, separate from derived warning/conclusion events.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct GameRequest {
-    /// Request token of the game when the command was chosen.
-    pub expected: GameContext,
-    /// Actor.
-    pub actor: Side,
-    /// Complete command.
-    pub command: GameCommand,
-}
+pub type GameRequest = Request<Side, GameCommand>;
 /// Command result distinguishes rejection audit from accepted chess actions.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -292,10 +284,7 @@ pub(crate) struct Checkpoint {
 /// Consumed local reversal, bound to the game instance and the history node after
 /// its command. Undo retires requests instead of restoring their token.
 #[derive(Debug)]
-pub struct GameUndo {
-    before: Checkpoint,
-    binding: Binding,
-}
+pub struct GameUndo(UndoCheckpoint<Checkpoint>);
 /// Admitted result with exact reversal, including rejected-claim audit entries.
 #[derive(Debug)]
 pub struct Submission {
@@ -660,11 +649,10 @@ impl Game {
     /// admitted claims retain only their bounded audit; no board state or result changes.
     pub fn submit(&mut self, request: GameRequest) -> Result<Submission, GameError> {
         self.check_request(&request)?;
-        let (result, before, binding) =
-            self.append_transaction(|game| game.apply_command(request))?;
+        let (result, undo) = self.append_transaction(|game| game.apply_command(request))?;
         Ok(Submission {
             result,
-            undo: GameUndo { before, binding },
+            undo: GameUndo(undo),
         })
     }
     pub(super) fn check_request(&self, request: &GameRequest) -> Result<(), GameError> {
@@ -793,11 +781,7 @@ impl Game {
     }
     /// Exact semantic reversal with a fresh monotonic runtime revision.
     pub fn undo(&mut self, undo: GameUndo) -> Result<(), GameError> {
-        if !self.authority.undo(&undo.binding) {
-            return Err(GameError::StaleContext);
-        }
-        self.restore(undo.before);
-        Ok(())
+        self.undo_transaction(undo.0, GameError::StaleContext)
     }
     /// Exact copy of the complete committed game with a fresh runtime identity.
     ///

@@ -2,7 +2,7 @@
 
 use super::{Action, ActionError, CounterSource, PieceKind, Position, RepetitionIdentity, Side};
 pub use crate::game::GameContext;
-use crate::game::history::{AppendGame, Authority, GameUndo as Binding};
+use crate::game::history::{AppendGame, Authority, Request, UndoCheckpoint};
 use crate::repetition::RepetitionIndex;
 
 /// Root category is retained, rather than presenting an imported diagram as a recovered game.
@@ -277,15 +277,7 @@ pub struct MutualCheckDiagnostic {
     pub interval_checks: Vec<(Side, bool)>,
 }
 /// Admission request bound to the request token of the game.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct GameRequest {
-    /// Request token of the game when the command was chosen.
-    pub expected: GameContext,
-    /// Side making this command.
-    pub actor: Side,
-    /// Complete action or explicit terminal command.
-    pub command: GameCommand,
-}
+pub type GameRequest = Request<Side, GameCommand>;
 /// Rejected admission changes no game state or ledger.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum GameError {
@@ -370,10 +362,7 @@ pub(crate) struct Checkpoint {
 /// Single reversal of one accepted command, bound to the game instance and the
 /// history node after that command.
 #[derive(Debug)]
-pub struct GameUndo {
-    before: Checkpoint,
-    binding: Binding,
-}
+pub struct GameUndo(UndoCheckpoint<Checkpoint>);
 /// The reversal token is not for the current history of this game instance.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct GameUndoError;
@@ -468,9 +457,8 @@ impl Game {
         if request.expected != self.context() {
             return Err(GameError::StaleContext);
         }
-        let ((), before, binding) =
-            self.append_transaction(|game| game.apply_command(request.actor, request.command))?;
-        Ok(GameUndo { before, binding })
+        self.append_transaction(|game| game.apply_command(request.actor, request.command))
+            .map(|((), undo)| GameUndo(undo))
     }
 
     /// Rules-owned command execution after a caller has bound the prior state.
@@ -539,11 +527,7 @@ impl Game {
     /// Restore board, commands, counters, occurrences and checks exactly. The request
     /// token advances, so requests made before the undo are refused.
     pub fn undo(&mut self, undo: GameUndo) -> Result<(), GameUndoError> {
-        if !self.authority.undo(&undo.binding) {
-            return Err(GameUndoError);
-        }
-        self.restore(undo.before);
-        Ok(())
+        self.undo_transaction(undo.0, GameUndoError)
     }
     /// Authoritatively reconstruct an accepted event prefix. Same-ply terminal commands count.
     pub fn prefix(&self, event_count: usize) -> Result<Self, GamePrefixError> {

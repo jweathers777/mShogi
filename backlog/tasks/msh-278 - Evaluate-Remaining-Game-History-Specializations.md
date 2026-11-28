@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T21:37:00Z'
+updated_date: '2026-11-28T21:42:00Z'
 labels:
   - technical-debt
   - model:large
@@ -31,3 +31,15 @@ Follow up MSH-252 by comparing the generic GameHistory with the specialized Shog
 - [ ] #4 Verify unchanged rules, adjudication, transactional integrity, replay performance, and record semantics.
 - [ ] #5 Record the reasons for each retained specialization.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Measure live and validated-record prefix selection and native replay on deterministic games. Share the existing request and checkpoint-bound undo operations. Retain rules-owned command admission and prefix models, and remove redundant replay when slicing an already validated Shogi record. Verify against history, record, differential and perft tests and document the boundaries for Chess.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Checkpoint on codex/msh-278-history. All five context-bound games use Request. AppendGame binds each pre-command checkpoint to the accepted node and validates it before undo. Shogi record prefixes now copy validated events; live prefixes still replay commands and detect corrupt history. Xiangqi keeps its command ends, per-event views and whole-command rollback. Focused Shogi and Xiangqi history, record and perft suites passed. Next: compare release timings, run the integration checks and verify the Chess handoff.
+<!-- SECTION:NOTES:END -->

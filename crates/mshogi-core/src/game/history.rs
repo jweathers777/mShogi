@@ -56,6 +56,13 @@ impl Authority {
     }
 }
 
+/// Reversal of one transaction, bound to the instance and node that committed it.
+#[derive(Debug)]
+pub(crate) struct UndoCheckpoint<C> {
+    before: C,
+    binding: GameUndo,
+}
+
 /// Only the current mutable state and append cursors are needed to abort a command.
 pub(crate) trait AppendGame: Sized {
     type Checkpoint;
@@ -65,15 +72,32 @@ pub(crate) trait AppendGame: Sized {
     fn append_transaction<T, E>(
         &mut self,
         step: impl FnOnce(&mut Self) -> Result<T, E>,
-    ) -> Result<(T, Self::Checkpoint, GameUndo), E> {
+    ) -> Result<(T, UndoCheckpoint<Self::Checkpoint>), E> {
         let before = self.checkpoint();
         match step(self) {
-            Ok(result) => Ok((result, before, self.authority().commit())),
+            Ok(result) => Ok((
+                result,
+                UndoCheckpoint {
+                    before,
+                    binding: self.authority().commit(),
+                },
+            )),
             Err(error) => {
                 self.restore(before);
                 Err(error)
             }
         }
+    }
+    fn undo_transaction<E>(
+        &mut self,
+        undo: UndoCheckpoint<Self::Checkpoint>,
+        invalid: E,
+    ) -> Result<(), E> {
+        if !self.authority().undo(&undo.binding) {
+            return Err(invalid);
+        }
+        self.restore(undo.before);
+        Ok(())
     }
 }
 
@@ -236,7 +260,7 @@ impl<S: Snapshot> GameHistory<S> {
             return Err(S::STALE);
         }
         self.append_transaction(|game| S::step(game, request.actor, request.command, stop))
-            .map(|(_, _, undo)| undo)
+            .map(|(_, undo)| undo.binding)
     }
     pub(crate) fn truncate_to(&mut self, count: usize) {
         self.events.truncate(count);

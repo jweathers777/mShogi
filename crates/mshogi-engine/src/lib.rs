@@ -159,9 +159,9 @@ impl Telemetry {
             && self.nodes <= limits.nodes
             && self.status != StopReason::Unresolved
             && self.score.is_some() == (self.completed_depth > 0)
-            && self
-                .score
-                .is_none_or(|score| score.unsigned_abs() <= 1_000_000)
+            && self.score.is_none_or(|score| {
+                score.unsigned_abs() <= mshogi_search::search::MATE_SCORE.unsigned_abs()
+            })
             && board_plies <= usize::from(bound)
             && self.principal_variation.len() <= usize::from(bound) + 1
             && self
@@ -246,8 +246,8 @@ pub enum ChessResult {
         failure: EngineFailure,
     },
 }
-impl ChessResult {
-    pub(crate) fn failure(kind: FailureKind, message: impl ToString) -> Self {
+impl EngineFailure {
+    pub(crate) fn new(kind: FailureKind, message: impl ToString) -> Self {
         let mut message = message.to_string();
         if message.len() > MAX_STDERR_BYTES {
             let mut end = MAX_STDERR_BYTES;
@@ -256,8 +256,50 @@ impl ChessResult {
             }
             message.truncate(end);
         }
+        Self { kind, message }
+    }
+}
+impl ChessResult {
+    /// Search observations, when the engine ran successfully.
+    pub fn telemetry(&self) -> Option<&Telemetry> {
+        match self {
+            Self::Move { telemetry, .. }
+            | Self::Claim { telemetry, .. }
+            | Self::Finished { telemetry, .. }
+            | Self::Incomplete { telemetry } => Some(telemetry),
+            Self::Failure { .. } => None,
+        }
+    }
+
+    /// Check the decision, continuation shape and work against the submitted budget.
+    /// The caller checks the game identity and admits the line through the rules.
+    pub fn matches_limits(&self, limits: WorkLimits) -> bool {
+        let (telemetry, decision_matches) = match self {
+            Self::Move { action, telemetry } => (
+                telemetry,
+                telemetry.principal_variation.first()
+                    == Some(&EngineChoice::Move { action: *action }),
+            ),
+            Self::Claim { claim, telemetry } => (
+                telemetry,
+                telemetry.principal_variation.first()
+                    == Some(&EngineChoice::Claim { claim: *claim }),
+            ),
+            Self::Finished { telemetry, .. } => {
+                (telemetry, telemetry.principal_variation.is_empty())
+            }
+            Self::Incomplete { telemetry } => (
+                telemetry,
+                telemetry.completed_depth == 0 && telemetry.status != StopReason::Complete,
+            ),
+            Self::Failure { failure } => return failure.message.len() <= MAX_STDERR_BYTES,
+        };
+        decision_matches && telemetry.valid_selective_shape(limits)
+    }
+
+    pub(crate) fn failure(kind: FailureKind, message: impl ToString) -> Self {
         Self::Failure {
-            failure: EngineFailure { kind, message },
+            failure: EngineFailure::new(kind, message),
         }
     }
     pub(crate) fn searched(result: SearchResult, selective_depth: u16) -> Self {

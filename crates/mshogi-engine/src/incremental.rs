@@ -186,14 +186,13 @@ impl Client {
             .and_then(|previous| {
                 let current = &request.context.game;
                 let old = &previous.context.game;
-                for_game!(current.game_kind(), G => {
-                    let current = G::record(current)?;
-                    let earlier = G::record(old)?;
-                    G::extends(current, earlier).then(|| Update::Advance {
-                        base: Metadata::from_context(&previous.context).stamp(),
-                        delta: G::suffix(current, old.event_count()),
-                    })
-                }, chess => None)
+                if !current.has_prefix(old) {
+                    return None;
+                }
+                for_game!(current.game_kind(), G => Some(Update::Advance {
+                    base: Metadata::from_context(&previous.context).stamp(),
+                    delta: G::suffix(G::record(current)?, old.event_count()),
+                }), chess => None)
             })
             .unwrap_or_else(|| Update::Reset {
                 game: request.context.game.clone(),

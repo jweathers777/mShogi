@@ -145,6 +145,14 @@ pursuit evidence and warnings restored by replay. Shogi and Xiangqi bind each
 undo token to the checkpoint before its command. All five games share request
 binding, transaction rollback and runtime retirement.
 
+Chess separates three histories. `Game` can undo the last board move and
+restore its repetition count and reversible-move history. `AdjudicatedGame`
+adds automatic outcomes and accepted draw claims. A claim can end the game
+at the same board ply. `ChessMatch` records timestamped requests and replies,
+including rejections, and charges the active clock before it admits a command.
+Replaying the match ledger restores clocks, offers and outcomes that a board
+history alone cannot supply. See the [Chess match API](rules/chess-match-api.md).
+
 ### A-04. Ruleset identity and honest coverage
 
 Every rules profile has an explicit identity and version. Record authoritative

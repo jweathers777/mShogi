@@ -8,15 +8,12 @@ use mshogi_search::{
         Searcher,
         timing::{RequestTime, TimeBudget},
     },
-    coordination::SearchCoordinator,
+    chess_engine::{ChessEngine, SearchOptions},
     search::SearchLimits,
 };
 use std::{
     any::Any,
-    convert::Infallible,
     io::{self, BufRead, Write},
-    thread,
-    time::Duration,
 };
 
 /// Engine state that lasts for the life of one engine process.
@@ -46,12 +43,8 @@ fn session_engine<T: Reset>(engine: &mut Box<dyn Reset>) -> &mut T {
     engine.downcast_mut().expect("engine of the session game")
 }
 /// New engine of a game, as the session keeps it.
-fn new_engine<G: EngineGame>() -> Result<Box<dyn Reset>, Infallible> {
-    Ok(Box::new(G::new_engine()))
-}
-/// `current` (the record of `game`) extends the record of the kept engine.
-fn extends<G: EngineGame>(current: &G::Record, last: &CanonicalRecord) -> bool {
-    G::record(last).is_some_and(|earlier| G::extends(current, earlier))
+fn new_engine<G: EngineGame>() -> Box<dyn Reset> {
+    Box::new(G::new_engine())
 }
 /// One lifecycle rule for every game. Fixed-limit requests do not touch this slot.
 pub(crate) struct Slot<T> {
@@ -74,7 +67,7 @@ impl Reset for Box<dyn Reset> {
         self.as_mut().reset();
     }
 }
-impl Reset for SearchCoordinator {
+impl Reset for ChessEngine {
     fn reset(&mut self) {
         self.new_game();
     }
@@ -85,55 +78,36 @@ impl<P: mshogi_search::alphabeta::SearchPosition + 'static> Reset for Searcher<P
     }
 }
 impl<T: Reset> Slot<T> {
-    fn acquire<E>(
-        &mut self,
-        context: &ExecutionContext,
-        prefix: impl FnOnce(usize) -> Option<CanonicalRecord>,
-        create: impl FnOnce() -> Result<T, E>,
-    ) -> Result<EngineState<'_, T>, E> {
-        self.acquire_relation(
-            &context.game,
-            context.limits.time_ms.is_some(),
-            |last| prefix(last.event_count()).as_ref() == Some(last),
-            create,
-        )
-    }
-    pub(crate) fn acquire_relation<E>(
+    fn acquire(
         &mut self,
         record: &CanonicalRecord,
         timed: bool,
-        is_prefix: impl FnOnce(&CanonicalRecord) -> bool,
-        create: impl FnOnce() -> Result<T, E>,
-    ) -> Result<EngineState<'_, T>, E> {
+        create: impl FnOnce() -> T,
+    ) -> EngineState<'_, T> {
         if !timed {
-            return create().map(EngineState::Fresh);
+            return EngineState::Fresh(create());
         }
-        let reset = self.record.as_ref().is_none_or(|last| !is_prefix(last));
+        let reset = self
+            .record
+            .as_ref()
+            .is_none_or(|last| !record.has_prefix(last));
         self.record = Some(record.clone());
         self.acquire_state(reset, create)
     }
     /// Acquire an engine after the shared game session admitted its suffix.
-    pub(crate) fn acquire_incremental<E>(
+    fn acquire_incremental(
         &mut self,
         reset: bool,
-        create: impl FnOnce() -> Result<T, E>,
-    ) -> Result<EngineState<'_, T>, E> {
+        create: impl FnOnce() -> T,
+    ) -> EngineState<'_, T> {
         self.record = None;
         self.acquire_state(reset, create)
     }
-    fn acquire_state<E>(
-        &mut self,
-        reset: bool,
-        create: impl FnOnce() -> Result<T, E>,
-    ) -> Result<EngineState<'_, T>, E> {
-        if let Some(state) = &mut self.kept {
-            if reset {
-                state.reset();
-            }
-        } else {
-            self.kept = Some(create()?);
+    fn acquire_state(&mut self, reset: bool, create: impl FnOnce() -> T) -> EngineState<'_, T> {
+        if reset && let Some(state) = &mut self.kept {
+            state.reset();
         }
-        Ok(EngineState::Kept(self.kept.as_mut().expect("kept engine")))
+        EngineState::Kept(self.kept.get_or_insert_with(create))
     }
 }
 pub(crate) enum EngineState<'a, T> {
@@ -274,15 +248,9 @@ fn execute_retained<G: EngineGame>(
 ) -> ExecutionResult {
     session.select(G::KIND);
     let mut engine = match record {
-        Some(record) => session.engine.acquire_relation(
-            record,
-            true,
-            |last| G::record(record).is_some_and(|current| extends::<G>(current, last)),
-            new_engine::<G>,
-        ),
+        Some(record) => session.engine.acquire(record, true, new_engine::<G>),
         None => session.engine.acquire_incremental(reset, new_engine::<G>),
-    }
-    .expect("infallible engine allocation");
+    };
     search::<G>(game, limits, time, session_engine(&mut engine))
 }
 
@@ -309,15 +277,11 @@ fn execute_game<G: EngineGame>(
         Ok(game) => game,
         Err(error) => return ExecutionResult::failure(FailureKind::InvalidRequest, error),
     };
-    let mut engine = session
-        .engine
-        .acquire_relation(
-            &context.game,
-            context.limits.time_ms.is_some(),
-            |last| extends::<G>(record, last),
-            new_engine::<G>,
-        )
-        .expect("infallible engine allocation");
+    let mut engine = session.engine.acquire(
+        &context.game,
+        context.limits.time_ms.is_some(),
+        new_engine::<G>,
+    );
     search::<G>(&game, context.limits, time, session_engine(&mut engine))
 }
 
@@ -350,42 +314,23 @@ fn execute_chess(context: &ExecutionContext, session: &mut Session) -> ChessResu
             "analysis target provenance disagrees with its exact history",
         );
     }
-    let mut coordinator = match session.engine.acquire(
-        context,
-        |n| record.prefix(n).map(CanonicalRecord::chess),
-        || SearchCoordinator::new().map(|c| Box::new(c) as Box<dyn Reset>),
-    ) {
-        Ok(coordinator) => coordinator,
-        Err(error) => return ChessResult::failure(FailureKind::Search, error),
+    let mut state = session
+        .engine
+        .acquire(&context.game, context.limits.time_ms.is_some(), || {
+            Box::new(ChessEngine::default())
+        });
+    let engine: &mut ChessEngine = session_engine(&mut state);
+    let limits = SearchLimits {
+        depth: context.limits.depth,
+        nodes: Some(context.limits.nodes),
     };
-    let coordinator: &mut SearchCoordinator = session_engine(&mut coordinator);
-    if let Err(error) = coordinator.submit_with_time(
-        &game,
-        context.session_version,
-        SearchLimits {
-            depth: context.limits.depth,
-            nodes: Some(context.limits.nodes),
-        },
-        context
-            .limits
-            .time_ms
-            .map(mshogi_search::chess_engine::TimeBudget::from_hard_ms),
-    ) {
-        return ChessResult::failure(FailureKind::Search, error);
-    }
-    loop {
-        if let Some(completion) = coordinator.poll() {
-            return match completion.result() {
-                Ok(result) => ChessResult::searched(
-                    result.clone(),
-                    completion
-                        .selective_depth()
-                        .expect("a successful completion records its selective depth"),
-                ),
-                Err(error) => ChessResult::failure(FailureKind::Search, error),
-            };
-        }
-        thread::sleep(Duration::from_millis(1));
+    let options = SearchOptions {
+        time: context.limits.time_ms.map(TimeBudget::from_hard_ms),
+        allow_draw_claims: true,
+    };
+    match engine.search(&game, limits, options, || false) {
+        Ok(result) => ChessResult::searched(result.result, result.selective_depth),
+        Err(error) => ChessResult::failure(FailureKind::Search, error),
     }
 }
 
@@ -409,18 +354,10 @@ mod prefix_slot_tests {
         timed: bool,
     ) -> EngineState<'a, Marker> {
         let record = mshogi_core::shogi::GameRecord::from_game(game);
-        slot.acquire_relation(
-            &CanonicalRecord::shogi(record.clone()),
-            timed,
-            |last| matches!(last, CanonicalRecord::Shogi(previous) if record.has_prefix(previous)),
-            || {
-                Ok::<_, Infallible>(Marker {
-                    value: 7,
-                    resets: 0,
-                })
-            },
-        )
-        .unwrap()
+        slot.acquire(&CanonicalRecord::shogi(record), timed, || Marker {
+            value: 7,
+            resets: 0,
+        })
     }
     #[test]
     fn exact_shogi_relation_retains_only_timed_descendants() {

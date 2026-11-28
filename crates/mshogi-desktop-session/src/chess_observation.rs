@@ -8,76 +8,30 @@ pub(crate) fn validate_result(
     game: &AdjudicatedGame,
     stopped: &mut impl FnMut() -> bool,
 ) -> Result<(), String> {
-    use mshogi_engine::{EngineChoice, StopReason};
+    use mshogi_engine::EngineChoice;
     check(stopped)?;
-    let telemetry = match result {
-        ChessResult::Failure { failure } => {
-            return if failure.message.len() <= mshogi_engine::MAX_STDERR_BYTES {
-                Ok(())
-            } else {
-                Err("Failure diagnostic exceeds its byte limit.".into())
-            };
-        }
-        ChessResult::Move { telemetry, .. }
-        | ChessResult::Claim { telemetry, .. }
-        | ChessResult::Finished { telemetry, .. }
-        | ChessResult::Incomplete { telemetry } => telemetry,
-    };
-    let bound = telemetry
-        .variation_depth_bound()
-        .ok_or("Search selective depth exceeds its bound.")?;
-    let board_plies = telemetry
-        .principal_variation
-        .iter()
-        .filter(|choice| matches!(choice, EngineChoice::Move { .. }))
-        .count();
-    if telemetry.completed_depth > context.limits.depth
-        || telemetry.nodes > context.limits.nodes
-        || board_plies > usize::from(bound)
-        || telemetry.principal_variation.len() > usize::from(bound) + 1
-        || telemetry.score.is_some() != (telemetry.completed_depth > 0)
-        || telemetry
-            .score
-            .is_some_and(|score| score.unsigned_abs() > 1_000_000)
-    {
-        return Err("Minimax observations disagree with recorded limits/iteration shape.".into());
+    if !result.matches_limits(context.limits) {
+        return Err("Chess decision or search observations disagree with the request.".into());
     }
-    match result {
-        ChessResult::Incomplete { .. }
-            if telemetry.completed_depth != 0 || telemetry.status == StopReason::Complete =>
-        {
-            return Err("Incomplete result contains a completed iteration.".into());
-        }
-        ChessResult::Move { action, .. }
-            if telemetry.principal_variation.first()
-                != Some(&EngineChoice::Move { action: *action }) =>
-        {
-            return Err("Move decision disagrees with its continuation.".into());
-        }
-        ChessResult::Claim { claim, .. }
-            if telemetry.principal_variation.first()
-                != Some(&EngineChoice::Claim { claim: *claim }) =>
-        {
-            return Err("Claim decision disagrees with its continuation.".into());
-        }
-        ChessResult::Finished { outcome, .. }
-            if game.outcome() != Some(*outcome) || !telemetry.principal_variation.is_empty() =>
-        {
-            return Err("Finished observation disagrees with game root outcome.".into());
-        }
-        _ => {}
+    if let ChessResult::Finished { outcome, .. } = result
+        && game.outcome() != Some(*outcome)
+    {
+        return Err("Finished observation disagrees with game root outcome.".into());
+    }
+    let Some(telemetry) = result.telemetry() else {
+        return Ok(());
+    };
+    if telemetry.principal_variation.is_empty() {
+        return Ok(());
     }
     let mut continuation = game.clone();
-    for (index, choice) in telemetry.principal_variation.iter().enumerate() {
+    for choice in &telemetry.principal_variation {
         check(stopped)?;
         match choice {
             EngineChoice::Move { action } => {
                 continuation.apply(*action).map_err(|e| e.to_string())?
             }
             EngineChoice::Claim { claim } => {
-                if index + 1 != telemetry.principal_variation.len() {
-                    return Err("Search continuation goes beyond a terminal claim.".into());
-                }
                 continuation
                     .claim((*claim).into())
                     .map_err(|e| e.to_string())?;

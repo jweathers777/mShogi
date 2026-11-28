@@ -42,9 +42,6 @@ macro_rules! wiring {
                 _ => None,
             }
         }
-        fn extends(current: &Self::Record, earlier: &Self::Record) -> bool {
-            current.has_prefix(earlier)
-        }
         fn suffix(current: &Self::Record, start: usize) -> crate::incremental::Delta {
             crate::incremental::Delta::$variant(
                 current.suffix(start).expect("validated committed prefix"),

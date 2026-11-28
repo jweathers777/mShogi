@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T21:52:00Z'
+updated_date: '2026-11-28T21:58:00Z'
 labels:
   - technical-debt
   - model:large
@@ -32,10 +32,22 @@ Review Chess exceptions across rules history, search roots, execution adapters, 
 - [ ] #4 Record the justification for remaining significant differences.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Compare Chess history, search, protocol and experiment contracts to their shared counterparts. Capture the predecessor internal-search replies and blunder observations, then run Chess directly in the shared synchronous engine session. Share exact prefix and search value handling where behavior agrees. Preserve UCI cancellation, root claims, records, time allocations and wire semantics. Compare candidate replies and timings, run required checks and affected process CI, then integrate.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Start from the history interfaces and specialization decisions left by MSH-278. Recheck the Chess-specific history inventory against those results before adding or extracting shared behavior. Use the rules and search checks from MSH-277 where applicable.
 
 MSH-278 found three reusable pieces in game/history.rs: Request<Side, Command>, Authority for instance/node identity, and AppendGame for checkpoint rollback and bound undo. GameHistory assumes one restorable snapshot per command. Audit chess::Game (board steps and repetition) separately from ChessMatch (clock, claims and ordered match events) before choosing either abstraction. An immutable record can slice a validated ledger where each boundary has a known result. Reconstructing a playable prefix also requires the complete rules and match state.
+
+Inventory. Board history needs the previous position, reversible-move flag and complete repetition index. An exercised claim consumes no board ply. ChessMatch also orders clock readings, offers and rejected commands. A shared command snapshot or bound undo would conflate these lifecycles. The bitboard, magic attacks, KPK table and tapered evaluation belong to the 64-square search. All games use the same alpha-beta loop. Chess root policy retains optional/current/intended claims, representability errors and selective-depth PVs. UCI needs asynchronous stop, infinite search, Hash and a board-move-only result. The internal child is already supervised and serial. Its Chess search now runs directly in the same retained session policy as the five other games. Canonical records share exact prefix dispatch. Generic decisions, scores, status conversion and time-limit construction now also serve Chess.
+
+Retained bounds and measurements. Chess UCI permits depth 128, optional nodes and combined limits. Internal Chess analysis caps depth at 8 and nodes at five million. The five finite root adapters cap depth at 64 and PV length at eight; Chess reports board plies up to its selective depth plus a final claim. Fixed Chess movetime starts at private search, while a game-clock request charges setup. Other internal adapters charge setup and reserve validation time. Protocol 7 sends the whole Chess history; it lacks a typed admitted Chess suffix. Other games already have an atomic command/effect delta. The Chess match runner needs its separate timestamped match record to reproduce rejections, clocks and outcomes; it uses the common experiment scheduler and statistics. Current baseline zero-work round trips through a kept child cost 1.568 ms at start and 2.231 ms at 193 plies on M1 Pro. The full record is 10,338 request bytes for the latter. No measured need warrants a new Chess delta/transaction format.
+
+Checkpoint on codex/msh-280-chess-specializations, based on 646cabe. The serial worker/poll path and redundant shape checks are removed. UCI and the playing algorithm retain their contracts. The frozen depth-4 blunder screen avoided 80/146 recorded mistakes, matching 19 reference moves. Next: compare all candidate observations, get fresh review, finish local and process CI checks and integrate.
 <!-- SECTION:NOTES:END -->

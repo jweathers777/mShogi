@@ -188,6 +188,14 @@ impl Game {
 }
 
 impl GameRecord {
+    /// Whether this record starts at the same root and contains all earlier events in order.
+    pub fn has_prefix(&self, earlier: &Self) -> bool {
+        self.initial == earlier.initial
+            && self.origin == earlier.origin
+            && self.policy == earlier.policy
+            && self.events.starts_with(&earlier.events)
+    }
+
     /// Exact event prefix, preserving initial state and policy.
     pub fn prefix(&self, count: usize) -> Option<Self> {
         if count > self.events.len() {

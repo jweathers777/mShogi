@@ -6,7 +6,7 @@
 //! this adapter checks that move against the legal actions before it
 //! returns it.
 use crate::{
-    alphabeta::{self, Limits, Searcher, Status},
+    alphabeta::{Limits, Searcher},
     chess_bitboard::ChessPosition,
     search::{
         MATE_SCORE, MAX_DEPTH, SearchChoice, SearchDecision, SearchError, SearchLimits,
@@ -22,8 +22,6 @@ pub const SEARCH_ID: &str = "mshogi.chess.shared-core.v1";
 pub const DEFAULT_TABLE_MEGABYTES: usize = 64;
 /// Largest accepted transposition table size.
 pub const MAX_TABLE_MEGABYTES: usize = 4_096;
-
-const _: () = assert!(MATE_SCORE == alphabeta::MATE_SCORE);
 
 pub use crate::alphabeta::timing::TimeBudget;
 
@@ -166,22 +164,12 @@ impl ChessEngine {
         let time = options.time.map(|t| t.after_elapsed(started.elapsed()));
         let outcome = self.searcher.search(
             &mut position,
-            Limits {
-                depth: limits.depth,
-                nodes: limits.nodes,
-                soft: time.map(|t| t.soft),
-                hard: time.map(|t| t.hard),
-                clock: time.is_some_and(|t| t.clock),
-            },
+            Limits::new(limits.depth, limits.nodes, time),
             &mut stop,
         );
         result.nodes = outcome.nodes;
         result.completed_depth = outcome.depth;
-        result.status = match outcome.status {
-            Status::Complete => SearchStatus::Complete,
-            Status::NodeLimit => SearchStatus::NodeLimit,
-            Status::Stopped => SearchStatus::Stopped,
-        };
+        result.status = outcome.status.into();
         if let Some(best) = outcome.best {
             let mut action = position.action(best);
             let mut score = outcome.score;

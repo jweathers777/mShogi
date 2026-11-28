@@ -217,6 +217,18 @@ impl CanonicalRecord {
     pub fn game_kind(&self) -> GameKind {
         self.profile().game()
     }
+    /// Whether this record contains the earlier root and exact event prefix.
+    pub fn has_prefix(&self, earlier: &Self) -> bool {
+        match (self, earlier) {
+            (Self::Chess(a), Self::Chess(b)) => a.has_prefix(b),
+            (Self::Shogi(a), Self::Shogi(b)) => a.has_prefix(b),
+            (Self::Xiangqi(a), Self::Xiangqi(b)) => a.has_prefix(b),
+            (Self::Tori(a), Self::Tori(b)) => a.has_prefix(b),
+            (Self::Chu(a), Self::Chu(b)) => a.has_prefix(b),
+            (Self::Tenjiku(a), Self::Tenjiku(b)) => a.has_prefix(b),
+            _ => false,
+        }
+    }
     /// Complete event count, including terminal commands and historical observations.
     pub fn event_count(&self) -> usize {
         match self {

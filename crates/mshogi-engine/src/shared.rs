@@ -145,10 +145,9 @@ pub enum ExecutionResult {
 }
 impl ExecutionResult {
     pub(crate) fn failure(kind: FailureKind, message: impl ToString) -> Self {
-        let ChessResult::Failure { failure } = ChessResult::failure(kind, message) else {
-            unreachable!()
-        };
-        Self::Failure { failure }
+        Self::Failure {
+            failure: EngineFailure::new(kind, message),
+        }
     }
 }
 /// Durable observation tied to its complete submitted semantic context.
@@ -327,38 +326,8 @@ impl ExecutionObservation {
         match &self.result {
             ExecutionResult::Failure { failure } => failure.message.len() <= MAX_STDERR_BYTES,
             ExecutionResult::Chess { result } => {
-                if submitted.game.game_kind() != GameKind::Chess {
-                    return false;
-                }
-                let telemetry = match result {
-                    ChessResult::Failure { failure } => {
-                        return failure.message.len() <= MAX_STDERR_BYTES;
-                    }
-                    ChessResult::Move { telemetry, .. }
-                    | ChessResult::Claim { telemetry, .. }
-                    | ChessResult::Finished { telemetry, .. }
-                    | ChessResult::Incomplete { telemetry } => telemetry,
-                };
-                // Search results state an explicit bounded continuation depth and
-                // must agree with the complete request work/choice shape before
-                // admission.
-                telemetry.valid_selective_shape(submitted.limits)
-                    && match result {
-                        ChessResult::Move { action, .. } => {
-                            telemetry.principal_variation.first()
-                                == Some(&crate::EngineChoice::Move { action: *action })
-                        }
-                        ChessResult::Claim { claim, .. } => {
-                            telemetry.principal_variation.first()
-                                == Some(&crate::EngineChoice::Claim { claim: *claim })
-                        }
-                        ChessResult::Finished { .. } => telemetry.principal_variation.is_empty(),
-                        ChessResult::Incomplete { .. } => {
-                            telemetry.completed_depth == 0
-                                && telemetry.status != crate::StopReason::Complete
-                        }
-                        ChessResult::Failure { .. } => unreachable!(),
-                    }
+                submitted.game.game_kind() == GameKind::Chess
+                    && result.matches_limits(submitted.limits)
             }
             result => for_game!(submitted.game.game_kind(),
                 G => G::result(result).is_some_and(|result| result.matches(submitted)),

@@ -74,7 +74,9 @@ reported with bounded diagnostics.
 
 Timed requests can reuse search state for exact same-game, same-profile
 descendants. A timed game switch or incompatible history starts fresh.
-Fixed work does not advance the retained timed endpoint. Desktop New game,
+The child calls the Chess search synchronously. It compares the initial
+position, history origin, claim policy and ordered events when deciding whether
+to retain Chess search state. Fixed work does not advance the retained timed endpoint. Desktop New game,
 Load and Take back retire the preceding execution, including idle child
 state. Runtime authority is never recovered from saved history. The
 [desktop session contract](native-application.md) describes observation

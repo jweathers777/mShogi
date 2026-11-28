@@ -82,8 +82,6 @@ pub trait EngineGame: Copy + Debug + Eq + 'static {
     }
     /// Replay a record.
     fn to_game(record: &Self::Record) -> Result<Self::Game, String>;
-    /// Does the current record extend the exact earlier root and history?
-    fn extends(current: &Self::Record, earlier: &Self::Record) -> bool;
     /// New commands and effects after a transport-authenticated prefix.
     fn suffix(current: &Self::Record, start: usize) -> crate::incremental::Delta;
     /// Select this game's suffix from a transport request.

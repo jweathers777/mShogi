@@ -329,13 +329,7 @@ fn display_chess_observation(
     };
     let result =
         chess_observation_result(&observation.observation).expect("admitted Chess observation");
-    let telemetry = match &result {
-        ChessResult::Move { telemetry, .. }
-        | ChessResult::Claim { telemetry, .. }
-        | ChessResult::Finished { telemetry, .. }
-        | ChessResult::Incomplete { telemetry } => Some(telemetry),
-        _ => None,
-    };
+    let telemetry = result.telemetry();
     let status = if observation.application_error.is_some() {
         "Rejected engine result"
     } else {

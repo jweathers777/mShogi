@@ -97,7 +97,14 @@ impl RequestTime {
                 clock: time.clock,
             }
         });
-        super::Limits {
+        super::Limits::new(depth, nodes, time)
+    }
+}
+
+impl super::Limits {
+    /// Use the time budget allocated by the caller, if any.
+    pub(crate) fn new(depth: u16, nodes: Option<u64>, time: Option<TimeBudget>) -> Self {
+        Self {
             depth,
             nodes,
             soft: time.map(|t| t.soft),

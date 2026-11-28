@@ -64,6 +64,59 @@ fn independent_history_counts_and_identical_fen_different_histories() {
 }
 
 #[test]
+fn chess_prefix_compares_the_full_root_and_all_events() {
+    use mshogi_core::chess::{
+        Color, MatchObservation, RecordEvent, RecordEventKind, RecordedCommand,
+    };
+
+    let mut game = Game::new(ClaimPolicy::ExplicitOnly);
+    let start = game.record();
+    game.apply(action("e2e4")).unwrap();
+    let moved = game.record();
+    let mut offered = moved.clone();
+    offered.push_event(RecordEvent {
+        ply: 1,
+        kind: RecordEventKind::Observation(MatchObservation::Command {
+            actor: Color::White,
+            command: RecordedCommand::OfferDraw,
+        }),
+    });
+
+    let imported = Game::from_fen(STANDARD_START_FEN, ClaimPolicy::ExplicitOnly).unwrap();
+    let other_root =
+        Game::from_fen("7k/8/8/8/8/8/8/KR6 w - - 0 1", ClaimPolicy::ExplicitOnly).unwrap();
+    let other_policy = Game::new(ClaimPolicy::AutoClaim);
+    let mut different_move = Game::new(ClaimPolicy::ExplicitOnly);
+    different_move.apply(action("d2d4")).unwrap();
+    let mut other_observation = moved.clone();
+    other_observation.push_event(RecordEvent {
+        ply: 1,
+        kind: RecordEventKind::Observation(MatchObservation::Command {
+            actor: Color::White,
+            command: RecordedCommand::Resign,
+        }),
+    });
+    let records = [
+        start,
+        moved,
+        offered,
+        imported.record(),
+        other_root.record(),
+        other_policy.record(),
+        different_move.record(),
+        other_observation,
+    ];
+    for current in &records {
+        for earlier in &records {
+            assert_eq!(
+                current.has_prefix(earlier),
+                current.prefix(earlier.events().len()).as_ref() == Some(earlier)
+            );
+        }
+    }
+}
+
+#[test]
 fn independently_specified_repetition_equivalences() {
     let data = profile();
     for c in data["cases"].as_array().unwrap() {

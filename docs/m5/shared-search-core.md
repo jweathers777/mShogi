@@ -15,7 +15,7 @@ a search choice against it.
 | `chess_bitboard/` | Chess search position: bitboards, magic slider attacks, make/unmake in place, incremental hash, material, placement and phase, staged pseudo-legal generation, static exchange evaluation, repetition and fifty-move detection on the path | Chess |
 | `chess_eval.rs` | Classical tapered evaluation on the bitboard position | Chess |
 | `chess_engine.rs` | Adapter between an `AdjudicatedGame` and the core; owns the state that lasts for a game | Chess |
-| `coordination.rs` | One worker thread that owns the `ChessEngine` between requests | Chess |
+| `coordination.rs` | UCI worker for asynchronous stop, replacement and stale-result checks | Chess |
 | `tori/position.rs` | Tori Shogi search position: 49-bit bitboards, hands, drops, compulsory promotion, the Swallow drop rules, repetition on the path | Tori |
 | `tori/eval.rs` | Tori evaluation weights (Texel-fitted), feature layout and Texel model | Tori |
 | `tori.rs` | Adapter between a Tori `Game` and the core | Tori |
@@ -63,8 +63,9 @@ the opponent or the controller can claim.
 
 ## State that lasts for a game
 
-`ChessEngine` holds the transposition table and the history statistics. The
-coordinator's worker thread owns it for the life of the worker.
+`ChessEngine` holds the transposition table and history statistics. UCI's
+coordinator owns that engine on a worker thread. The serial internal engine
+server calls the same search directly. Its host supervises the child process.
 
 - `SearchCoordinator::new_game()` clears it. UCI calls this on `ucinewgame`.
 - `SearchCoordinator::set_table_megabytes(n)` sets the table size. UCI exposes
@@ -83,7 +84,7 @@ Fixed-limit requests use fresh state and leave the retained state unchanged.
 The core owns clock allocation and iteration timing. Non-Chess adapters use
 shared `RequestTime` accounting for setup and engine result work. Chess keeps
 its earlier fixed search-time semantics. See the [protocol contract](../desktop/internal-execution-v4.md)
-and verification. Desktop defaults do not change.
+for the request and reply formats.
 
 ## Bounded ordering history
 

@@ -14,7 +14,10 @@ game. This page gives the public Chess search contract.
 | `chess_eval.rs` | Static evaluation, see [evaluation](evaluation.md) |
 | `coordination.rs` | `SearchCoordinator`: one worker thread that owns the `ChessEngine`, request identity and stale-result checks. See [search coordination](search-coordination.md) |
 
-UCI, the mShogi engine process and the desktop use the coordinator.
+UCI uses the coordinator so its input loop can answer `isready`, replace work
+or stop an active search. The desktop's internal engine process searches one
+request at a time with a `ChessEngine` in the shared engine session. The desktop
+bridge owns cancellation and result identity for that process.
 
 ## Request
 

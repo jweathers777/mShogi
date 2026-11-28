@@ -6,7 +6,7 @@ use std::{error::Error, fmt};
 
 /// Terminal win score, reduced by distance in plies from the search root.
 /// Static evaluation scores are strictly smaller in magnitude.
-pub const MATE_SCORE: i32 = 1_000_000;
+pub use crate::alphabeta::MATE_SCORE;
 /// Maximum nominal search depth in plies.
 pub const MAX_DEPTH: u16 = 128;
 
@@ -31,13 +31,7 @@ pub enum SearchChoice {
 }
 
 /// Root decision from a fully completed iteration.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum SearchDecision {
-    /// An ordinary move or optional/required policy claim.
-    Choose(SearchChoice),
-    /// The rules-owned root is already concluded.
-    Finished(ChessOutcome),
-}
+pub type SearchDecision = crate::root::Decision<SearchChoice, ChessOutcome>;
 
 /// Reason a bounded search ended.
 pub use crate::root::Status as SearchStatus;

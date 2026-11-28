@@ -299,8 +299,8 @@ impl DesktopController {
     /// Capture a current replacement precondition without doing filesystem work.
     pub(super) fn open_token(&self) -> AdmissionToken {
         AdmissionToken {
-            version: self.session.version,
-            document_revision: self.session.document_revision,
+            version: self.runtime.version,
+            document_revision: self.runtime.document_revision,
         }
     }
     pub(super) fn poll_files(&mut self) {
@@ -324,41 +324,40 @@ impl DesktopController {
             IoPhase::Failed
         };
         self.io_state.message = Some(result.unwrap_or_else(|error| error));
-        self.session.revision += 1;
+        self.runtime.revision += 1;
     }
     /// The sole current-document installation authority. Every payload has already
     /// passed strict game replay on the bounded document worker. This method
     /// assigns fresh identities and stops execution before the atomic owner swap.
     pub(crate) fn install_document(
         &mut self,
-        opened: shared::archive::OpenedGame,
+        mut opened: ActiveGame,
         path: PathBuf,
     ) -> Result<String, String> {
-        use shared::archive::OpenedGame;
         let next = self
             .runtime_floor()
-            .max(self.session.revision)
+            .max(self.runtime.revision)
             .checked_add(1)
             .ok_or("Runtime identity exhausted.")?;
-        let revision = self.session.document_revision;
+        let revision = self.runtime.document_revision;
         if next >= MAX_SAFE_ID - 64
-            || self.session.document_epoch >= MAX_SAFE_ID - 64
+            || self.runtime.document_epoch >= MAX_SAFE_ID - 64
             || revision >= MAX_SAFE_ID - 65
-            || self.session.document_identity >= MAX_SAFE_ID - 65
+            || self.runtime.document_identity >= MAX_SAFE_ID - 65
         {
             let (count, limit) = if next >= MAX_SAFE_ID - 64 {
                 (next, MAX_SAFE_ID - 65)
-            } else if self.session.document_epoch >= MAX_SAFE_ID - 64 {
-                (self.session.document_epoch, MAX_SAFE_ID - 65)
+            } else if self.runtime.document_epoch >= MAX_SAFE_ID - 64 {
+                (self.runtime.document_epoch, MAX_SAFE_ID - 65)
             } else if revision >= MAX_SAFE_ID - 65 {
                 (revision, MAX_SAFE_ID - 66)
             } else {
-                (self.session.document_identity, MAX_SAFE_ID - 66)
+                (self.runtime.document_identity, MAX_SAFE_ID - 66)
             };
             return Err(self.identity_refusal(count,limit,true,ResourceMeasurement::Candidate,"Application capacity: reopened runtime identities leave no safe headroom. Current document preserved."));
         }
         let runtime = RuntimeMetadata {
-            document_epoch: self.session.document_epoch + 1,
+            document_epoch: self.runtime.document_epoch + 1,
             version: next,
             revision: next,
             next_request: next,
@@ -369,36 +368,12 @@ impl DesktopController {
             selection_id: next,
             capacity: CapacityState::default(),
         };
-        let candidate = match opened {
-            OpenedGame::Chess(mut state) => {
-                state.prepare_install();
-                ActiveDocument::Chess { runtime, state }
-            }
-            OpenedGame::Shogi(mut state) => {
-                state.prepare_install();
-                ActiveDocument::Shogi { runtime, state }
-            }
-            OpenedGame::Tenjiku(mut state) => {
-                state.prepare_install();
-                ActiveDocument::Tenjiku { runtime, state }
-            }
-            OpenedGame::Chu(mut state) => {
-                state.prepare_install();
-                ActiveDocument::Chu { runtime, state }
-            }
-            OpenedGame::Tori(mut state) => {
-                state.prepare_install();
-                ActiveDocument::Tori { runtime, state }
-            }
-            OpenedGame::Xiangqi(mut state) => {
-                state.prepare_install();
-                ActiveDocument::Xiangqi { runtime, state }
-            }
-        };
+        opened.prepare_install();
         self.retire_admission();
         self.last_command_receipt = None;
         self.bridge.cancel();
-        self.session = candidate;
+        self.runtime = runtime;
+        self.session = opened;
         Ok("Opened complete document with fresh runtime identities and work stopped.".into())
     }
     /// Stop the actual document before host close confirmation. No other

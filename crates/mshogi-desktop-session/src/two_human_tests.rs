@@ -115,12 +115,12 @@ fn play(c: &mut DesktopController) -> SharedSnapshot {
 }
 fn pending(c: &DesktopController) -> Option<ExecutionContext> {
     match &c.session {
-        ActiveDocument::Chess { state, .. } => state.pending.clone(),
-        ActiveDocument::Shogi { state, .. } => state.pending.clone(),
-        ActiveDocument::Xiangqi { state, .. } => state.pending.clone(),
-        ActiveDocument::Tori { state, .. } => state.pending.clone(),
-        ActiveDocument::Chu { state, .. } => state.pending.clone(),
-        ActiveDocument::Tenjiku { state, .. } => state.pending.clone(),
+        ActiveGame::Chess(state) => state.pending.clone(),
+        ActiveGame::Shogi(state) => state.pending.clone(),
+        ActiveGame::Xiangqi(state) => state.pending.clone(),
+        ActiveGame::Tori(state) => state.pending.clone(),
+        ActiveGame::Chu(state) => state.pending.clone(),
+        ActiveGame::Tenjiku(state) => state.pending.clone(),
     }
 }
 fn accept(c: &mut DesktopController, observation: ExecutionObservation) -> bool {

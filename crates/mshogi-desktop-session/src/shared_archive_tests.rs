@@ -351,7 +351,7 @@ fn stale_open_and_cross_game_save_completion_never_replace_current_state() {
     save(&mut c, &file);
     let token = c.shared_open_token();
     let opened = game_session::open::<Shogi>(&fs::read(&file).unwrap(), &mut || false).unwrap();
-    let old_id = c.session.document_identity;
+    let old_id = c.runtime.document_identity;
     send(&mut c, SessionOperation::Resign {}).unwrap();
     let expected = record(&c);
     assert!(
@@ -374,14 +374,14 @@ fn stale_open_and_cross_game_save_completion_never_replace_current_state() {
         },
     )
     .unwrap();
-    let current_path = c.session.document_path.clone();
+    let current_path = c.runtime.document_path.clone();
     c.finish_file(GameCompleted::Saved {
         path: file.clone(),
         revision: 0,
         identity: old_id,
     })
     .unwrap();
-    assert_eq!(c.session.document_path, current_path);
+    assert_eq!(c.runtime.document_path, current_path);
     fs::remove_file(file).unwrap();
 }
 
@@ -419,7 +419,7 @@ fn concurrent_save_as_keeps_new_admission_dirty_and_open_retires_it() {
     assert!(c.shared_document().dirty);
     save(&mut c, &copy);
     assert!(!c.shared_document().dirty);
-    assert_eq!(c.session.document_path.as_ref(), Some(&copy));
+    assert_eq!(c.runtime.document_path.as_ref(), Some(&copy));
     let saved = decode(&fs::read(&copy).unwrap()).unwrap();
     assert_eq!(saved.settings().orientation, s::Side::Gote);
     let deadline = Instant::now() + std::time::Duration::from_secs(10);
@@ -503,7 +503,7 @@ fn inability_to_start_execution_is_a_capacity_pause_not_engine_failure() {
     let state = c.session.shogi_mut().unwrap();
     state.retire();
     state.paused = false;
-    c.session.next_request = MAX_SAFE_ID - 64;
+    c.runtime.next_request = MAX_SAFE_ID - 64;
     let snap = c.shared_snapshot();
     assert!(snap.paused);
     assert_eq!(snap.phase, EnginePhase::Paused);

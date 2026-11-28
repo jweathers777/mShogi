@@ -172,10 +172,10 @@ fn context(c: &DesktopController, n: u64, analysis: bool) -> ExecutionContext {
         purpose: if analysis {
             ExecutionPurpose::MoveAnalysis {
                 target: ExecutionTarget {
-                    selection_id: c.session.selection_id,
+                    selection_id: c.runtime.selection_id,
                     event_index: game.event_count() as u64,
                     board_ply: game.known_board_actions() as u64,
-                    session_version: c.session.version,
+                    session_version: c.runtime.version,
                     label: "Constructed negative-test target".into(),
                     turn: TaggedSide::Tori(state.selected().position().side_to_move()),
                 },
@@ -184,7 +184,7 @@ fn context(c: &DesktopController, n: u64, analysis: bool) -> ExecutionContext {
             ExecutionPurpose::EngineTurn {}
         },
         request_id: n,
-        session_version: c.session.version,
+        session_version: c.runtime.version,
         game,
         limits: WorkLimits {
             time_ms: None,
@@ -266,8 +266,8 @@ fn actual_controller_seventy_admission_cases_and_rotations() {
         if result.is_err() {
             assert_eq!(exact(&c), before, "{id}");
             assert_eq!(game_record(&c), before_snapshot);
-            assert_eq!(c.session.version, token.version);
-            assert!(c.session.capacity.resource.is_none());
+            assert_eq!(c.runtime.version, token.version);
+            assert!(c.runtime.capacity.resource.is_none());
         } else {
             let position = current(&c).game.position();
             for entry in expected["board_removed"].as_array().into_iter().flatten() {
@@ -418,8 +418,8 @@ fn history_prefix_obligations_takeback_and_reopen_are_exact_and_fresh() {
     assert!(matches!(reopened.io.phase, IoPhase::Complete));
     assert_eq!(game_record(&c), expected);
     assert!(reopened.paused);
-    assert!(c.session.version > token.version);
-    assert!(c.session.selection_id > token.selection);
+    assert!(c.runtime.version > token.version);
+    assert!(c.runtime.selection_id > token.selection);
     assert!(current(&c).pending.is_none());
     assert!(!submit_observation(&mut c, response(old.clone())));
     // Reopening itself stops work. Explicit Resume/Retry and bounded analysis
@@ -509,8 +509,8 @@ fn all_identity_dimensions_wrong_game_and_return_to_same_diagram_reject() {
         t::GameRecord::from_game(&t::Game::standard()).unwrap()
     );
     assert!(!submit_observation(&mut c, response(good.clone())));
-    let version = c.session.version;
-    let selection = c.session.selection_id;
+    let version = c.runtime.version;
+    let selection = c.runtime.selection_id;
     for field in 0..4 {
         let mut token = c.shared_token();
         match field {
@@ -528,8 +528,8 @@ fn all_identity_dimensions_wrong_game_and_return_to_same_diagram_reject() {
             .is_err()
         );
     }
-    assert_eq!(c.session.version, version);
-    assert_eq!(c.session.selection_id, selection);
+    assert_eq!(c.runtime.version, version);
+    assert_eq!(c.runtime.selection_id, selection);
     c.session.tori_mut().unwrap().pending = Some(context(&c, 101, true));
     send(&mut c, SessionOperation::Inspect { event_index: 0 }).unwrap();
     send(&mut c, SessionOperation::ReturnLive {}).unwrap();
@@ -729,7 +729,7 @@ fn stale_and_cancelled_open_and_save_receipts_never_replace_or_clean_newer_conte
     assert_ne!(c.io_state.id, id);
     std::thread::sleep(Duration::from_millis(30));
     c.shared_snapshot();
-    assert_eq!(c.session.document_epoch, initial.document);
+    assert_eq!(c.runtime.document_epoch, initial.document);
     let id = c
         .queue_shared_open(path.clone(), c.shared_open_token())
         .unwrap();
@@ -767,8 +767,8 @@ fn stale_and_cancelled_open_and_save_receipts_never_replace_or_clean_newer_conte
     ));
     assert!(c.shared_document().dirty);
     assert_eq!(fs::read(&path).unwrap(), disk);
-    let rev = c.session.document_revision;
-    let identity = c.session.document_identity;
+    let rev = c.runtime.document_revision;
+    let identity = c.runtime.document_identity;
     send(
         &mut c,
         SessionOperation::Preferences {
@@ -892,7 +892,7 @@ fn typed_identity_refusal_and_interrupted_save_keep_complete_accepted_document_d
     let pending = context(&c, 700, true);
     c.session.tori_mut().unwrap().pending = Some(pending.clone());
     let before = exact(&c);
-    c.session.capacity.id = MAX_SAFE_ID - 64;
+    c.runtime.capacity.id = MAX_SAFE_ID - 64;
     assert!(
         send(
             &mut c,
@@ -910,7 +910,7 @@ fn typed_identity_refusal_and_interrupted_save_keep_complete_accepted_document_d
     assert_eq!(exact(&c), before);
     assert_eq!(current(&c).pending.as_ref(), Some(&pending));
     assert!(
-        c.session
+        c.runtime
             .capacity
             .resource
             .as_ref()
@@ -926,8 +926,8 @@ fn typed_identity_refusal_and_interrupted_save_keep_complete_accepted_document_d
     fs::write(&path, &before).unwrap();
     let document = current(&c).document.clone();
     let (revision, identity, target) = (
-        c.session.document_revision,
-        c.session.document_identity,
+        c.runtime.document_revision,
+        c.runtime.document_identity,
         path.clone(),
     );
     let work = archive::GameWork::Game(Box::new(move |stopped| {
@@ -1010,10 +1010,10 @@ fn rejected_outgoing_replacements_preserve_tori_document_and_accepted_execution(
     let pending = context(&c, 600, true);
     c.session.tori_mut().unwrap().pending = Some(pending.clone());
     let before = exact(&c);
-    let version = c.session.version;
+    let version = c.runtime.version;
     // Public Chess replacement refuses at admission capacity, after its old
     // implementation would already have retired the source execution.
-    c.session.capacity.id = MAX_SAFE_ID - 33;
+    c.runtime.capacity.id = MAX_SAFE_ID - 33;
     assert!(
         send(
             &mut c,
@@ -1028,8 +1028,8 @@ fn rejected_outgoing_replacements_preserve_tori_document_and_accepted_execution(
     );
     assert_eq!(exact(&c), before);
     assert_eq!(current(&c).pending.as_ref(), Some(&pending));
-    assert_eq!(c.session.version, version);
-    c.session.capacity.id = 100;
+    assert_eq!(c.runtime.version, version);
+    c.runtime.capacity.id = 100;
     // Real existing worker paths with intentionally unsupported destination
     // preferences inject candidate failure before swap, not a fake completion.
     let receipt = c
@@ -1083,7 +1083,7 @@ fn rejected_outgoing_replacements_preserve_tori_document_and_accepted_execution(
     assert!(settle(&mut c, receipt).is_err());
     assert_eq!(exact(&c), before);
     assert_eq!(current(&c).pending.as_ref(), Some(&pending));
-    assert_eq!(c.session.version, version);
+    assert_eq!(c.runtime.version, version);
 }
 
 #[path = "shared_tori_presentation_tests.rs"]
@@ -1255,13 +1255,13 @@ fn consumed_real_response_admission_identity_refusal_retires_thinking_and_preser
     send(&mut c, SessionOperation::Resume {}).unwrap();
     let response = searched(current(&c).pending.clone().unwrap());
     let before = exact(&c);
-    c.session.capacity.id = MAX_SAFE_ID - 64;
+    c.runtime.capacity.id = MAX_SAFE_ID - 64;
     assert!(!c.accept_observation(response.clone()));
     assert_eq!(exact(&c), before);
     assert!(current(&c).pending.is_none());
     assert!(current(&c).paused);
     assert!(matches!(current(&c).phase, EnginePhase::Paused));
-    assert!(c.session.capacity.resource.is_some());
+    assert!(c.runtime.capacity.resource.is_some());
     assert!(!c.accept_observation(response));
     crate::game_document::ValidatedGameDocument::<crate::game_adapter::Tori>::decode(
         current(&c).document.bytes(),

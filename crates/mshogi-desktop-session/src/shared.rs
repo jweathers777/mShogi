@@ -632,10 +632,10 @@ impl DesktopController {
     /// wire family. The enclosing Tauri mutex serializes all these entry points.
     pub fn shared_token(&self) -> SessionToken {
         SessionToken {
-            document: self.session.document_epoch,
-            version: self.session.version,
-            revision: self.session.revision,
-            selection: self.session.selection_id,
+            document: self.runtime.document_epoch,
+            version: self.runtime.version,
+            revision: self.runtime.revision,
+            selection: self.runtime.selection_id,
         }
     }
     /// Start a standard game through persistence admission. Game-tagged human
@@ -670,7 +670,7 @@ impl DesktopController {
             return Err("The selected player side does not belong to this game.".into());
         }
         self.ensure_runtime_capacity()?;
-        if self.session.document_epoch >= MAX_SAFE_ID - 64 {
+        if self.runtime.document_epoch >= MAX_SAFE_ID - 64 {
             return Err("Application capacity: document identity exhausted.".into());
         }
         let receipt = with_game!(game, G => {
@@ -711,7 +711,7 @@ impl DesktopController {
             return Err("Command game does not match the active game session.".into());
         }
         self.ensure_runtime_capacity()?;
-        if self.session.document_epoch >= MAX_SAFE_ID - 64 {
+        if self.runtime.document_epoch >= MAX_SAFE_ID - 64 {
             return Err("Application capacity: document identity exhausted.".into());
         }
         if let SessionOperation::Replace { record, human } = command.operation {
@@ -882,23 +882,17 @@ impl DesktopController {
     pub(super) fn present_moves(&self, selected: usize) -> MovesProjection {
         // Game identity is monotonic across undo/reopen; this transient cache
         // owns no live/canonical state. Polling never replays game adjudication.
-        let key = (self.session.document_epoch, self.session.version);
+        let key = (self.runtime.document_epoch, self.runtime.version);
         self.shared
             .moves_cache
             .borrow_mut()
             .get(key, selected, || match &self.session {
-                ActiveDocument::Tori { state, .. } => crate::moves::tori_projection(&state.game),
-                ActiveDocument::Chu { state, .. } => crate::moves::chu_projection(&state.game),
-                ActiveDocument::Tenjiku { state, .. } => {
-                    crate::moves::tenjiku_projection(&state.game)
-                }
-                ActiveDocument::Chess { state, .. } => {
-                    crate::moves::chess_match_projection(&state.game)
-                }
-                ActiveDocument::Shogi { state, .. } => crate::moves::shogi_projection(&state.game),
-                ActiveDocument::Xiangqi { state, .. } => {
-                    crate::moves::xiangqi_projection(&state.game)
-                }
+                ActiveGame::Tori(state) => crate::moves::tori_projection(&state.game),
+                ActiveGame::Chu(state) => crate::moves::chu_projection(&state.game),
+                ActiveGame::Tenjiku(state) => crate::moves::tenjiku_projection(&state.game),
+                ActiveGame::Chess(state) => crate::moves::chess_match_projection(&state.game),
+                ActiveGame::Shogi(state) => crate::moves::shogi_projection(&state.game),
+                ActiveGame::Xiangqi(state) => crate::moves::xiangqi_projection(&state.game),
             })
     }
 }

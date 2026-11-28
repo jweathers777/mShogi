@@ -142,7 +142,7 @@ fn controlled_chess_view_rejects_a_changed_token_atomically() {
         SessionOperation::Inspect { event_index: 0 },
         |c, _| {
             if !invalidated {
-                c.session.version += 1;
+                c.runtime.version += 1;
                 c.admissions.hold_results_for_test(false);
                 invalidated = true;
             }

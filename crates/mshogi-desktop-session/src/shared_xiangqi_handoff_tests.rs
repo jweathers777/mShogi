@@ -103,13 +103,13 @@ fn warning_inspection_archive_reopen_and_resume_preserve_one_context() {
     )
     .unwrap();
     assert!(!accept(&mut c, late.clone()));
-    let floor = c.session.next_request;
+    let floor = c.runtime.next_request;
     let open = c
         .queue_shared_open(file.clone(), c.shared_open_token())
         .unwrap();
     let reopened = wait_file(&mut c, open);
     assert_ne!(reopened.token, selected.token);
-    assert!(c.session.next_request > floor);
+    assert!(c.runtime.next_request > floor);
     assert_eq!(game_record(&c), canonical);
     assert_eq!(reopened.game, GameKind::Xiangqi);
     assert_eq!(reopened.profile.id(), x::PROFILE_ID);

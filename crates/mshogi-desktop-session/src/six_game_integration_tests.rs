@@ -74,12 +74,12 @@ fn second_side(game: GameKind) -> TaggedSide {
 fn pending(c: &mut DesktopController) -> ExecutionContext {
     c.shared_snapshot();
     match &c.session {
-        ActiveDocument::Chess { state, .. } => state.pending.clone().unwrap(),
-        ActiveDocument::Shogi { state, .. } => state.pending.clone().unwrap(),
-        ActiveDocument::Xiangqi { state, .. } => state.pending.clone().unwrap(),
-        ActiveDocument::Tori { state, .. } => state.pending.clone().unwrap(),
-        ActiveDocument::Chu { state, .. } => state.pending.clone().unwrap(),
-        ActiveDocument::Tenjiku { state, .. } => state.pending.clone().unwrap(),
+        ActiveGame::Chess(state) => state.pending.clone().unwrap(),
+        ActiveGame::Shogi(state) => state.pending.clone().unwrap(),
+        ActiveGame::Xiangqi(state) => state.pending.clone().unwrap(),
+        ActiveGame::Tori(state) => state.pending.clone().unwrap(),
+        ActiveGame::Chu(state) => state.pending.clone().unwrap(),
+        ActiveGame::Tenjiku(state) => state.pending.clone().unwrap(),
     }
 }
 struct Retired {

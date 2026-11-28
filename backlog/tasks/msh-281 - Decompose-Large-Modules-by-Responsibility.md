@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-27T12:34:00Z'
-updated_date: '2026-11-28T22:23:00Z'
+updated_date: '2026-11-28T22:27:00Z'
 labels:
   - technical-debt
   - model:large
@@ -31,8 +31,18 @@ Review large production modules including desktop-session game_session.rs and li
 - [ ] #4 Preserve behavior, performance, and applicable test coverage.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Use one game-tagged session through desktop admission, installation and live play. Give runtime identity and snapshot projection distinct owners. Hide the console mailbox and retained table behind its search worker, and unify the Tauri verification window menu with its resize presets. Preserve wire and search behavior. Run the shared gate, affected host, persistence and process suites, and fresh review.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Re-inventory the named modules after MSH-278, MSH-280 and MSH-279. Chess consolidation can remove work in the engine adapter, console protocol, search core and desktop session before decomposition. Extract responsibilities from the resulting code and leave wire generation to MSH-282.
+
+Inventory after MSH-278/280/279: the desktop has parallel installed and worker game enums plus repeated stop/install dispatch. game_session mixes snapshot projection with commands. The console adapter reaches into its worker lock. Tauri duplicates verification preset metadata across the menu and callback. Alpha-beta shares private per-ply buffers, PV and history across main search and quiescence; a file split alone adds no owner. EngineGame and the five-game result validator serve independent protocol, desktop and runner consumers; Chess retains its matched claim/PV semantics. Wire generation belongs to MSH-282.
+
+Checkpoint on codex/msh-281-decompose-modules: admission and installed state now use ActiveGame; runtime metadata belongs to the controller. Snapshots, console worker ownership and verification window presets have separate owners. All 196 desktop session tests with verification and 8 console unit tests passed. Next: fresh review, compare fixed-work protocol output, run the shared gate and targeted CI, integrate.
 <!-- SECTION:NOTES:END -->

@@ -109,7 +109,7 @@ impl AdmissionReceipt {
 }
 impl DesktopController {
     pub(crate) fn ensure_runtime_capacity(&mut self) -> Result<(), OperationFailure> {
-        if let Err(error) = self.session.ensure_capacity() {
+        if let Err(error) = self.runtime.ensure_capacity() {
             self.pause_failure(error.clone());
             Err(error)
         } else {
@@ -136,9 +136,9 @@ impl DesktopController {
             self.io_state.message = Some(diagnostic.into());
             self.io_state.phase = IoPhase::Failed;
         } else {
-            self.session.capacity.resource = Some(resource);
-            self.session.capacity.message = Some(diagnostic.into());
-            self.session.capacity.status = CapacityPhase::Paused;
+            self.runtime.capacity.resource = Some(resource);
+            self.runtime.capacity.message = Some(diagnostic.into());
+            self.runtime.capacity.status = CapacityPhase::Paused;
         }
         diagnostic.into()
     }
@@ -153,12 +153,12 @@ impl DesktopController {
         }
         self.admissions.cancel();
         self.admission_token = None;
-        self.session.capacity.id += 1;
-        if self.session.capacity.status == CapacityPhase::Checking {
-            self.session.capacity.status = CapacityPhase::Available;
-            self.session.capacity.message = None;
-            self.session.capacity.resource = None;
+        self.runtime.capacity.id += 1;
+        if self.runtime.capacity.status == CapacityPhase::Checking {
+            self.runtime.capacity.status = CapacityPhase::Available;
+            self.runtime.capacity.message = None;
+            self.runtime.capacity.resource = None;
         }
-        self.session.revision += 1;
+        self.runtime.revision += 1;
     }
 }

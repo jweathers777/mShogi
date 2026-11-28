@@ -1,23 +1,21 @@
 //! Shared USI and Xiangqi UCI command lifecycle.
+mod worker;
 use crate::input::{self, Ending};
 use mshogi_engine::{EngineGame, EngineResult, EngineTelemetry, WorkLimits};
-use mshogi_search::alphabeta::{
-    MATE_BOUND, Searcher,
-    timing::{RequestTime, TimeBudget},
-};
+use mshogi_search::alphabeta::{MATE_BOUND, timing::TimeBudget};
 use std::{
     fmt::Display,
     io::{self, Write},
     process::ExitCode,
     str::FromStr,
     sync::{
-        Arc, Condvar, Mutex,
-        atomic::{AtomicBool, Ordering},
+        Arc,
         mpsc::{self, RecvTimeoutError},
     },
-    thread::{self, JoinHandle},
-    time::{Duration, Instant},
+    thread,
+    time::Duration,
 };
+use worker::Worker;
 
 pub trait Dialect:
     EngineGame<Game: Send + Sync, Choice: Send, Side: Send, Pending: Send, Conclusion: Send>
@@ -230,131 +228,7 @@ fn parse_go<D: Dialect>(
     Ok(Controls { limits, time, hold })
 }
 
-// An Arc identifies the exact request, including its immutable game, timing,
-// hash size and generation. Retiring it makes every late completion stale.
-struct Request<D: Dialect> {
-    position: Arc<Position<D>>,
-    controls: Controls,
-    generation: u64,
-    hash: usize,
-    stop: AtomicBool,
-    started: Instant,
-}
-// Keep only the history needed to check the next timed search. The worker
-// can release the old game as soon as it finishes the request.
-struct TimedTable<D: Dialect> {
-    engine: Searcher<D::Position>,
-    hash: usize,
-    generation: u64,
-    history: Arc<History<D>>,
-}
-
-fn search<D: Dialect>(
-    request: &Request<D>,
-    retained: &mut Option<TimedTable<D>>,
-) -> Result<EngineResult<D>, String> {
-    let timing = RequestTime::new(request.controls.time);
-    // Every request observes a resize or new game, including fixed work.
-    if retained
-        .as_ref()
-        .is_some_and(|t| t.hash != request.hash || t.generation != request.generation)
-    {
-        *retained = None;
-    }
-    let position = &request.position;
-    let mut fresh;
-    let engine = if request.controls.time.is_some() {
-        let table = retained.get_or_insert_with(|| TimedTable {
-            engine: Searcher::new(request.hash),
-            hash: request.hash,
-            generation: request.generation,
-            history: Arc::clone(&position.history),
-        });
-        if !position.history.extends(&table.history) {
-            table.engine.clear();
-        }
-        table.history = Arc::clone(&position.history);
-        &mut table.engine
-    } else {
-        fresh = Searcher::new(request.hash);
-        &mut fresh
-    };
-    D::search(
-        &position.game,
-        request.controls.limits,
-        timing.remaining(),
-        engine,
-        || request.stop.load(Ordering::Acquire),
-    )
-}
-struct Completion<D: Dialect> {
-    request: Arc<Request<D>>,
-    result: Result<EngineResult<D>, String>,
-}
-struct Mailbox<D: Dialect> {
-    pending: Option<Arc<Request<D>>>,
-    completed: Option<Completion<D>>,
-    shutdown: bool,
-}
-struct Worker<D: Dialect> {
-    shared: Arc<(Mutex<Mailbox<D>>, Condvar)>,
-    handle: JoinHandle<()>,
-}
-impl<D: Dialect> Worker<D> {
-    fn new() -> io::Result<Self> {
-        let state: Mailbox<D> = Mailbox {
-            pending: None,
-            completed: None,
-            shutdown: false,
-        };
-        let shared = Arc::new((Mutex::new(state), Condvar::new()));
-        let work = Arc::clone(&shared);
-        let handle = thread::Builder::new()
-            .name(format!("mshogi-{}-search", D::GAME))
-            .spawn(move || {
-                let (lock, wake) = &*work;
-                let mut retained = None;
-                loop {
-                    let request = {
-                        let mut mailbox = wake
-                            .wait_while(lock.lock().unwrap(), |m| {
-                                m.pending.is_none() && !m.shutdown
-                            })
-                            .unwrap();
-                        if mailbox.shutdown {
-                            return;
-                        }
-                        mailbox.pending.take().unwrap()
-                    };
-                    let result = search(&request, &mut retained);
-                    lock.lock().unwrap().completed = Some(Completion { request, result });
-                }
-            })?;
-        Ok(Self { shared, handle })
-    }
-
-    fn submit(&self, request: Arc<Request<D>>) {
-        let mut mailbox = self.shared.0.lock().unwrap();
-        mailbox.pending = Some(request);
-        mailbox.completed = None;
-        self.shared.1.notify_one();
-    }
-
-    fn retire(&self) {
-        let mut mailbox = self.shared.0.lock().unwrap();
-        mailbox.pending = None;
-        mailbox.completed = None;
-    }
-
-    fn shutdown(self) {
-        self.shared.0.lock().unwrap().shutdown = true;
-        self.shared.1.notify_one();
-        let _ = self.handle.join();
-    }
-}
-
 struct Running<D: Dialect> {
-    request: Arc<Request<D>>,
     hold: bool,
     result: Option<EngineResult<D>>,
 }
@@ -370,9 +244,7 @@ struct Adapter<D: Dialect> {
 }
 impl<D: Dialect> Adapter<D> {
     fn retire(&mut self) {
-        if let Some(active) = self.running.take() {
-            active.request.stop.store(true, Ordering::Release);
-        }
+        self.running = None;
         self.worker.retire();
     }
 
@@ -419,17 +291,13 @@ impl<D: Dialect> Adapter<D> {
             self.fixed_options,
             D::side_to_move(&self.position.game),
         )?;
-        let request = Arc::new(Request {
-            position: Arc::clone(&self.position),
+        self.worker.submit(
+            Arc::clone(&self.position),
             controls,
-            hash: self.hash,
-            generation: self.generation,
-            stop: AtomicBool::new(false),
-            started: Instant::now(),
-        });
-        self.worker.submit(Arc::clone(&request));
+            self.generation,
+            self.hash,
+        );
         self.running = Some(Running {
-            request,
             hold: controls.hold,
             result: None,
         });
@@ -485,7 +353,7 @@ impl<D: Dialect> Adapter<D> {
             ("stop", []) => {
                 if let Some(r) = &mut self.running {
                     r.hold = false;
-                    r.request.stop.store(true, Ordering::Release);
+                    self.worker.stop();
                 }
                 Ok(())
             }
@@ -536,16 +404,14 @@ impl<D: Dialect> Adapter<D> {
     }
 
     fn update(&mut self, out: &mut impl Write) -> io::Result<()> {
-        let completed = self.worker.shared.0.lock().unwrap().completed.take();
+        let completed = self.worker.take_result();
         let Some(r) = &mut self.running else {
             return Ok(());
         };
-        if let Some(done) = completed
-            && Arc::ptr_eq(&done.request, &r.request)
-        {
-            let result = done.result.map_err(io::Error::other)?;
+        if let Some((elapsed, result)) = completed {
+            let result = result.map_err(io::Error::other)?;
             let t = result.telemetry();
-            report::<D>(t, r.request.started.elapsed(), out)?;
+            report::<D>(t, elapsed, out)?;
             match &result {
                 EngineResult::Incomplete { .. } => {
                     return Err(io::Error::other(format!(
@@ -823,44 +689,5 @@ mod tests {
             shogi(&["btime", "6000", "byoyomi", "100"]).unwrap().time,
             Some(TimeBudget::from_clock_ms(6000, 100, 30).with_response_margin())
         );
-    }
-    #[test]
-    fn fixed_work_releases_an_incompatible_timed_table() {
-        let mut request = Request::<Shogi> {
-            position: Arc::new(Position::start()),
-            controls: parse_go::<Shogi>(
-                &["movetime", "1"],
-                default_limits::<Shogi>(),
-                false,
-                Side::Sente,
-            )
-            .unwrap(),
-            generation: 0,
-            hash: 1,
-            stop: AtomicBool::new(true),
-            started: Instant::now(),
-        };
-        let timed = request.controls;
-        let fixed = parse_go::<Shogi>(
-            &["nodes", "0"],
-            default_limits::<Shogi>(),
-            false,
-            Side::Sente,
-        )
-        .unwrap();
-        let mut retained = None;
-        super::search(&request, &mut retained).unwrap();
-        request.controls = fixed;
-        super::search(&request, &mut retained).unwrap();
-        assert!(retained.is_some());
-        request.hash = 2;
-        super::search(&request, &mut retained).unwrap();
-        assert!(retained.is_none());
-        request.controls = timed;
-        super::search(&request, &mut retained).unwrap();
-        request.controls = fixed;
-        request.generation += 1;
-        super::search(&request, &mut retained).unwrap();
-        assert!(retained.is_none());
     }
 }

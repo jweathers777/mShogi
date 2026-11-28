@@ -6,8 +6,10 @@ command dispatch and result admission. Each game adapter supplies its own
 rules profile, commands, history, choices and outcomes. Tenjiku Shogi uses one
 of two immutable profiles per game.
 
-The active session owns the validated document, current game, history selection
-and recent engine observations. `RuntimeMetadata` owns the document identity,
+The worker returns a validated game session with its current game, history
+selection and recent engine observations. The controller installs that session
+directly. Ordinary commands keep the document identity. New Game and Load
+install the session with fresh runtime identities. `RuntimeMetadata` owns the document identity,
 version, revision, selection and request counters, saved revision, path and
 capacity state. See the [document format](document-v1.md) for the saved
 fields and the [internal execution contract](internal-execution-v4.md) for

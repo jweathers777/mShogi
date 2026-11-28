@@ -34,6 +34,8 @@ macro_rules! with_game {
         }
     };
 }
+mod active_game;
+use active_game::ActiveGame;
 mod participants;
 pub use participants::PlayMode;
 mod shared;
@@ -127,11 +129,10 @@ pub enum EnginePhase {
     /// No full iteration was completed; no fallback is applied.
     Incomplete,
 }
-/// Pure serialized rules/session state; the controller supplies process results.
 /// Monotonic runtime identity and document lifecycle metadata. Game state is
-/// held only by the selected `ActiveDocument` variant.
+/// held by the selected game session.
 #[derive(Clone)]
-pub struct RuntimeMetadata {
+struct RuntimeMetadata {
     document_epoch: u64,
     version: u64,
     revision: u64,
@@ -150,227 +151,6 @@ struct BrowseStop {
     phase: EnginePhase,
     diagnostic: Option<String>,
 }
-/// Exactly one authoritative game/document is installed at a time.
-pub(crate) enum ActiveDocument {
-    Chess {
-        runtime: RuntimeMetadata,
-        state: Box<shared::chess::ChessSession>,
-    },
-    /// Shogi game journal and observations.
-    Shogi {
-        runtime: RuntimeMetadata,
-        state: Box<shared::shogi::ShogiSession>,
-    },
-    /// Authoritative Tori game and admitted immutable document.
-    Tori {
-        runtime: RuntimeMetadata,
-        state: Box<shared::tori::ToriSession>,
-    },
-    /// Chu game and immutable admitted current document.
-    Chu {
-        runtime: RuntimeMetadata,
-        state: Box<shared::chu::ChuSession>,
-    },
-    /// Authoritative two-profile Tenjiku document, in the same runtime.
-    Tenjiku {
-        runtime: RuntimeMetadata,
-        state: Box<shared::tenjiku::TenjikuSession>,
-    },
-    /// Xiangqi WXF game journal and observations.
-    Xiangqi {
-        runtime: RuntimeMetadata,
-        state: Box<shared::xiangqi::XiangqiSession>,
-    },
-}
-impl std::ops::Deref for ActiveDocument {
-    type Target = RuntimeMetadata;
-    fn deref(&self) -> &Self::Target {
-        match self {
-            Self::Chess { runtime, .. }
-            | Self::Shogi { runtime, .. }
-            | Self::Xiangqi { runtime, .. }
-            | Self::Tori { runtime, .. }
-            | Self::Chu { runtime, .. }
-            | Self::Tenjiku { runtime, .. } => runtime,
-        }
-    }
-}
-impl std::ops::DerefMut for ActiveDocument {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        match self {
-            Self::Chess { runtime, .. }
-            | Self::Shogi { runtime, .. }
-            | Self::Xiangqi { runtime, .. }
-            | Self::Tori { runtime, .. }
-            | Self::Chu { runtime, .. }
-            | Self::Tenjiku { runtime, .. } => runtime,
-        }
-    }
-}
-impl ActiveDocument {
-    /// The game of the installed document.
-    fn kind(&self) -> mshogi_core::game::GameKind {
-        self.profile().game()
-    }
-    fn chess(&self) -> Option<&shared::chess::ChessSession> {
-        match self {
-            Self::Chess { state, .. } => Some(state),
-            _ => None,
-        }
-    }
-    fn chess_mut(&mut self) -> Option<&mut shared::chess::ChessSession> {
-        match self {
-            Self::Chess { state, .. } => Some(state),
-            _ => None,
-        }
-    }
-
-    fn shogi(&self) -> Option<&shared::shogi::ShogiSession> {
-        match self {
-            Self::Shogi { state, .. } => Some(state),
-            _ => None,
-        }
-    }
-    fn shogi_mut(&mut self) -> Option<&mut shared::shogi::ShogiSession> {
-        match self {
-            Self::Shogi { state, .. } => Some(state),
-            _ => None,
-        }
-    }
-    fn xiangqi(&self) -> Option<&shared::xiangqi::XiangqiSession> {
-        match self {
-            Self::Xiangqi { state, .. } => Some(state),
-            _ => None,
-        }
-    }
-    fn xiangqi_mut(&mut self) -> Option<&mut shared::xiangqi::XiangqiSession> {
-        match self {
-            Self::Xiangqi { state, .. } => Some(state),
-            _ => None,
-        }
-    }
-    fn chu(&self) -> Option<&shared::chu::ChuSession> {
-        if let Self::Chu { state, .. } = self {
-            Some(state)
-        } else {
-            None
-        }
-    }
-    fn chu_mut(&mut self) -> Option<&mut shared::chu::ChuSession> {
-        if let Self::Chu { state, .. } = self {
-            Some(state)
-        } else {
-            None
-        }
-    }
-    fn tenjiku(&self) -> Option<&shared::tenjiku::TenjikuSession> {
-        if let Self::Tenjiku { state, .. } = self {
-            Some(state)
-        } else {
-            None
-        }
-    }
-    fn tenjiku_mut(&mut self) -> Option<&mut shared::tenjiku::TenjikuSession> {
-        if let Self::Tenjiku { state, .. } = self {
-            Some(state)
-        } else {
-            None
-        }
-    }
-    fn profile(&self) -> mshogi_core::game::RulesProfile {
-        use mshogi_core::game::RulesProfile;
-        match self {
-            Self::Chess { .. } => RulesProfile::ChessMatchV1,
-            Self::Shogi { .. } => RulesProfile::ShogiCsa36V1,
-            Self::Xiangqi { .. } => RulesProfile::XiangqiWxf2018V1,
-            Self::Tori { .. } => RulesProfile::ToriModernV1,
-            Self::Chu { .. } => RulesProfile::ChuJcsa2019V1,
-            Self::Tenjiku { state, .. } => state.document.profile(),
-        }
-    }
-    fn tori(&self) -> Option<&shared::tori::ToriSession> {
-        match self {
-            Self::Tori { state, .. } => Some(state),
-            _ => None,
-        }
-    }
-    fn tori_mut(&mut self) -> Option<&mut shared::tori::ToriSession> {
-        match self {
-            Self::Tori { state, .. } => Some(state),
-            _ => None,
-        }
-    }
-    fn selected_game(&self) -> &AdjudicatedGame {
-        self.chess().expect("Chess document").selected().game()
-    }
-    fn clear_browse_intent(&mut self) {
-        match self {
-            Self::Chess { state, .. } => {
-                state.browse_stop = None;
-            }
-            Self::Shogi { state, .. } => {
-                state.browse_stop = None;
-            }
-            Self::Tori { state, .. } => {
-                state.browse_stop = None;
-            }
-            Self::Chu { state, .. } => {
-                state.browse_stop = None;
-            }
-            Self::Tenjiku { state, .. } => {
-                state.browse_stop = None;
-            }
-            Self::Xiangqi { state, .. } => {
-                state.browse_stop = None;
-            }
-        }
-    }
-    fn retire_execution(&mut self) {
-        self.clear_browse_intent();
-        match self {
-            Self::Chess { state, .. } => {
-                state.retire();
-                state.paused = true;
-            }
-            Self::Shogi { state, .. } => {
-                state.retire();
-                state.paused = true;
-            }
-            Self::Tori { state, .. } => {
-                state.retire();
-                state.paused = true;
-            }
-            Self::Chu { state, .. } => {
-                state.retire();
-                state.paused = true;
-            }
-            Self::Tenjiku { state, .. } => {
-                state.retire();
-                state.paused = true;
-            }
-            Self::Xiangqi { state, .. } => {
-                state.retire();
-                state.paused = true;
-            }
-        }
-    }
-
-    fn ensure_capacity(&self) -> Result<(), OperationFailure> {
-        std::ops::Deref::deref(self).ensure_capacity()
-    }
-    /// Refuse completed work of a game on the generic session.
-    fn refuse_completed_work(&mut self, resource: bool) {
-        match self {
-            Self::Shogi { state, .. } => state.refuse_completed_work(resource),
-            Self::Tori { state, .. } => state.refuse_completed_work(resource),
-            Self::Chu { state, .. } => state.refuse_completed_work(resource),
-            Self::Tenjiku { state, .. } => state.refuse_completed_work(resource),
-            Self::Xiangqi { state, .. } => state.refuse_completed_work(resource),
-            Self::Chess { state, .. } => state.refuse_completed_work(resource),
-        }
-    }
-}
-
 impl Default for RuntimeMetadata {
     fn default() -> Self {
         RuntimeMetadata {
@@ -388,6 +168,10 @@ impl Default for RuntimeMetadata {
     }
 }
 impl RuntimeMetadata {
+    fn is_dirty(&self) -> bool {
+        self.document_revision != self.saved_revision
+    }
+
     fn ensure_capacity(&self) -> Result<(), OperationFailure> {
         if self.version >= MAX_SAFE_ID - 64
             || self.revision >= MAX_SAFE_ID - 64
@@ -420,7 +204,8 @@ impl RuntimeMetadata {
 /// mutation, replay and admission run on bounded workers.
 pub struct DesktopController {
     shared: shared::SharedState,
-    session: ActiveDocument,
+    runtime: RuntimeMetadata,
+    session: ActiveGame,
     lifecycle: std::sync::Arc<ApplicationLifecycle>,
     bridge: EngineBridge,
     files: persistence::FileWorker,
@@ -432,10 +217,9 @@ pub struct DesktopController {
 }
 impl DesktopController {
     fn close_requires_save(&self) -> bool {
-        let document = self.shared_document();
         self.lifecycle.close_requires_save(
             self.shared_open_token(),
-            document.dirty || document.path.is_none(),
+            self.runtime.is_dirty() || self.runtime.document_path.is_none(),
         )
     }
     /// Native application lifecycle authority, shared with host reservation guards.
@@ -447,6 +231,7 @@ impl DesktopController {
         Ok(Self {
             shared: shared::SharedState::default(),
             lifecycle: std::sync::Arc::new(ApplicationLifecycle::default()),
+            runtime: RuntimeMetadata::default(),
             session: {
                 let document = game_document::ValidatedGameDocument::<Chess>::new(
                     chess_record::ChessRecord::new(
@@ -459,10 +244,7 @@ impl DesktopController {
                     .expect("standard Chess game");
                 state.paused = false;
                 state.phase = EnginePhase::Idle;
-                ActiveDocument::Chess {
-                    runtime: RuntimeMetadata::default(),
-                    state: Box::new(state),
-                }
+                ActiveGame::Chess(Box::new(state))
             },
             bridge: EngineBridge::new(engine_path)?,
             files: persistence::FileWorker::new()?,

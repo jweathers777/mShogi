@@ -55,71 +55,7 @@ impl VerificationState {
     }
 }
 #[cfg(feature = "desktop-verification")]
-const VERIFICATION_SIZE_MINIMUM: &str = "mshogi-verification-window-size-minimum";
-#[cfg(feature = "desktop-verification")]
-const VERIFICATION_SIZE_NARROW: &str = "mshogi-verification-window-size-narrow";
-#[cfg(feature = "desktop-verification")]
-const VERIFICATION_SIZE_TALL: &str = "mshogi-verification-window-size-tall";
-#[cfg(feature = "desktop-verification")]
-const VERIFICATION_SIZE_DEFAULT: &str = "mshogi-verification-window-size-default";
-#[cfg(feature = "desktop-verification")]
-fn verification_window_size(menu_id: &str) -> Option<tauri::LogicalSize<f64>> {
-    match menu_id {
-        VERIFICATION_SIZE_MINIMUM => Some(tauri::LogicalSize::new(760.0, 650.0)),
-        VERIFICATION_SIZE_NARROW => Some(tauri::LogicalSize::new(960.0, 720.0)),
-        VERIFICATION_SIZE_TALL => Some(tauri::LogicalSize::new(960.0, 1000.0)),
-        VERIFICATION_SIZE_DEFAULT => Some(tauri::LogicalSize::new(1180.0, 820.0)),
-        _ => None,
-    }
-}
-#[cfg(feature = "desktop-verification")]
-fn verification_window_title(
-    fixture: &str,
-    size: tauri::LogicalSize<f64>,
-    frame: tauri::LogicalSize<f64>,
-) -> String {
-    format!(
-        "mShogi Verification — {fixture} (test state) — content {:.1} × {:.1} logical · frame {:.1} × {:.1} logical",
-        size.width, size.height, frame.width, frame.height
-    )
-}
-#[cfg(feature = "desktop-verification")]
-fn update_verification_window_title(app: &AppHandle) -> tauri::Result<()> {
-    if let (Some(verification), Some(window)) = (
-        app.try_state::<VerificationState>(),
-        app.get_webview_window("main"),
-    ) {
-        // Report actual content dimensions, including OS constraints and DPI.
-        let size = window
-            .inner_size()?
-            .to_logical::<f64>(window.scale_factor()?);
-        let frame = window
-            .outer_size()?
-            .to_logical::<f64>(window.scale_factor()?);
-        window.set_title(&verification_window_title(
-            &verification.fixture,
-            size,
-            frame,
-        ))?;
-    }
-    Ok(())
-}
-#[cfg(feature = "desktop-verification")]
-fn resize_verification_window(
-    app: &AppHandle,
-    size: tauri::LogicalSize<f64>,
-) -> Result<(), String> {
-    let window = app
-        .get_webview_window("main")
-        .ok_or_else(|| "Verification window unavailable".to_string())?;
-    window
-        .set_fullscreen(false)
-        .map_err(|error| error.to_string())?;
-    window.unmaximize().map_err(|error| error.to_string())?;
-    window.set_size(size).map_err(|error| error.to_string())?;
-    // A subsequent Resized event updates this after deferred OS changes.
-    update_verification_window_title(app).map_err(|error| error.to_string())
-}
+mod verification_window;
 fn ensure_product_mode(_app: &AppHandle) -> Result<(), String> {
     #[cfg(feature = "desktop-verification")]
     _app.state::<VerificationState>().require_product()?;
@@ -648,41 +584,7 @@ fn desktop_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         ],
     )?;
     #[cfg(feature = "desktop-verification")]
-    let verification = Submenu::with_items(
-        app,
-        "Verification window size",
-        true,
-        &[
-            &MenuItem::with_id(
-                app,
-                VERIFICATION_SIZE_MINIMUM,
-                "760 × 650 logical content (minimum)",
-                true,
-                None::<&str>,
-            )?,
-            &MenuItem::with_id(
-                app,
-                VERIFICATION_SIZE_NARROW,
-                "960 × 720 logical content (narrow)",
-                true,
-                None::<&str>,
-            )?,
-            &MenuItem::with_id(
-                app,
-                VERIFICATION_SIZE_TALL,
-                "960 × 1000 logical content (tall inspection)",
-                true,
-                None::<&str>,
-            )?,
-            &MenuItem::with_id(
-                app,
-                VERIFICATION_SIZE_DEFAULT,
-                "1180 × 820 logical content (default)",
-                true,
-                None::<&str>,
-            )?,
-        ],
-    )?;
+    let verification = verification_window::menu(app)?;
     Menu::with_items(
         app,
         &[
@@ -742,10 +644,7 @@ fn main() {
         .menu(desktop_menu)
         .on_menu_event(|app, event| {
             #[cfg(feature = "desktop-verification")]
-            if let Some(size) = verification_window_size(event.id().as_ref()) {
-                if let Err(error) = resize_verification_window(app, size) {
-                    eprintln!("Verification window size failed: {error}");
-                }
+            if verification_window::handle_menu(app, event.id().as_ref()) {
                 return;
             }
             if event.id().as_ref() == "mshogi-quit"
@@ -759,7 +658,7 @@ fn main() {
             if matches!(
                 event,
                 WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. }
-            ) && let Err(error) = update_verification_window_title(window.app_handle())
+            ) && let Err(error) = verification_window::update_title(window.app_handle())
             {
                 eprintln!("Verification window size observation failed: {error}");
             }
@@ -779,7 +678,7 @@ fn main() {
                 app.manage(controller.lifecycle());
                 app.manage(Mutex::new(controller));
                 app.manage(verification);
-                update_verification_window_title(app.handle())?;
+                verification_window::update_title(app.handle())?;
             }
             #[cfg(not(feature = "desktop-verification"))]
             {
@@ -918,35 +817,6 @@ mod tests {
         assert_eq!(controller.lock().unwrap().shared_token(), token);
         shutdown.started.store(true, Ordering::Release);
         assert!(inspect_game(&controller, &shutdown, &query).is_err());
-    }
-
-    #[cfg(feature = "desktop-verification")]
-    #[test]
-    fn verification_size_title_reports_measured_content_and_preserves_fixture_identity() {
-        let physical = tauri::PhysicalSize::new(1520_u32, 1300_u32);
-        let measured = physical.to_logical::<f64>(2.0);
-        assert_eq!(
-            verification_window_size(VERIFICATION_SIZE_MINIMUM),
-            Some(measured)
-        );
-        assert_eq!(
-            verification_window_size(VERIFICATION_SIZE_DEFAULT),
-            Some(tauri::LogicalSize::new(1180.0, 820.0))
-        );
-        assert_eq!(
-            verification_window_size(VERIFICATION_SIZE_NARROW),
-            Some(tauri::LogicalSize::new(960.0, 720.0))
-        );
-        assert_eq!(verification_window_size("mshogi-quit"), None);
-        assert_eq!(
-            verification_window_title("synthetic", measured, tauri::LogicalSize::new(760.0, 678.0)),
-            "mShogi Verification — synthetic (test state) — content 760.0 × 650.0 logical · frame 760.0 × 678.0 logical"
-        );
-        let constrained = tauri::LogicalSize::new(1000.0, 700.0);
-        assert!(
-            verification_window_title("claim", constrained, tauri::LogicalSize::new(1000.0, 728.0))
-                .contains("content 1000.0 × 700.0 logical · frame 1000.0 × 728.0 logical")
-        );
     }
 
     #[test]

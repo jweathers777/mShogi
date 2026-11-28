@@ -2,9 +2,12 @@
 //! persistence stay rules-owned; each game supplies its presentation, limits
 //! and the wrappers of the shared runtime enums through [`SessionGame`].
 use super::*;
+#[path = "game_snapshot.rs"]
+pub(super) mod snapshot;
 use crate::game_adapter::{GameAdapter, analysis_limits, validate_limits};
 use crate::game_document::{GameSettings, SettingsOf, ValidatedGameDocument};
 use mshogi_engine::{EngineGame, EngineResult};
+pub(super) use snapshot::engine_telemetry;
 use std::sync::Arc;
 
 /// Kind of a game command, as the session needs it.
@@ -66,9 +69,9 @@ pub(crate) trait SessionGame: GameAdapter {
     fn incomplete(result: &Self::EngineResult) -> bool;
 
     /// A restored session as an opened document.
-    fn opened(state: Box<GameSession<Self>>) -> archive::OpenedGame;
-    fn state(session: &ActiveDocument) -> Option<&GameSession<Self>>;
-    fn state_mut(session: &mut ActiveDocument) -> Option<&mut GameSession<Self>>;
+    fn opened(state: Box<GameSession<Self>>) -> ActiveGame;
+    fn state(session: &ActiveGame) -> Option<&GameSession<Self>>;
+    fn state_mut(session: &mut ActiveGame) -> Option<&mut GameSession<Self>>;
 
     /// Event index that Take back restores, if a human decision is available.
     fn take_back_target(game: &Self::Game, human: Self::Side, two_humans: bool) -> Option<usize> {
@@ -661,7 +664,7 @@ where
 pub(crate) fn open<G: SessionGame>(
     bytes: &[u8],
     stopped: &mut impl FnMut() -> bool,
-) -> Result<archive::OpenedGame, OperationFailure> {
+) -> Result<ActiveGame, OperationFailure> {
     let (document, game) = ValidatedGameDocument::<G>::decode_with_game(bytes, stopped)?;
     Ok(G::opened(Box::new(GameSession::from_replayed_game(
         document, game, stopped,
@@ -767,9 +770,9 @@ impl DesktopController {
             self.bridge.cancel();
             let state = G::state_mut(&mut self.session).expect("rules owner");
             state.cancel();
-            self.session.version += 1;
-            self.session.selection_id += 1;
-            self.session.revision += 1;
+            self.runtime.version += 1;
+            self.runtime.selection_id += 1;
+            self.runtime.revision += 1;
         }
         // While history is viewed, a command that would change the game is
         // refused at once; it changes nothing.
@@ -813,8 +816,8 @@ impl DesktopController {
             .expect("rules owner")
             .document
             .clone();
-        let revision = self.session.document_revision;
-        let identity = self.session.document_identity;
+        let revision = self.runtime.document_revision;
+        let identity = self.runtime.document_identity;
         let id = self.next_io(IoPhase::Saving)?;
         self.files.submit(
             id,
@@ -834,7 +837,7 @@ impl DesktopController {
         };
         let selected = G::context(state.selected()).expect("admitted record");
         if !response.matches(pending)
-            || pending.session_version != self.session.version
+            || pending.session_version != self.runtime.version
             || pending.game != selected
             || !(matches!(response.result, ExecutionResult::Failure { .. })
                 || G::engine_result(&response.result).is_some())
@@ -849,7 +852,7 @@ impl DesktopController {
             // The bridge already consumed this exact response. Even enqueue
             // headroom refusal must not leave Thinking with no deliverable work.
             self.bridge.cancel();
-            let capacity = self.session.capacity.resource.is_some();
+            let capacity = self.runtime.capacity.resource.is_some();
             let state = G::state_mut(&mut self.session).expect("rules owner");
             state.retire();
             state.paused = true;
@@ -890,14 +893,14 @@ impl DesktopController {
         let game = G::context(state.selected()).map_err(record_text)?;
         let turn = G::side_to_move(state.selected());
         let historical = state.viewed.is_some();
-        self.session.next_request += 1;
+        self.runtime.next_request += 1;
         let context = ExecutionContext {
             purpose: if operation.is_some() {
                 let target = ExecutionTarget {
-                    selection_id: self.session.selection_id,
+                    selection_id: self.runtime.selection_id,
                     event_index: game.event_count() as u64,
                     board_ply: game.known_board_actions() as u64,
-                    session_version: self.session.version,
+                    session_version: self.runtime.version,
                     label: format!(
                         "{} event {}{}",
                         G::NAME,
@@ -910,8 +913,8 @@ impl DesktopController {
             } else {
                 ExecutionPurpose::EngineTurn {}
             },
-            request_id: self.session.next_request,
-            session_version: self.session.version,
+            request_id: self.runtime.next_request,
+            session_version: self.runtime.version,
             game,
             limits,
         };
@@ -929,7 +932,7 @@ impl DesktopController {
         }
         if self.admission_token.is_none()
             && !self.lifecycle.close_requested()
-            && self.session.capacity.status != CapacityPhase::Paused
+            && self.runtime.capacity.status != CapacityPhase::Paused
         {
             let state = G::state_mut(&mut self.session).expect("rules owner");
             let analysis = state.requested_analysis.take();
@@ -1057,12 +1060,12 @@ impl DesktopController {
             self.io_state.message = Some(failure.diagnostic);
             self.io_state.resource = failure.resource;
         } else {
-            self.session.capacity.id += 1;
-            self.session.capacity.status = CapacityPhase::Paused;
-            self.session.capacity.message = Some(failure.diagnostic);
-            self.session.capacity.resource = failure.resource;
+            self.runtime.capacity.id += 1;
+            self.runtime.capacity.status = CapacityPhase::Paused;
+            self.runtime.capacity.message = Some(failure.diagnostic);
+            self.runtime.capacity.resource = failure.resource;
         }
-        self.session.revision += 1;
+        self.runtime.revision += 1;
         Ok(self.game_snapshot::<G>())
     }
     pub(super) fn close_game<G: SessionGame>(&mut self) {
@@ -1076,162 +1079,12 @@ impl DesktopController {
         let state = G::state_mut(&mut self.session).expect("rules owner");
         state.retire();
         state.paused = true;
-        self.session.version += 1;
-        self.session.selection_id += 1;
-        self.session.revision += 1;
+        self.runtime.version += 1;
+        self.runtime.selection_id += 1;
+        self.runtime.revision += 1;
     }
 }
 
-impl DesktopController {
-    pub(crate) fn game_snapshot<G: SessionGame>(&self) -> SharedSnapshot {
-        let state = G::state(&self.session).expect("rules owner");
-        let game = state.selected();
-        let profile = G::game_profile(game);
-        let turn = G::side_to_move(game);
-        let sides: Vec<_> = G::SIDES.map(|s| side(profile, G::tagged_side(s))).into();
-        let files: Vec<_> = (1..=G::BOARD_SIZE).rev().map(|n| n.to_string()).collect();
-        let ranks: Vec<_> = (b'a'..b'a' + G::BOARD_SIZE)
-            .map(|n| char::from(n).to_string())
-            .collect();
-        let historical = state.viewed.is_some();
-        let ended = G::concluded(game);
-        let settings = state.document.settings();
-        let human = state.document.human();
-        let mut snapshot = SharedSnapshot {
-            moves: self.present_moves(G::events(game)),
-            xiangqi: None,
-            tori: None,
-            chu: None,
-            tenjiku: None,
-            open_token: self.shared_open_token(),
-            document: self.shared_document(),
-            io: self.io_state.clone(),
-            capacity: self.session.capacity.clone(),
-            token: self.shared_token(),
-            game: G::KIND,
-            profile,
-            edition: G::edition(game),
-            play_mode: settings.play_mode,
-            local_actor: side(
-                profile,
-                G::tagged_side(settings.play_mode.actor(human, turn)),
-            ),
-            human: side(profile, G::tagged_side(human)),
-            turn: side(profile, G::tagged_side(turn)),
-            sides: sides.clone(),
-            board: BoardDescriptor {
-                intersections: None,
-                files: files.clone(),
-                ranks: ranks.clone(),
-                label: G::BOARD_LABEL.into(),
-                initial_focus: G::INITIAL_FOCUS.into(),
-            },
-            orientations: vec![
-                Orientation {
-                    side: sides[0].clone(),
-                    files: files.clone(),
-                    ranks: ranks.clone(),
-                },
-                Orientation {
-                    side: sides[1].clone(),
-                    files: files.into_iter().rev().collect(),
-                    ranks: ranks.into_iter().rev().collect(),
-                },
-            ],
-            pieces: G::pieces(game),
-            hands: G::hands(game),
-            choices: state.choices.clone(),
-            capabilities: CommandCapabilities {
-                board_action: !historical
-                    && (!settings.play_mode.is_two_humans() || !state.paused)
-                    && !ended
-                    && settings.play_mode.owns(human, turn),
-                drops: G::HANDS,
-                promotion: true,
-                take_back: !historical && state.take_back_target().is_some(),
-                undo: !historical && G::last_command_start(&state.game).is_some(),
-                engine_turn: !settings.play_mode.is_two_humans(),
-                move_analysis: true,
-                claims: false,
-                declaration: !historical
-                    && !ended
-                    && G::can_declare(&state.game, settings.play_mode.actor(human, turn)),
-                resign: !historical && !ended,
-                hands: G::HANDS,
-                history: true,
-                save: true,
-            },
-            status: state.status.clone(),
-            events: G::presented_events(&state.game),
-            event_index: G::events(game),
-            board_ply: G::board_ply(game),
-            play_limits: G::PLAY_LIMITS,
-            historical,
-            paused: state.paused,
-            close_requires_save: self.close_requires_save(),
-            phase: state.phase,
-            execution_purpose: state.pending.as_ref().map(|p| match p.purpose {
-                ExecutionPurpose::EngineTurn {} => "engine_turn",
-                ExecutionPurpose::MoveAnalysis { .. } => "move_analysis",
-            }),
-            diagnostic: state.diagnostic.clone(),
-            declaration_advice: G::declaration_advice(game),
-            context: G::context(game).expect("admitted game record"),
-            analysis: state.analysis.as_ref().map(|o| PresentedObservation {
-                observation: o.clone(),
-                historical: false,
-                application_error: None,
-            }),
-            observations: state
-                .observations
-                .iter()
-                .map(|o| PresentedObservation {
-                    observation: o.clone(),
-                    historical: !state.current_observations.contains(&o.context.request_id),
-                    application_error: None,
-                })
-                .collect(),
-            search_observations: state
-                .observations
-                .iter()
-                .enumerate()
-                .map(|(i, o)| display_observation(i, o, state))
-                .collect(),
-            score_meaning: G::SCORE_MEANING,
-            chess: None,
-            chess_match: None,
-        };
-        G::present_in(&mut snapshot, state.presentation.clone());
-        G::finish_snapshot(&mut snapshot, state);
-        snapshot
-    }
-}
-
-/// Display label of a shared-search stop reason.
-pub(crate) fn stop_label(status: mshogi_engine::StopReason) -> &'static str {
-    match status {
-        mshogi_engine::StopReason::Complete => "Complete",
-        mshogi_engine::StopReason::NodeLimit => "Node limit reached",
-        mshogi_engine::StopReason::Stopped => "Search stopped",
-        mshogi_engine::StopReason::Unresolved => "Unresolved, unscored",
-    }
-}
-
-/// Telemetry of a result of a game on the shared search core; `label` names
-/// each choice of the reported line.
-pub(crate) fn engine_telemetry<E: EngineGame>(
-    result: &EngineResult<E>,
-    label: impl Fn(&E::Choice) -> String,
-) -> TelemetryView {
-    let t = result.telemetry();
-    TelemetryView {
-        score: t.score_label(),
-        completed_depth: t.completed_depth,
-        nodes: t.nodes,
-        variation: t.principal_variation.iter().map(label).collect(),
-        status: stop_label(t.status),
-    }
-}
 /// The engine completed no scored work.
 pub(crate) fn engine_incomplete<E: EngineGame>(result: &EngineResult<E>) -> bool {
     matches!(
@@ -1239,59 +1092,18 @@ pub(crate) fn engine_incomplete<E: EngineGame>(result: &EngineResult<E>) -> bool
         EngineResult::Incomplete { .. } | EngineResult::Unresolved { .. }
     )
 }
-pub(crate) fn display_observation<G: SessionGame>(
-    index: usize,
-    o: &ExecutionObservation,
-    state: &GameSession<G>,
-) -> PresentedSearchObservation {
-    let record = &o.context.game;
-    let telemetry = G::engine_result(&o.result).map(G::telemetry);
-    PresentedSearchObservation {
-        selective_depth: None,
-        observation_index: index,
-        purpose: if matches!(o.context.purpose, ExecutionPurpose::EngineTurn {}) {
-            "engine_turn"
-        } else {
-            "move_analysis"
-        },
-        event_index: record.event_count(),
-        board_ply: o.context.game.known_board_actions(),
-        perspective: side(record.profile(), G::tagged_side(G::context_side(record))).label,
-        engine: "mShogi",
-        score: telemetry.as_ref().and_then(|t| t.score.clone()),
-        completed_depth: telemetry.as_ref().map(|t| t.completed_depth),
-        nodes: telemetry.as_ref().map(|t| t.nodes),
-        // Complete route strings retain every landing and promotion; exact typed PV remains in Technical Details.
-        variation: telemetry
-            .as_ref()
-            .map_or_else(Vec::new, |t| t.variation.clone()),
-        status: match telemetry.as_ref().map(|t| t.status) {
-            Some(status) => status,
-            None => match &o.result {
-                ExecutionResult::Failure { failure }
-                    if failure.kind == mshogi_engine::FailureKind::Search =>
-                {
-                    "Search could not complete · unscored"
-                }
-                _ => "Engine failure · unscored",
-            },
-        },
-        historical: !state.current_observations.contains(&o.context.request_id),
-        selected: state.analysis.as_ref() == Some(o),
-    }
-}
 
 /// The wrappers of the shared runtime enums for one game: its worker jobs,
 /// active-document variant and snapshot field.
 macro_rules! session_wiring {
     ($game:ident, state: $state:ident, $state_mut:ident $(, field: $field:ident)?) => {
-        fn opened(state: Box<GameSession<Self>>) -> archive::OpenedGame {
-            archive::OpenedGame::$game(state)
+        fn opened(state: Box<GameSession<Self>>) -> ActiveGame {
+            ActiveGame::$game(state)
         }
-        fn state(session: &ActiveDocument) -> Option<&GameSession<Self>> {
+        fn state(session: &ActiveGame) -> Option<&GameSession<Self>> {
             session.$state()
         }
-        fn state_mut(session: &mut ActiveDocument) -> Option<&mut GameSession<Self>> {
+        fn state_mut(session: &mut ActiveGame) -> Option<&mut GameSession<Self>> {
             session.$state_mut()
         }
         #[allow(unused_variables)]
@@ -1433,7 +1245,7 @@ mod retention_tests {
             )
             .unwrap();
             let archive::GameCompleted::Runtime {
-                state: archive::OpenedGame::Tori(next),
+                state: ActiveGame::Tori(next),
                 durable,
                 ..
             } = completed

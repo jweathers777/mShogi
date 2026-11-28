@@ -5,12 +5,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 const GAMES: [GameKind; 3] = [GameKind::Chess, GameKind::Shogi, GameKind::Xiangqi];
 fn peek(c: &DesktopController) -> SharedSnapshot {
     match &c.session {
-        ActiveDocument::Chess { .. } => c.game_snapshot::<Chess>(),
-        ActiveDocument::Shogi { .. } => c.game_snapshot::<Shogi>(),
-        ActiveDocument::Xiangqi { .. } => c.game_snapshot::<Xiangqi>(),
-        ActiveDocument::Tori { .. } => c.game_snapshot::<Tori>(),
-        ActiveDocument::Chu { .. } => c.game_snapshot::<Chu>(),
-        ActiveDocument::Tenjiku { .. } => c.game_snapshot::<Tenjiku>(),
+        ActiveGame::Chess(_) => c.game_snapshot::<Chess>(),
+        ActiveGame::Shogi(_) => c.game_snapshot::<Shogi>(),
+        ActiveGame::Xiangqi(_) => c.game_snapshot::<Xiangqi>(),
+        ActiveGame::Tori(_) => c.game_snapshot::<Tori>(),
+        ActiveGame::Chu(_) => c.game_snapshot::<Chu>(),
+        ActiveGame::Tenjiku(_) => c.game_snapshot::<Tenjiku>(),
     }
 }
 fn pump(c: &mut DesktopController) {
@@ -285,7 +285,7 @@ fn clean_close_stop_is_not_falsely_saved_and_newer_dirty_authority_still_require
         let close = c.application_pause_for_close();
         assert!(!close.close_requires_save, "{game:?}");
         assert_eq!(std::fs::read(&p).unwrap(), before); // No implicit Save of close controls.
-        c.session.document_revision += 1;
+        c.runtime.document_revision += 1;
         assert!(peek(&c).close_requires_save);
         assert!(
             c.lifecycle

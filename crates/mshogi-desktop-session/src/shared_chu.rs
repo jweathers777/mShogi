@@ -81,7 +81,8 @@ mod failure_observation_tests {
             let mut state = ChuSession::restore(doc, &mut || false).unwrap();
             // A result from earlier work in this session, not a current one.
             state.observations.push(observation.clone());
-            let view = display_observation(0, &observation, &state);
+            let view =
+                crate::shared::game_session::snapshot::display_observation(0, &observation, &state);
             assert_eq!(view.status, label);
             assert_eq!(view.score, None);
             assert!(view.variation.is_empty() && view.historical && !view.selected);

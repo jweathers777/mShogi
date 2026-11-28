@@ -369,7 +369,7 @@ mod tests {
             expected: c.shared_token(),
             origin: "7g".into(),
         };
-        c.session.selection_id += 1;
+        c.runtime.selection_id += 1;
         assert!(c.shared_inspection(stale).is_err());
         let state = c.session.shogi_mut().unwrap();
         state.set_viewed(None);

@@ -42,31 +42,10 @@ pub(crate) enum GameWork {
         token: SharedOpenToken,
     },
 }
-pub(crate) enum OpenedGame {
-    Chess(Box<chess::ChessSession>),
-    Tenjiku(Box<tenjiku::TenjikuSession>),
-    Chu(Box<chu::ChuSession>),
-    Tori(Box<tori::ToriSession>),
-    Xiangqi(Box<xiangqi::XiangqiSession>),
-    Shogi(Box<shogi::ShogiSession>),
-}
-impl OpenedGame {
-    /// A generic game's session still holds pending work.
-    pub(crate) fn has_pending_work(&self) -> bool {
-        match self {
-            Self::Shogi(state) => state.pending.is_some(),
-            Self::Tori(state) => state.pending.is_some(),
-            Self::Chu(state) => state.pending.is_some(),
-            Self::Tenjiku(state) => state.pending.is_some(),
-            Self::Xiangqi(state) => state.pending.is_some(),
-            Self::Chess(state) => state.pending.is_some(),
-        }
-    }
-}
 pub(crate) enum GameCompleted {
     /// A generic game's session after runtime admission.
     Runtime {
-        state: OpenedGame,
+        state: ActiveGame,
         replacement: bool,
         durable: bool,
     },
@@ -76,7 +55,7 @@ pub(crate) enum GameCompleted {
         identity: u64,
     },
     Opened {
-        game: OpenedGame,
+        game: ActiveGame,
         path: PathBuf,
         token: SharedOpenToken,
     },
@@ -136,9 +115,9 @@ impl DesktopController {
     /// Stable shared replacement token; callers confirm unsaved changes against it.
     pub fn shared_open_token(&self) -> SharedOpenToken {
         SharedOpenToken {
-            document: self.session.document_epoch,
-            version: self.session.version,
-            document_revision: self.session.document_revision,
+            document: self.runtime.document_epoch,
+            version: self.runtime.version,
+            document_revision: self.runtime.document_revision,
         }
     }
     pub(crate) fn shared_document(&self) -> SharedDocumentState {
@@ -148,10 +127,10 @@ impl DesktopController {
             .settings()
             .map(G::tagged_side));
         SharedDocumentState {
-            revision: self.session.document_revision,
-            dirty: self.session.document_revision != self.session.saved_revision,
+            revision: self.runtime.document_revision,
+            dirty: self.runtime.is_dirty(),
             path: self
-                .session
+                .runtime
                 .document_path
                 .as_ref()
                 .map(|p| p.to_string_lossy().into_owned()),
@@ -196,11 +175,11 @@ impl DesktopController {
     }
 
     pub(crate) fn next_io(&mut self, phase: IoPhase) -> Result<u64, String> {
-        if self.io_state.id >= MAX_SAFE_ID - 1 || self.session.revision >= MAX_SAFE_ID - 2 {
+        if self.io_state.id >= MAX_SAFE_ID - 1 || self.runtime.revision >= MAX_SAFE_ID - 2 {
             let (count, limit) = if self.io_state.id >= MAX_SAFE_ID - 1 {
                 (self.io_state.id, MAX_SAFE_ID - 2)
             } else {
-                (self.session.revision, MAX_SAFE_ID - 3)
+                (self.runtime.revision, MAX_SAFE_ID - 3)
             };
             return Err(self.identity_refusal(
                 count,
@@ -216,7 +195,7 @@ impl DesktopController {
             message: None,
             resource: None,
         };
-        self.session.revision += 1;
+        self.runtime.revision += 1;
         Ok(self.io_state.id)
     }
     #[cfg(test)]
@@ -227,9 +206,9 @@ impl DesktopController {
     }
     pub(crate) fn runtime_floor(&self) -> u64 {
         [
-            self.session.version,
-            self.session.next_request,
-            self.session.selection_id,
+            self.runtime.version,
+            self.runtime.next_request,
+            self.runtime.selection_id,
         ]
         .into_iter()
         .max()
@@ -245,10 +224,10 @@ impl DesktopController {
                 revision,
                 identity,
             } => {
-                if self.session.document_identity == identity {
-                    self.session.document_path = Some(path);
-                    if self.session.document_revision == revision {
-                        self.session.saved_revision = revision;
+                if self.runtime.document_identity == identity {
+                    self.runtime.document_path = Some(path);
+                    if self.runtime.document_revision == revision {
+                        self.runtime.saved_revision = revision;
                     }
                 }
                 Ok("Saved complete desktop archive.".into())
@@ -268,7 +247,7 @@ impl DesktopController {
         let Some((id, result)) = self.admissions.poll() else {
             return;
         };
-        if id != self.session.capacity.id {
+        if id != self.runtime.capacity.id {
             return;
         }
         let Some((epoch, _preferences)) = self.shared.admission.take() else {
@@ -278,7 +257,7 @@ impl DesktopController {
         let consumes_response = std::mem::take(&mut self.shared.admission_consumes_response);
         let token = self.admission_token.take();
         let receipt = self.admission_receipt.take();
-        if token != Some(self.open_token()) || epoch != self.session.document_epoch {
+        if token != Some(self.open_token()) || epoch != self.runtime.document_epoch {
             if let Some(r) = receipt {
                 r.finish(Err("Game admission superseded by document change.".into()));
             }
@@ -314,7 +293,7 @@ impl DesktopController {
                         self.session.refuse_completed_work(error.resource.is_some());
                     }
                     // Rejected candidates cannot alter accepted game or execution.
-                    self.session.capacity = CapacityState {
+                    self.runtime.capacity = CapacityState {
                         id,
                         status: if error.resource.is_some() {
                             CapacityPhase::Paused
@@ -324,16 +303,16 @@ impl DesktopController {
                         message: Some(error.diagnostic.clone()),
                         resource: error.resource.clone(),
                     };
-                    self.session.revision += 1;
+                    self.runtime.revision += 1;
                 } else if error.resource.is_some() {
                     self.pause_capacity(error.diagnostic.clone());
-                    self.session.capacity.resource = error.resource.clone();
+                    self.runtime.capacity.resource = error.resource.clone();
                 } else {
-                    self.session.capacity = CapacityState {
+                    self.runtime.capacity = CapacityState {
                         id,
                         ..CapacityState::default()
                     };
-                    self.session.revision += 1;
+                    self.runtime.revision += 1;
                 }
                 if let Some(r) = receipt {
                     r.finish(Err(error.diagnostic));
@@ -342,55 +321,21 @@ impl DesktopController {
         }
     }
     pub(crate) fn pause_failure(&mut self, error: OperationFailure) {
-        self.session.clear_browse_intent();
         if error.resource.is_some() {
             self.pause_capacity(error.diagnostic);
-            self.session.capacity.resource = error.resource;
+            self.runtime.capacity.resource = error.resource;
         } else {
             self.bridge.cancel();
-            self.session.retire_execution();
-            self.session.revision += 1;
-            match &mut self.session {
-                ActiveDocument::Chess { state, .. } => state.diagnostic = Some(error.diagnostic),
-                ActiveDocument::Shogi { state, .. } => state.diagnostic = Some(error.diagnostic),
-                ActiveDocument::Xiangqi { state, .. } => state.diagnostic = Some(error.diagnostic),
-                ActiveDocument::Tori { state, .. } => state.diagnostic = Some(error.diagnostic),
-                ActiveDocument::Chu { state, .. } => state.diagnostic = Some(error.diagnostic),
-                ActiveDocument::Tenjiku { state, .. } => state.diagnostic = Some(error.diagnostic),
-            }
+            self.session.pause(Some(error.diagnostic));
+            self.runtime.revision += 1;
         }
     }
     pub(crate) fn pause_capacity(&mut self, error: String) {
-        self.session.clear_browse_intent();
         self.bridge.cancel();
-
-        if let Some(state) = self.session.chess_mut() {
-            state.retire();
-            state.paused = true;
-        }
-        if let Some(state) = self.session.shogi_mut() {
-            state.retire();
-            state.paused = true;
-        }
-        if let Some(state) = self.session.xiangqi_mut() {
-            state.retire();
-            state.paused = true;
-        }
-        if let Some(state) = self.session.tori_mut() {
-            state.retire();
-            state.paused = true;
-        }
-        if let Some(state) = self.session.chu_mut() {
-            state.retire();
-            state.paused = true;
-        }
-        if let Some(state) = self.session.tenjiku_mut() {
-            state.retire();
-            state.paused = true;
-        }
-        self.session.capacity.status = CapacityPhase::Paused;
-        self.session.capacity.message = Some(error);
-        self.session.revision += 1;
+        self.session.pause(None);
+        self.runtime.capacity.status = CapacityPhase::Paused;
+        self.runtime.capacity.message = Some(error);
+        self.runtime.revision += 1;
     }
     /// Queue an exact shared command and obtain its stable admission receipt.
     pub fn shared_command_with_receipt(

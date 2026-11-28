@@ -39,13 +39,13 @@ fn exactly_one_document_and_uniform_metadata_survive_cross_game_replacement() {
         assert!(snapshot.token.version > previous.version);
         assert!(snapshot.token.selection > previous.selection);
         match (&c.session, human.game()) {
-            (ActiveDocument::Chess { .. }, GameKind::Chess)
-            | (ActiveDocument::Shogi { .. }, GameKind::Shogi)
-            | (ActiveDocument::Xiangqi { .. }, GameKind::Xiangqi) => {}
+            (ActiveGame::Chess(_), GameKind::Chess)
+            | (ActiveGame::Shogi(_), GameKind::Shogi)
+            | (ActiveGame::Xiangqi(_), GameKind::Xiangqi) => {}
             _ => panic!("exactly one authoritative game variant must match the public contract"),
         }
-        assert_eq!(c.session.document_epoch, snapshot.token.document);
-        assert_eq!(c.session.document_revision, snapshot.document.revision);
+        assert_eq!(c.runtime.document_epoch, snapshot.token.document);
+        assert_eq!(c.runtime.document_revision, snapshot.document.revision);
         assert_eq!(snapshot.chess.is_some(), human.game() == GameKind::Chess);
         assert_eq!(
             snapshot.chess_match.is_some(),
@@ -166,7 +166,7 @@ fn direct_identity_refusals_publish_facts_without_mutating_the_game() {
     assert_eq!(fact.category, ResourceCategory::IdentityHeadroom);
     assert_eq!(fact.measurement, ResourceMeasurement::Accepted);
     c.io_state.id = 0;
-    c.session.capacity.id = MAX_SAFE_ID - 32;
+    c.runtime.capacity.id = MAX_SAFE_ID - 32;
     assert!(
         c.test_chess_operation(SessionOperation::Preferences {
             settings: crate::game_document::GameSettings {
@@ -218,17 +218,17 @@ fn reopened_all_game_identities_exceed_runtime_only_revisions_without_spending_s
             .unwrap();
         settle(&mut c, &receipt);
         let canonical = c.shared_snapshot().context;
-        let persisted = c.session.document_revision;
-        c.session.revision += 1000;
+        let persisted = c.runtime.document_revision;
+        c.runtime.revision += 1000;
         let path = std::env::temp_dir().join(format!(
             "msh118-r3-monotonic-{}-{index}.mshogi",
             std::process::id()
         ));
         let id = c.queue_shared_save(path.clone()).unwrap();
         file(&mut c, id);
-        assert_eq!(c.session.document_revision, persisted);
-        c.session.revision += 1000;
-        let old_revision = c.session.revision;
+        assert_eq!(c.runtime.document_revision, persisted);
+        c.runtime.revision += 1000;
+        let old_revision = c.runtime.revision;
         let id = c
             .queue_shared_open(path.clone(), c.shared_open_token())
             .unwrap();

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-28T23:55:00Z'
-updated_date: '2026-11-29T09:35:00Z'
+updated_date: '2026-11-29T10:23:00Z'
 labels:
   - tenjiku
   - strength
@@ -56,4 +56,6 @@ Diagnostic job, 8f1574b vs 747e7db, c3-standard-4, tools.strength.cli match --ca
 Candidate check on codex/msh-291-development: formatting and Clippy passed. The deterministic depth-2 fixture matched the action and score on all seven profiles; only the Adams node count changed (389 vs 381). Automatic approval review declined the one-entry fixture update pending explicit scope because a changed expected count can hide a regression. The fixture remains intact. Next: complete the unaffected tests and SPRT, then verify the accepted fingerprint on reversion, or request the fixture approval if the trial wins.
 
 Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 41–104. Cumulative 68W/0D/56L, 4 unscored, 60 complete pairs, LLR 0.198, estimate +23.2 Elo. Native scores, hashes, replay and cloud cleanup verified. Batch VM bound $1.324, cumulative estimate including $1 allowance $2.47. gs://mshogi-experiments-216675633801/runs/msh-291/match-041/. Handoff on codex/msh-291-development: continue to the test or spending limit, then integrate the result.
+
+Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 105–168. Cumulative 145W/0D/106L, 5 unscored, 123 complete pairs, LLR 0.913, estimate +51.2 Elo. Native scores, hashes, replay and cloud cleanup verified. Batch VM bound $1.252, cumulative estimate including $1 allowance $3.72. gs://mshogi-experiments-216675633801/runs/msh-291/match-105/. Handoff on codex/msh-291-development: continue to the test or spending limit, then integrate the result.
 <!-- SECTION:NOTES:END -->

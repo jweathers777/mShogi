@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-26T18:33:00Z'
-updated_date: '2026-11-29T07:53:00Z'
+updated_date: '2026-11-29T07:55:00Z'
 labels:
   - console
   - protocol
@@ -29,3 +29,17 @@ Account for the current USI byoyomi period when main time runs out. The MSH-256 
 - [ ] #2 Tests cover the transition to overtime on both sides, zero main time with and without a period, and ordinary Fischer and fixed-work controls.
 - [ ] #3 The USI protocol guide describes the current-period behavior and a real process test verifies a native legal bestmove within the period.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Allocate the current USI byoyomi period when the moving side has no main time, using the existing response reserve.
+2. Verify both sides and the zero-period case alongside existing Fischer and fixed work tests. Add an actual USI process regression and update the guide.
+3. Run repository checks and targeted release process CI before integration.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+On codex/msh-275-byoyomi, the new unit regression reproduced the original 0 ns budget for a 500 ms period. The overtime fix, unit coverage, real USI process test and guide are in place. All 9 console unit and 14 USI process tests passed locally. Next: complete repository checks and targeted release process CI, then integrate and clean up.
+<!-- SECTION:NOTES:END -->

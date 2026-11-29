@@ -42,8 +42,11 @@ continues to take its game from the structured request and rejects `--game`.
 Use `go movetime MS` for 1–60,000 ms, or give the moving side's clock with
 `btime` (Sente) or `wtime` (Gote). The clock accepts `binc`, `winc`,
 `byoyomi` and positive `movestogo` (default 30). Clock and move-time requests
-require time-based play. The allocator treats byoyomi as an increment and caps
-spending at remaining main time. Zero main time assigns zero thinking time.
+require time-based play. While the moving side has main time, the allocator
+treats byoyomi as an increment and caps spending at the remaining main time.
+When that side has zero main time, a positive byoyomi gives it the current
+period for this move, with time reserved to return the result. Without a
+positive period, zero main time assigns zero thinking time.
 Pondering, ponderhit and searchmoves are unsupported.
 Invalid go controls produce a bounded stderr diagnostic, no bestmove, and leave
 the adapter available for a corrected request. An external controller must not

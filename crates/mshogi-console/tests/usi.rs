@@ -1,6 +1,9 @@
 //! Actual USI subprocess lifecycle, using accepted MSH-64/67/70 fixtures.
 mod support;
-use std::{process::Command, time::Duration};
+use std::{
+    process::Command,
+    time::{Duration, Instant},
+};
 use support::protocol::Engine;
 fn engine() -> Engine {
     Engine::new(&["--game", "shogi", "usi"])
@@ -324,5 +327,46 @@ fn fischer_clock_go_returns_a_legal_move_within_the_allocation() {
     assert_best(&e.until("bestmove"), &after_7g7f());
     // Gote's allocation from 2 s + 0.1 s is far below one second.
     assert!(started.elapsed() < std::time::Duration::from_millis(1500));
+    assert_eq!(e.finish(true).0, 0);
+}
+
+#[test]
+fn byoyomi_overtime_searches_for_a_legal_move_within_the_period() {
+    let mut e = engine();
+    for (position, go, native) in [
+        (
+            "position startpos",
+            "go btime 0 wtime 3000 byoyomi 500",
+            mshogi_core::shogi::Position::initial(),
+        ),
+        (
+            "position startpos moves 7g7f",
+            "go btime 3000 wtime 0 byoyomi 500",
+            after_7g7f(),
+        ),
+    ] {
+        e.send(position);
+        e.send("isready");
+        e.until("readyok");
+
+        let started = Instant::now();
+        e.send(go);
+        let lines = e.until("bestmove");
+        let elapsed = started.elapsed();
+        assert!(elapsed < Duration::from_millis(500), "{go}: {elapsed:?}");
+        assert_best(&lines, &native);
+        let mut work = lines[0].split_ascii_whitespace();
+        assert_eq!(work.next(), Some("info"));
+        assert_eq!(work.next(), Some("depth"));
+        assert!(
+            work.next().unwrap().parse::<u16>().unwrap() > 0,
+            "{lines:?}"
+        );
+        assert_eq!(work.next(), Some("nodes"));
+        assert!(
+            work.next().unwrap().parse::<u64>().unwrap() > 0,
+            "{lines:?}"
+        );
+    }
     assert_eq!(e.finish(true).0, 0);
 }

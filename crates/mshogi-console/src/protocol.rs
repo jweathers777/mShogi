@@ -218,6 +218,11 @@ fn parse_go<D: Dialect>(
         limits.depth = D::MAX_DEPTH;
         limits.nodes = D::MAX_NODES;
         Some(match clock[own] {
+            Some(0) if byoyomi > 0 => TimeBudget {
+                clock: true,
+                ..TimeBudget::from_hard_ms(byoyomi)
+            }
+            .with_response_margin(),
             Some(ms) => {
                 TimeBudget::from_clock_ms(ms, increment[own].saturating_add(byoyomi), moves)
                     .with_response_margin()
@@ -657,6 +662,43 @@ mod tests {
         assert!(
             sente.unwrap().clock && sente.unwrap().hard < std::time::Duration::from_millis(60_000)
         );
+    }
+
+    #[test]
+    fn byoyomi_uses_the_current_period_when_the_moving_side_reaches_overtime() {
+        for side in [Side::Sente, Side::Gote] {
+            let main_time = controls(
+                &["btime", "6000", "wtime", "6000", "byoyomi", "500"],
+                false,
+                side,
+            )
+            .unwrap()
+            .2;
+            assert_eq!(
+                main_time,
+                Some(TimeBudget::from_clock_ms(6000, 500, 30).with_response_margin())
+            );
+
+            let (own, other) = match side {
+                Side::Sente => ("btime", "wtime"),
+                Side::Gote => ("wtime", "btime"),
+            };
+            for (period, expected) in [
+                ("500", Duration::from_millis(490)),
+                ("1", Duration::from_micros(500)),
+                ("0", Duration::ZERO),
+            ] {
+                let overtime = controls(&[own, "0", other, "6000", "byoyomi", period], false, side)
+                    .unwrap()
+                    .2
+                    .unwrap();
+                assert_eq!(overtime.soft, expected);
+                assert_eq!(overtime.hard, expected);
+                assert!(overtime.clock);
+            }
+            let no_period = controls(&[own, "0", other, "6000"], false, side).unwrap().2;
+            assert_eq!(no_period, Some(TimeBudget::from_clock_ms(0, 0, 30)));
+        }
     }
 
     #[test]

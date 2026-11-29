@@ -1,9 +1,11 @@
 ---
 id: MSH-294
 title: Classic mShogi Benchmark Branch and Build
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@antigravity'
 created_date: '2026-11-29T14:18:00Z'
+updated_date: '2026-11-29T18:03:00Z'
 labels:
   - tooling
   - chu

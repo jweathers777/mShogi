@@ -88,8 +88,8 @@ run output.
 
 - Do not keep a learning asset only under the `runs/` prefix of the
   experiment bucket. A lifecycle rule deletes that prefix after 60 days.
-- MSH-55.1 selects the durable location, layout and retention; MSH-55.2 and
-  MSH-55.3 implement them. Any change to the storage rule in AGENTS.md is
-  proposed to John.
+- AGENTS.md requires durable storage outside `runs/` for these assets.
+  MSH-55.1 selects the location, layout and retention and records them on this
+  page; MSH-55.2 and MSH-55.3 implement them.
 - Logs, match records and reports of a campaign stay run output and follow
   AGENTS.md.

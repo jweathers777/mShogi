@@ -4,6 +4,7 @@ title: Learning Architecture
 status: Ready
 assignee: []
 created_date: '2026-11-29T14:01:00Z'
+updated_date: '2026-11-29T14:12:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -37,6 +38,12 @@ Data, training, model format and inference choices depend on each other. One res
 - [ ] #2 The current infrastructure is inspected and the record says what is reused (Texel export, strength and match tools, gcp.py, search) and what is missing (for example how Python reads positions from the Rust rules, inference, model storage).
 - [ ] #3 The initial Chess architecture is selected: features, network shape, quantization, incremental-update plan, search integration point and training targets. NNUE-style evaluation is investigated first; later choices are not fixed.
 - [ ] #4 The boundaries of MSH-55.2 to MSH-55.7 are confirmed or refined in those tasks, and the split between game-agnostic and Chess-specific parts follows actual requirements.
-- [ ] #5 A storage plan for durable learning assets (datasets, checkpoints, exported models, generation records) keeps them out of the expiring runs/ prefix and states their retention. Any change to the AGENTS.md storage rule is proposed to John, not made by the agent.
+- [ ] #5 A storage plan for durable learning assets (datasets, checkpoints, exported models, generation records) gives their location outside the expiring runs/ prefix, their layout and their retention, as AGENTS.md requires, and is recorded in docs/m5/learned-evaluation.md.
 - [ ] #6 The first substantive computational proposal (data generation and training for MSH-55.5, and the qualification match) gives estimated cost, feasibility arithmetic, expected benefit and stopping criteria. It is recorded in this task and sent to John for discussion.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-29 (John): approved the AGENTS.md rule for durable learning assets; criterion 5 now records the storage plan instead of proposing an AGENTS.md change.
+<!-- SECTION:NOTES:END -->

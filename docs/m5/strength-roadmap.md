@@ -10,11 +10,12 @@ reports.
 
 Competent play with no obvious blunders, as far as classical (non-neural)
 techniques reach with bounded effort. The result is the classical baseline for
-later learned evaluation (MSH-55, MSH-135). Beating the strongest engines is
+later learned evaluation (MSH-55, MSH-135; see the
+[learned-evaluation program](learned-evaluation.md)). Beating the strongest engines is
 not a goal. Do not spend large time or money for small gains. Prefer
 techniques that transfer between games; do not build heavy game-specific
-machinery (for example Shogi piece-pair tables). Neural-network evaluation is
-out of scope until John approves it.
+machinery (for example Shogi piece-pair tables). Neural-network evaluation
+belongs to the learned-evaluation program, not to this classical program.
 
 ## Steps for one game
 

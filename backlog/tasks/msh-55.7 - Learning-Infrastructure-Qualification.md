@@ -1,0 +1,36 @@
+---
+id: MSH-55.7
+title: Learning Infrastructure Qualification
+status: Ready
+assignee: []
+created_date: '2026-11-29T14:01:00Z'
+labels:
+  - model:large
+  - effort:xhigh
+milestone: m-5
+dependencies:
+  - MSH-55.6
+documentation:
+  - docs/m5/learned-evaluation.md
+  - docs/m5/strength-roadmap.md
+parent_task_id: MSH-55
+priority: high
+ordinal: 275000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Before MSH-135 adapts the system to five more games, a fresh reviewer must confirm that the Chess lifecycle is correct, reproducible, efficient and suitable for adaptation.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A fresh agent session or subagent that did not write the work reviews the complete lifecycle: data generation, provenance, training, export, inference and product integration.
+- [ ] #2 Reproducibility is checked: a dataset sample and a training run (or a bounded part of it) are reproduced from the records.
+- [ ] #3 Native integration correctness is checked: rules, search and cancellation tests, inference agreement and model rejection.
+- [ ] #4 Strength evidence is checked: SPRT parameters chosen in advance, equal-time conditions, no score-based selection and the generation lineage.
+- [ ] #5 Computational efficiency is reviewed: cost per generation, reuse of data and checkpoints, inference speed and resource use.
+- [ ] #6 Suitability for the other games is assessed, with the shared and Chess-specific parts listed as inputs for MSH-135.
+- [ ] #7 Material findings are fixed or tracked in new tasks, and the verdict is recorded in this task.
+<!-- AC:END -->

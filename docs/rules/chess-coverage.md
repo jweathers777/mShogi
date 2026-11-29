@@ -37,7 +37,7 @@ State values:
 | Self-play and independent-engine experiments | Implemented | [Runner](../match-runner.md): authoritative rules, paired openings, bounded UCI supervision, executable/model/config identities, explicit unscored failures and complete canonical match replay. Actual standard-start/forced-ending self-play and Stockfish19 games, conditional work-limited reruns and timed observations | MSH-23; MSH-25 integration closure |
 | Integrated M2 search/match baseline | Implemented (review) | Focused M2 closure: fresh independent integration review, 21 recorded games, actual outstanding-search clock termination, conditional reruns and three-platform process/replay evidence. Reuses unchanged M1 evidence | MSH-25 |
 | Other engine protocols | Deferred | USI, CECP/XBoard and UCCI remain available when their game/opponent requires them | Future variant/opponent tasks |
-| Learned evaluation and neural infrastructure | Deferred | Not started | M5 |
+| Learned evaluation and neural infrastructure | Planned | Not started; see the [learned-evaluation program](../m5/learned-evaluation.md) | MSH-55 |
 | Other five promised games | Deferred | Requirements remain; none implemented or certified by this corpus | M4 |
 | History, claims and automatic-result policy | Implemented | Known history and live outcomes/claims follow [match v1](chess-match-v1.md); imported origin and optional claims remain explicit | MSH-16, MSH-17 |
 | Software match/event policy | Implemented | Untimed/increment clocks, optional core claims, recorded unattended auto-claims, command/clock replay and failure separation follow [match v1](chess-match-v1.md). Watchdog and clock boundaries retain actual arrival/deadline evidence | MSH-18/23 |

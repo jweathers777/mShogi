@@ -1,11 +1,11 @@
 ---
 id: MSH-290
 title: Restore Tenjiku package smoke replay
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-11-28T21:07:00Z'
-updated_date: '2026-11-29T08:14:00Z'
+updated_date: '2026-11-29T08:29:00Z'
 labels:
   - model:small
   - effort:low
@@ -25,8 +25,8 @@ A macOS build at 80149a4 produced valid engine-turn and analysis replies for bot
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The normal macOS package passes desktop/scripts/package-smoke.py end to end.
-- [ ] #2 For both Tenjiku profiles, the replay checks the returned choice against the principal variation and confirms the expected Sente royal capture through the public game rules.
+- [x] #1 The normal macOS package passes desktop/scripts/package-smoke.py end to end.
+- [x] #2 For both Tenjiku profiles, the replay checks the returned choice against the principal variation and confirms the expected Sente royal capture through the public game rules.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -40,3 +40,9 @@ A macOS build at 80149a4 produced valid engine-turn and analysis replies for bot
 <!-- SECTION:NOTES:BEGIN -->
 Replay now reads choice for the PV comparison and output. Next: run macOS package CI and shared checks, then integrate. Branch: codex/msh-290-smoke-replay.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Corrected package replay to read the complete choice returned by the current protocol. macOS package CI passed the smoke replay for both profiles, including PV and public-rules Sente royal-capture checks. Shared Rust format, lint and workspace tests passed; frontend check and 578 tests passed. Next: MSH-291.
+<!-- SECTION:FINAL_SUMMARY:END -->

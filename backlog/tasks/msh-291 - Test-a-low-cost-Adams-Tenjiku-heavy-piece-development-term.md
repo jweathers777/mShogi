@@ -1,10 +1,11 @@
 ---
 id: MSH-291
 title: Test a low-cost Adams Tenjiku heavy-piece development term
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-11-28T23:55:00Z'
-updated_date: '2026-11-29T07:52:00Z'
+updated_date: '2026-11-29T08:30:00Z'
 labels:
   - tenjiku
   - strength

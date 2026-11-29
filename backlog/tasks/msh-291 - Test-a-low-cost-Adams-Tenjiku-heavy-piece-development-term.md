@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-28T23:55:00Z'
-updated_date: '2026-11-29T08:46:00Z'
+updated_date: '2026-11-29T08:57:00Z'
 labels:
   - tenjiku
   - strength
@@ -52,4 +52,6 @@ Candidate checkpoint on codex/msh-291-development. The feature counts up to thre
 Built 8f1574b (747e7db plus the trial evaluator only) using tools.strength.cloud_build pack/submit on one c3-standard-4. VM upper bound $0.016, cleanup verified. Build and binaries: gs://mshogi-experiments-216675633801/runs/msh-291/build/. Both profiles passed 22 focused perft, differential and search tests; two manual representation benchmarks are excluded. Handoff on codex/msh-291-development: ordinary-clock and tactical diagnostics are running; follow with the frozen Adams match.
 
 Diagnostic job, 8f1574b vs 747e7db, c3-standard-4, tools.strength.cli match --calibrate at 60+1.5. In the four confirmed positions trial/predecessor matched 3/0 references and avoided 3/1 historical moves. In eight separate openings (41–48) trial/predecessor added 14.0/2.125 heavy destinations on average, with positive gains in 7/2. A depth-6, 500k-node accepted sibling judge favored the trial choices by mean mover probability .184 in the four known positions and .214 in the eight new ones; median player depth was 4.5 and 5 respectively. This is a same-family estimate. At 2.5 s the trial/predecessor avoided 4/2 of eight MSH-284 played moves and 18/9 of 18 MSH-53.3 shallow errors. Both repeated the separate MSH-53.3 ordinary error. Trial passed all 216 one-ply cases per profile. At depth 3 over the eight separate openings, three repeats each, trial/predecessor used 195972/136422 nodes and 11.59/7.49 s including transport (16903/18222 nodes/s). All diagnostic workers and resources removed, VM bound $0.130, GCS runs/msh-291/diagnostic/. Handoff on codex/msh-291-development: the 0/10 Adams SPRT is running from seed 41.
+
+Candidate check on codex/msh-291-development: formatting and Clippy passed. The deterministic depth-2 fixture matched the action and score on all seven profiles; only the Adams node count changed (389 vs 381). Automatic approval review declined the one-entry fixture update pending explicit scope because a changed expected count can hide a regression. The fixture remains intact. Next: complete the unaffected tests and SPRT, then verify the accepted fingerprint on reversion, or request the fixture approval if the trial wins.
 <!-- SECTION:NOTES:END -->

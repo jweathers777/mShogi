@@ -418,6 +418,7 @@ struct Board {
     occupied: [Set; 2],
     royals: [Set; 2],
     demons: [Set; 2],
+    heavy: [Set; 2],
     side: usize,
     profile: Profile,
     hash: u64,
@@ -455,6 +456,7 @@ impl Board {
             occupied: [Set::default(); 2],
             royals: [Set::default(); 2],
             demons: [Set::default(); 2],
+            heavy: [Set::default(); 2],
             side,
             profile,
             hash,
@@ -487,6 +489,9 @@ impl Board {
             let m = meta(old);
             let s = m.piece.side.index();
             self.occupied[s].remove(at);
+            if matches!(m.face, Face::FiD | Face::GGn | Face::VGn) {
+                self.heavy[s].remove(at);
+            }
             if m.royal {
                 self.royals[s].remove(at);
             }
@@ -503,6 +508,9 @@ impl Board {
             let m = meta(c);
             let s = m.piece.side.index();
             self.occupied[s].add(at);
+            if matches!(m.face, Face::FiD | Face::GGn | Face::VGn) {
+                self.heavy[s].add(at);
+            }
             if m.royal {
                 self.royals[s].add(at);
             }
@@ -1272,6 +1280,31 @@ impl TenjikuPosition {
     pub fn material(&self, side: Side) -> i32 {
         self.board.material[side.index()]
     }
+    // Count at most three empty squares in each of the three forward directions.
+    // This measures nearby space, without generating moves or compound routes.
+    pub(super) fn heavy_lanes(&self, side: Side) -> i32 {
+        if self.board.profile != Profile::AdamsModern {
+            return 0;
+        }
+        let mut heavy = self.board.heavy[side.index()];
+        let mut lanes = 0;
+        while let Some(from) = heavy.pop() {
+            for df in -1..=1 {
+                let mut at = from;
+                for _ in 0..3 {
+                    let Some(next) = offset(at, side.index(), df, -1) else {
+                        break;
+                    };
+                    if self.board.cells[next] != 0 {
+                        break;
+                    }
+                    lanes += 1;
+                    at = next;
+                }
+            }
+        }
+        lanes
+    }
     /// Recompute full board, profile, identity and rights hash for verification.
     pub fn hash_from_scratch(&self) -> u64 {
         let mut b = Board::empty(self.board.profile, self.board.side);
@@ -1285,6 +1318,7 @@ impl TenjikuPosition {
             assert_eq!(b.occupied, self.board.occupied);
             assert_eq!(b.royals, self.board.royals);
             assert_eq!(b.demons, self.board.demons);
+            assert_eq!(b.heavy, self.board.heavy);
             assert_eq!(b.material, self.board.material);
             assert_eq!(b.placement, self.board.placement);
             assert_eq!(b.repeat, self.board.repeat);
@@ -1405,6 +1439,8 @@ impl SearchPosition for TenjikuPosition {
         let s = self.board.side;
         self.board.material[s] - self.board.material[s ^ 1] + self.board.placement[s]
             - self.board.placement[s ^ 1]
+            + (self.heavy_lanes(side(s)) - self.heavy_lanes(side(s ^ 1)))
+                * eval::DEFAULT[eval::HEAVY_LANES]
             + eval::DEFAULT[eval::TEMPO]
     }
     fn is_tactical(&self, m: Move) -> bool {

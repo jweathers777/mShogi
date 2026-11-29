@@ -24,6 +24,7 @@ static NAMES: LazyLock<Vec<String>> = LazyLock::new(|| {
                 "lion_hawk_demon_advance",
                 "lion_hawk_demon_central",
                 "other_central",
+                "adams_heavy_forward_lanes",
                 "tempo",
             ]
             .map(str::to_owned),

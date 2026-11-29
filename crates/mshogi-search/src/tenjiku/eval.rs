@@ -4,15 +4,16 @@ use crate::alphabeta::{SearchPosition, Stage};
 use mshogi_core::tenjiku::{Face, Side, Square};
 
 const FACES: usize = Face::ALL.len();
-/// Material for each face, four placement terms, and side-to-move tempo.
-pub const COUNT: usize = FACES + 5;
+/// Material for each face, five placement terms, and side-to-move tempo.
+pub const COUNT: usize = FACES + 6;
 pub(super) const PAWN_ADVANCE: usize = FACES;
 pub(super) const LION_ADVANCE: usize = FACES + 1;
 pub(super) const LION_CENTRAL: usize = FACES + 2;
 pub(super) const OTHER_CENTRAL: usize = FACES + 3;
-pub(super) const TEMPO: usize = FACES + 4;
+pub(super) const HEAVY_LANES: usize = FACES + 4;
+pub(super) const TEMPO: usize = FACES + 5;
 
-/// Playing weights indexed by the 44 movement faces and the five terms above.
+/// Playing weights indexed by the 44 movement faces and the six terms above.
 pub const DEFAULT: [i32; COUNT] = [
     5000, // K_material
     5000, // FiD_material
@@ -62,6 +63,7 @@ pub const DEFAULT: [i32; COUNT] = [
     32,   // lion_hawk_demon_advance
     32,   // lion_hawk_demon_central
     1,    // other_central
+    32,   // adams_heavy_forward_lanes
     42,   // tempo
 ];
 /// Frozen weights of the evaluation-round predecessor.
@@ -70,7 +72,7 @@ pub fn initial() -> [i32; COUNT] {
     for face in Face::ALL {
         weights[face as usize] = initial_piece_value(face);
     }
-    weights[FACES..].copy_from_slice(&[4, 2, 6, 1, 10]);
+    weights[FACES..].copy_from_slice(&[4, 2, 6, 1, 0, 10]);
     weights
 }
 
@@ -100,6 +102,7 @@ pub fn features(position: &TenjikuPosition) -> [i32; COUNT] {
             _ => out[OTHER_CENTRAL] += sign * central,
         }
     }
+    out[HEAVY_LANES] = position.heavy_lanes(Side::Sente) - position.heavy_lanes(Side::Gote);
     out[TEMPO] = if position.side_to_move() == Side::Sente {
         1
     } else {

@@ -559,6 +559,33 @@ fn diagram(profile: Profile, entries: &[(u8, u8, Side, Base, bool)], turn: Side)
     .unwrap()
 }
 #[test]
+fn heavy_forward_lanes_stop_at_blockers_and_board_edges() {
+    for profile in Profile::ALL {
+        let pos = diagram(
+            profile,
+            &[
+                (16, 16, Side::Sente, Base::K, false),
+                (1, 12, Side::Sente, Base::FiD, false),
+                (1, 10, Side::Sente, Base::P, false),
+                (1, 1, Side::Gote, Base::K, false),
+                (16, 5, Side::Gote, Base::GGn, false),
+                (16, 7, Side::Gote, Base::P, false),
+            ],
+            Side::Sente,
+        );
+        let p = TenjikuPosition::from_position(&pos);
+        for side in [Side::Sente, Side::Gote] {
+            let expected = if profile == Profile::AdamsModern {
+                4
+            } else {
+                0
+            };
+            assert_eq!(p.heavy_lanes(side), expected);
+        }
+    }
+}
+
+#[test]
 fn free_eagle_diagonal_turn_threat_and_exchange_survive_straight_ray_blocker() {
     for profile in Profile::ALL {
         let pos = diagram(

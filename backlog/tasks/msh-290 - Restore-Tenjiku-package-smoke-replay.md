@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-28T21:07:00Z'
-updated_date: '2026-11-29T08:12:00Z'
+updated_date: '2026-11-29T08:14:00Z'
 labels:
   - model:small
   - effort:low
@@ -28,3 +28,15 @@ A macOS build at 80149a4 produced valid engine-turn and analysis replies for bot
 - [ ] #1 The normal macOS package passes desktop/scripts/package-smoke.py end to end.
 - [ ] #2 For both Tenjiku profiles, the replay checks the returned choice against the principal variation and confirms the expected Sente royal capture through the public game rules.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Correct replay choice handling and verify both profiles against the principal variation and public rules. 2. Run the macOS package smoke and required checks, then integrate.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Replay now reads choice for the PV comparison and output. Next: run macOS package CI and shared checks, then integrate. Branch: codex/msh-290-smoke-replay.
+<!-- SECTION:NOTES:END -->

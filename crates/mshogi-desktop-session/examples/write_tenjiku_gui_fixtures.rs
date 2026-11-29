@@ -230,7 +230,7 @@ fn verify_package_report(path: PathBuf) {
             let variation = result["telemetry"]["principal_variation"]
                 .as_array()
                 .unwrap();
-            assert_eq!(variation.first(), Some(&result["action"]));
+            assert_eq!(variation.first(), Some(&result["choice"]));
             let mut game = record.to_game().unwrap();
             assert!(game.conclusion().is_none());
             for action in variation {
@@ -250,7 +250,7 @@ fn verify_package_report(path: PathBuf) {
                     winner: t::Side::Sente
                 })
             );
-            replays.push(json!({"profile":profile.id(),"purpose":purpose,"actual_action":result["action"],"principal_variation":variation,"conclusion":game.conclusion(),"record":serde_json::from_str::<Value>(t::GameRecord::from_game(&game).unwrap().as_json()).unwrap()}));
+            replays.push(json!({"profile":profile.id(),"purpose":purpose,"actual_action":result["choice"],"principal_variation":variation,"conclusion":game.conclusion(),"record":serde_json::from_str::<Value>(t::GameRecord::from_game(&game).unwrap().as_json()).unwrap()}));
         }
     }
     println!(

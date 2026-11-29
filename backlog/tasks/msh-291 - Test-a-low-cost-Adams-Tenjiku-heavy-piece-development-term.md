@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-28T23:55:00Z'
-updated_date: '2026-11-29T10:23:00Z'
+updated_date: '2026-11-29T11:14:00Z'
 labels:
   - tenjiku
   - strength
@@ -58,4 +58,6 @@ Candidate check on codex/msh-291-development: formatting and Clippy passed. The 
 Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 41–104. Cumulative 68W/0D/56L, 4 unscored, 60 complete pairs, LLR 0.198, estimate +23.2 Elo. Native scores, hashes, replay and cloud cleanup verified. Batch VM bound $1.324, cumulative estimate including $1 allowance $2.47. gs://mshogi-experiments-216675633801/runs/msh-291/match-041/. Handoff on codex/msh-291-development: continue to the test or spending limit, then integrate the result.
 
 Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 105–168. Cumulative 145W/0D/106L, 5 unscored, 123 complete pairs, LLR 0.913, estimate +51.2 Elo. Native scores, hashes, replay and cloud cleanup verified. Batch VM bound $1.252, cumulative estimate including $1 allowance $3.72. gs://mshogi-experiments-216675633801/runs/msh-291/match-105/. Handoff on codex/msh-291-development: continue to the test or spending limit, then integrate the result.
+
+Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 169–232. Cumulative 229W/0D/147L, 8 unscored, 184 complete pairs, LLR 2.085, estimate +72.8 Elo. Native scores, hashes, replay and cloud cleanup verified. Batch VM bound $1.342, cumulative estimate including $1 allowance $5.06. gs://mshogi-experiments-216675633801/runs/msh-291/match-169/. Handoff on codex/msh-291-development: continue to the test or spending limit, then integrate the result.
 <!-- SECTION:NOTES:END -->

@@ -1,13 +1,13 @@
 ---
 id: MSH-291
 title: Test a low-cost Adams Tenjiku heavy-piece development term
-status: To Do
+status: Ready
 assignee: []
 created_date: '2026-11-28T23:55:00Z'
+updated_date: '2026-11-29T07:52:00Z'
 labels:
   - tenjiku
   - strength
-  - needs-john
   - model:large
   - effort:high
 milestone: m-5
@@ -32,3 +32,9 @@ MSH-284 found four independent early Adams positions at ordinary time where a qu
 - [ ] #1 Measure whether a general, inexpensive evaluation of heavy-piece development addresses the confirmed positions and separate ordinary-clock openings. Measure its search cost.
 - [ ] #2 Run the applicable blunder suite and frozen-predecessor fast SPRT. Keep a strength change only with a winning result. Report measured outcomes and retain the accepted engine if the evidence is insufficient.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+John released this bounded evaluation experiment on 2026-11-29. The existing acceptance criteria and task spending cap apply.
+<!-- SECTION:NOTES:END -->

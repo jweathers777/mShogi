@@ -1,9 +1,10 @@
 ---
 id: MSH-275
 title: Use the Current Byoyomi Period in USI Overtime
-status: To Do
+status: Ready
 assignee: []
 created_date: '2026-11-26T18:33:00Z'
+updated_date: '2026-11-29T07:52:00Z'
 labels:
   - console
   - protocol

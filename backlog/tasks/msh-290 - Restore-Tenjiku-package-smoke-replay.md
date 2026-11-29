@@ -1,9 +1,10 @@
 ---
 id: MSH-290
 title: Restore Tenjiku package smoke replay
-status: To Do
+status: Ready
 assignee: []
 created_date: '2026-11-28T21:07:00Z'
+updated_date: '2026-11-29T07:52:00Z'
 labels:
   - model:small
   - effort:low

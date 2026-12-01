@@ -41,6 +41,7 @@ public:
    // Operations
    // ======================================================================   
    bool HasLegalPath(int start, int finish);
+   bool CanReturn(int start);
 
 private:
    void InitAttackBitboards();

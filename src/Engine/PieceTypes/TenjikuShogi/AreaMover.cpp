@@ -113,6 +113,28 @@ bool AreaMover::HasLegalPath(int start, int finish)
 
 //--------------------------------------------------------------------------
 //       Class:  AreaMover
+//      Method:  CanReturn
+// Description:  Returns true if an area move can step to an empty adjacent
+//               square and back to its start: a move that ends where it
+//               began (MSH-297)
+//--------------------------------------------------------------------------
+bool AreaMover::CanReturn(int start)
+{
+   int next[8] = {
+      mpBoard->North(0, start), mpBoard->South(0, start),
+      mpBoard->East(0, start), mpBoard->West(0, start),
+      mpBoard->NorthEast(0, start), mpBoard->NorthWest(0, start),
+      mpBoard->SouthEast(0, start), mpBoard->SouthWest(0, start)
+   };
+   for (int i = 0; i < 8; i++) {
+      if ((next[i] != Board::OFF_BOARD) && !mpBoard->mSquares[next[i]])
+         return true;
+   }
+   return false;
+}
+
+//--------------------------------------------------------------------------
+//       Class:  AreaMover
 //      Method:  InitAttackBitboards
 // Description:  Initialize the attack bitboard patterns for area moves
 //--------------------------------------------------------------------------

@@ -22,7 +22,7 @@ public:
    // Construction
    // ==========================================================================
    BishopGeneral(Board* board, int value, int typevalue, int rank,
-                 std::map<int,int>* rankmap);
+                 std::map<int,int>* rankmap, int profile);
    virtual ~BishopGeneral() {};
    
    // ==========================================================================

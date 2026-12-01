@@ -23,8 +23,10 @@ using std::string;
 //      Method:  HeavenlyTetrarchs
 // Description:  Constructs an instance of a heavenly tetrarchs
 //--------------------------------------------------------------------------
-HeavenlyTetrarchs::HeavenlyTetrarchs(Board* board, int value, int typevalue)
+HeavenlyTetrarchs::HeavenlyTetrarchs(Board* board, int value, int typevalue,
+                                     int profile)
 {
+   mProfile = profile;
    mpBoard = board; 
    mValue = value;
    mTypeValue = typevalue;
@@ -256,69 +258,47 @@ void HeavenlyTetrarchs::GenerateCaptures(std::vector<Move>& movelist,
       }
    }
 
-   // Generate possible jump captures and step captures
-   bool stop = false;
-   finish = mpBoard->West(0, start);
-   if (finish != Board::OFF_BOARD) {
-      if (mpBoard->mNoPieces.test(finish)) {
-         finish = mpBoard->West(0, finish);
-         if (finish != Board::OFF_BOARD) {
-            if (mpBoard->mNoPieces.test(finish)) {
-               stop = true;
-               finish = mpBoard->West(0, finish);
-               if (finish != Board::OFF_BOARD) {
-                  if (mpBoard->mColoredPieces[enemy].test(finish)) {
-                     captured = mpBoard->mSquares[finish];
-                     movelist.push_back( 
-                        Move(piece, start, finish, captured) );
-                  }
-               }
-            }
+   // Sideways: a jump to the second square, or the third square when
+   // the second square is empty (MSH-297)
+   DirectionMethodPtr sideways[2] = { &Board::West, &Board::East };
+   for (int i = 0; i < 2; i++) {
+      finish = (mpBoard->*sideways[i])(0, start);
+      if (finish == Board::OFF_BOARD) continue;
+      finish = (mpBoard->*sideways[i])(0, finish);
+      if (finish == Board::OFF_BOARD) continue;
+      if (mpBoard->mColoredPieces[enemy].test(finish)) {
+         captured = mpBoard->mSquares[finish];
+         movelist.push_back( Move(piece, start, finish, captured) );
+      }
+      else if (mpBoard->mNoPieces.test(finish)) {
+         finish = (mpBoard->*sideways[i])(0, finish);
+         if ((finish != Board::OFF_BOARD) &&
+             mpBoard->mColoredPieces[enemy].test(finish)) {
+            captured = mpBoard->mSquares[finish];
+            movelist.push_back( Move(piece, start, finish, captured) );
          }
       }
-      if (!stop) {
-         finish = mpBoard->West(0, finish);
-         if (finish != Board::OFF_BOARD) {
-            if (mpBoard->mColoredPieces[enemy].test(finish)) {
-               captured = mpBoard->mSquares[finish];
-               movelist.push_back( 
-                 Move(piece, start, finish, captured) );
-            }
+   }
+
+   // Muller profile: vertical lines that skip the adjacent square too
+   if (mProfile == TENJIKU_MULLER) {
+      DirectionMethodPtr verticals[2] = { &Board::North, &Board::South };
+      for (int i = 0; i < 2; i++) {
+         finish = (mpBoard->*verticals[i])(0, start);
+         if (finish == Board::OFF_BOARD) continue;
+         finish = (mpBoard->*verticals[i])(0, finish);
+         while ((finish != Board::OFF_BOARD) &&
+                mpBoard->mNoPieces.test(finish)) {
+            finish = (mpBoard->*verticals[i])(0, finish);
+         }
+         if ((finish != Board::OFF_BOARD) &&
+             mpBoard->mColoredPieces[enemy].test(finish)) {
+            captured = mpBoard->mSquares[finish];
+            movelist.push_back( Move(piece, start, finish, captured) );
          }
       }
-   }                    
- 
-   stop = false;
-   finish = mpBoard->East(0, start);
-   if (finish != Board::OFF_BOARD) {
-      if (mpBoard->mNoPieces.test(finish)) {
-         finish = mpBoard->East(0, finish);
-         if (finish != Board::OFF_BOARD) {
-            if (mpBoard->mNoPieces.test(finish)) {
-               stop = true;
-               finish = mpBoard->East(0, finish);
-               if (finish != Board::OFF_BOARD) {
-                  if (mpBoard->mColoredPieces[enemy].test(finish)) {
-                     captured = mpBoard->mSquares[finish];
-                     movelist.push_back( 
-                        Move(piece, start, finish, captured) );
-                  }
-               }
-            }
-         }
-      }
-      if (!stop) {
-         finish = mpBoard->East(0, finish);
-         if (finish != Board::OFF_BOARD) {
-            if (mpBoard->mColoredPieces[enemy].test(finish)) {
-               captured = mpBoard->mSquares[finish];
-               movelist.push_back( 
-                 Move(piece, start, finish, captured) );
-            }
-         }
-      }
-   }                    
- 
+   }
+
    // Now calculate any bishop like captures 
    for (direction = 0; direction < direction_count; direction++) {
       // Find all pieces along our chosen direction from our starting point
@@ -367,53 +347,37 @@ void HeavenlyTetrarchs::GenerateNonCaptures(std::vector<Move>& movelist,
    
    int start = piece->mSquare;
  
-   // Generate possible jump non-captures and step non-captures
-   finish = mpBoard->West(0, start);
-   if (finish != Board::OFF_BOARD) {
-      if (mpBoard->mNoPieces.test(finish)) {
-         finish = mpBoard->West(0, finish);
-         if (finish != Board::OFF_BOARD) {
-            if (mpBoard->mNoPieces.test(finish)) {
-               finish = mpBoard->West(0, finish);
-               if (finish != Board::OFF_BOARD) {
-                  if (mpBoard->mNoPieces.test(finish)) {
-                     movelist.push_back( Move(piece, start, finish) );
-                  }
-               }
-            }
-         }
+   // Sideways: a jump to the second square, or the third square when
+   // the second square is empty (MSH-297)
+   DirectionMethodPtr sideways[2] = { &Board::West, &Board::East };
+   for (int i = 0; i < 2; i++) {
+      finish = (mpBoard->*sideways[i])(0, start);
+      if (finish == Board::OFF_BOARD) continue;
+      finish = (mpBoard->*sideways[i])(0, finish);
+      if ((finish == Board::OFF_BOARD) || !mpBoard->mNoPieces.test(finish))
+         continue;
+      movelist.push_back( Move(piece, start, finish) );
+      finish = (mpBoard->*sideways[i])(0, finish);
+      if ((finish != Board::OFF_BOARD) && mpBoard->mNoPieces.test(finish)) {
+         movelist.push_back( Move(piece, start, finish) );
       }
-      finish = mpBoard->West(0, finish);
-      if (finish != Board::OFF_BOARD) {
-         if (mpBoard->mNoPieces.test(finish)) {
+   }
+
+   // Muller profile: vertical lines that skip the adjacent square too
+   if (mProfile == TENJIKU_MULLER) {
+      DirectionMethodPtr verticals[2] = { &Board::North, &Board::South };
+      for (int i = 0; i < 2; i++) {
+         finish = (mpBoard->*verticals[i])(0, start);
+         if (finish == Board::OFF_BOARD) continue;
+         finish = (mpBoard->*verticals[i])(0, finish);
+         while ((finish != Board::OFF_BOARD) &&
+                mpBoard->mNoPieces.test(finish)) {
             movelist.push_back( Move(piece, start, finish) );
+            finish = (mpBoard->*verticals[i])(0, finish);
          }
       }
-   }                    
- 
-   finish = mpBoard->East(0, start);
-   if (finish != Board::OFF_BOARD) {
-      if (mpBoard->mNoPieces.test(finish)) {
-         finish = mpBoard->East(0, finish);
-         if (finish != Board::OFF_BOARD) {
-            if (mpBoard->mNoPieces.test(finish)) {
-               finish = mpBoard->East(0, finish);
-               if (finish != Board::OFF_BOARD) {
-                  if (mpBoard->mNoPieces.test(finish)) {
-                     movelist.push_back( Move(piece, start, finish) );
-                  }
-               }
-            }
-         }
-      }
-      finish = mpBoard->East(0, finish);
-      if (finish != Board::OFF_BOARD) {
-         if (mpBoard->mNoPieces.test(finish)) {
-            movelist.push_back( Move(piece, start, finish) );
-         }
-      }
-   }                    
-  
+   }
+
    int nextsquare;
    // Now calculate any bishop like non-captures excluding
    // the adjacent squares 

@@ -23,8 +23,9 @@ using std::string;
 //      Method:  FreeEagle
 // Description:  Constructs an instance of a free eagle
 //--------------------------------------------------------------------------
-FreeEagle::FreeEagle(Board* board, int value, int typevalue)
+FreeEagle::FreeEagle(Board* board, int value, int typevalue, int profile)
 {
+   mProfile = profile;
    mpBoard = board; 
    mValue = value;
    mTypeValue = typevalue;
@@ -54,6 +55,8 @@ FreeEagle::FreeEagle(Board* board, int value, int typevalue)
    int square, nextsquare;
    for (square = 0; square < mSize; square++) {
       mStaticAttackBitboards[square].resize(mSize);
+      // The Muller profile has no orthogonal jumps (MSH-297)
+      if (mProfile == TENJIKU_MULLER) continue;
       
       // north jump
       nextsquare = mpBoard->North(0, square);
@@ -91,4 +94,104 @@ FreeEagle::FreeEagle(Board* board, int value, int typevalue)
    
    // Initialize free eagle's dynamic attack patterns
    InitAttackPatterns();
+}
+
+//--------------------------------------------------------------------------
+//       Class:  FreeEagle
+//      Method:  GenerateCaptures
+// Description:  Queen moves, and in the Adams profile orthogonal jumps to
+//               the second square; in the Muller profile also one or two
+//               diagonal steps with a capture at each landing (MSH-297)
+//--------------------------------------------------------------------------
+void FreeEagle::GenerateCaptures(std::vector<Move>& movelist, Piece* piece)
+{
+   SymStatDynPatternPiece::GenerateCaptures(movelist, piece);
+   if (mProfile == TENJIKU_MULLER) {
+      GenerateDiagonalSteps(movelist, piece, true);
+   }
+}
+
+//--------------------------------------------------------------------------
+//       Class:  FreeEagle
+//      Method:  GenerateNonCaptures
+// Description:  Non-capturing moves; see GenerateCaptures
+//--------------------------------------------------------------------------
+void FreeEagle::GenerateNonCaptures(std::vector<Move>& movelist,
+                                    Piece* piece)
+{
+   SymStatDynPatternPiece::GenerateNonCaptures(movelist, piece);
+   if (mProfile == TENJIKU_MULLER) {
+      GenerateDiagonalSteps(movelist, piece, false);
+   }
+}
+
+//--------------------------------------------------------------------------
+//       Class:  FreeEagle
+//      Method:  GenerateDiagonalSteps
+// Description:  Muller profile: two diagonal steps, each landing may
+//               capture, the second step may return to the start. Only
+//               effects that the Queen rays do not already give are added.
+//--------------------------------------------------------------------------
+void FreeEagle::GenerateDiagonalSteps(std::vector<Move>& movelist,
+                                      Piece* piece, bool captures)
+{
+   static const DirectionMethodPtr diagonals[4] = {
+      &Board::NorthWest, &Board::NorthEast,
+      &Board::SouthWest, &Board::SouthEast
+   };
+   int start = piece->mSquare;
+   int color = piece->mColor;
+   Bitboard quiet(mSize), taken(mSize);
+   bool pass = false;
+   vector<Piece*> victims;
+
+   for (int i = 0; i < 4; i++) {
+      int mid = (mpBoard->*diagonals[i])(0, start);
+      if (mid == Board::OFF_BOARD) continue;
+      Piece* first = mpBoard->mSquares[mid];
+      if (first && first->mColor == color) continue;
+      for (int j = 0; j < 4; j++) {
+         int finish = (mpBoard->*diagonals[j])(0, mid);
+         if (finish == Board::OFF_BOARD) continue;
+         if (finish == start) {
+            // Step and return: igui or a pass
+            if (first && captures)
+               movelist.push_back( Move(piece, start, mid, start, first) );
+            else if (!first)
+               pass = true;
+            continue;
+         }
+         Piece* second = mpBoard->mSquares[finish];
+         if (second && second->mColor == color) continue;
+         if (first) {
+            // Capture on the first landing; the move keeps its route
+            if (captures) {
+               victims.clear();
+               victims.push_back(first);
+               if (second) victims.push_back(second);
+               movelist.push_back(
+                  Move(piece, start, mid, finish, victims) );
+            }
+            continue;
+         }
+         // Through an empty square: the Queen rays already reach a square
+         // two steps away on a line whose first square is empty
+         if ((i == j) || !mpBoard->mSquares[(start + finish) / 2]) continue;
+         if (second) taken.set(finish);
+         else quiet.set(finish);
+      }
+   }
+
+   for (int finish = 0; finish < mSize; finish++) {
+      if (captures && taken.test(finish)) {
+         movelist.push_back(
+            Move(piece, start, finish, mpBoard->mSquares[finish]) );
+      }
+      if (!captures && quiet.test(finish)) {
+         movelist.push_back( Move(piece, start, finish) );
+      }
+   }
+   if (!captures && pass) {
+      movelist.push_back( Move(piece, start, start) );
+   }
 }

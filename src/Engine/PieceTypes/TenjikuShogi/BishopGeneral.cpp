@@ -26,13 +26,14 @@ using std::string;
 // Description:  Constructs an instance of a bishop general
 //--------------------------------------------------------------------------
 BishopGeneral::BishopGeneral(Board* board, int value, int typevalue, int rank,
-                             map<int,int>* rankmap)
+                             map<int,int>* rankmap, int profile)
 {
    mpBoard = board; 
    mValue = value;
    mTypeValue = typevalue;
    mSize = mpBoard->GetSize();
    mRank = rank;
+   mProfile = profile;
       
    mpRankMap = rankmap;
    mpRankMap->insert(make_pair(typevalue, rank));

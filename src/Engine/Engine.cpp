@@ -59,6 +59,11 @@ Engine::Engine()
    
    game_creator = new Creator<Game, TenjikuShogi>;
    mpGameFactory->Register("tenjikushogi", game_creator);
+
+   // Tenjiku Shogi with the Muller profile; "tenjikushogi" plays the Adams
+   // profile (MSH-297)
+   game_creator = new Creator<Game, TenjikuShogiMuller>;
+   mpGameFactory->Register("tenjikushogi-muller", game_creator);
    
    // Register all searches that the engine supports
    search_creator = new Creator<Search, AlphaBetaSearch>;

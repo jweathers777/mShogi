@@ -22,6 +22,7 @@
 #include "PieceType.hpp"
 #include "AreaMover.hpp"
 #include "common.hpp"
+#include "TenjikuProfile.hpp"
 
 // Forward declarations
 class Board;
@@ -38,7 +39,7 @@ public:
    // Construction
    // ==========================================================================
    ViceGeneral(Board* board, int value, int typevalue, int rank,
-               std::map<int,int>* rankmap);
+               std::map<int,int>* rankmap, int profile);
    virtual ~ViceGeneral();
    
    // ==========================================================================
@@ -55,6 +56,9 @@ private:
    Board* mpBoard;   // Pointer to the game's board
    int    mSize;     // Board size
    int    mRank;     // Jumping general rank
+   int    mProfile;  // Tenjiku rules profile (MSH-297)
+
+   enum { ROYAL_RANK = 4 }; // Rank of a King or Crown Prince
 
    std::map<int,int>* mpRankMap; // Pointer to game's piece rank map
    

@@ -146,22 +146,28 @@ void JumpingGeneral::GenerateCaptures(std::vector<Move>& movelist, Piece* piece)
                  mpBoard->mAllPieces;
    
       // Locate the first piece along this direction
+      bool jumped = false;
       firstblocker = (mpBoard->*mDirections[direction])(0, start);
       while (firstblocker != Board::OFF_BOARD) {
          if (blockers.test(firstblocker)) {
-            // We've reached this piece, so we can capture it
-            // if it isn't one of ours
-            if (!mpBoard->mColoredPieces[color].test(firstblocker))
-               bitmoves.set(firstblocker);
-            
             // Look up this potentially blocking piece's rank
+            int rank = 0;
             itr = mpRankMap->find(mpBoard->mSquares[firstblocker]->mTypeValue);
-            if (itr != mpRankMap->end()) {
-               // Is the blocking piece of higher or equal rank than this piece?
-               if ((*itr).second >= mRank) {
-                  break; // Can't jump higher or equal rank piece
-               }
+            if (itr != mpRankMap->end()) rank = (*itr).second;
+
+            // We've reached this piece, so we can capture it if it isn't
+            // one of ours: after a jump, never a royal, and in the Adams
+            // profile only a piece of lower rank (MSH-297)
+            if (!mpBoard->mColoredPieces[color].test(firstblocker) &&
+                (!jumped || ((rank < ROYAL_RANK) &&
+                             (mProfile == TENJIKU_MULLER || rank < mRank))))
+               bitmoves.set(firstblocker);
+
+            // Is the blocking piece of higher or equal rank than this piece?
+            if (rank >= mRank) {
+               break; // Can't jump higher or equal rank piece
             }
+            jumped = true;
          }
          firstblocker = (mpBoard->*mDirections[direction])(0, firstblocker);
       }

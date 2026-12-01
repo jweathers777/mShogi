@@ -20,6 +20,7 @@
 
 // Local header files
 #include "Game.hpp"
+#include "TenjikuProfile.hpp"
 
 class AreaMover;
 class TenjikuBoard;
@@ -30,8 +31,16 @@ public:
    // ======================================================================
    // Construction and destruction
    // ======================================================================
-   TenjikuShogi();
+   explicit TenjikuShogi(int profile = TENJIKU_ADAMS);
    virtual ~TenjikuShogi();
+
+   // The rules profile, fixed for the life of the game (MSH-297)
+   int GetProfile() const { return mProfile; }
+   const char* ProfileId() const;
+
+   // Outcome of the current position: IN_PROGRESS, BLACK_WIN, WHITE_WIN or
+   // DRAW under the selected profile (MSH-297)
+   int Outcome();
 
    // ======================================================================
    // Operations
@@ -71,6 +80,7 @@ public:
    struct Placement {
       int square, color, type;
       bool promoted;
+      int right;     // TenjikuBoard::RIGHT_* of a piece that can promote
    };
 
    // Replace the position by a diagram with the given side to move.
@@ -82,7 +92,9 @@ public:
    static int TypeOfCode(const std::string& code);
 
    // The square as text: "." or the owner ("b"/"w"), the original
-   // piece code and "+" for a promoted piece
+   // piece code, "+" for a promoted piece, and "!" or "~" for a piece that
+   // declined its first promotion opportunity on its last move or that
+   // has spent that restriction
    std::string Token(int square);
 
 private:
@@ -124,12 +136,30 @@ private:
    // ======================================================================
    // Data
    // ======================================================================
+   int mProfile;               // Rules profile (TenjikuProfile)
    std::map<int,int> mRankMap; // Mapping of piece type values to piece ranks
    TenjikuBoard* mpTenjikuBoard; // Pointer to the board as a tenjiku board
 
    AreaMover* mpAreaMover;   // The area mover object
-   Piece* mpKings[2];        // Pointers to the kings
-   Piece* mpCrownPrinces[2]; // Pointer to the crown princes
+
+   // ======================================================================
+   // Rules of the profiles (MSH-297)
+   // ======================================================================
+   bool Hazard(const Move& move);
+   bool Mandatory(const Move& move);
+   bool PromotionAllowed(const Move& move);
+   void AddZoneRoutes(const Move& move, std::vector<Move>& movelist);
+   int  ZoneSquare(const Move& move, bool& other);
+   void CountPieces(int royals[2], int others[2]);
+   int  Result(int side_to_move, bool check_escape);
+   bool CanEscape(int victim);
+};
+
+// The Muller profile as a game of its own, for the game factory
+class TenjikuShogiMuller : public TenjikuShogi
+{
+public:
+   TenjikuShogiMuller() : TenjikuShogi(TENJIKU_MULLER) {}
 };
 
 #endif // __TenjikuShogi_HPP__

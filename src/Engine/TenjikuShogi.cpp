@@ -222,8 +222,10 @@ const int TenjikuShogi::mPromotionMap[] = {
 //      Method:  TenjikuShogi
 // Description:  Create an instance of a tenjiku shogi game
 //--------------------------------------------------------------------------
-TenjikuShogi::TenjikuShogi()
+TenjikuShogi::TenjikuShogi(int profile)
 {
+   mProfile = profile;
+
    // Create a 16x16 board
    mpBoard = new TenjikuBoard(WIDTH, HEIGHT, 5, PIECE_TYPES);
    mpTenjikuBoard = (TenjikuBoard*)mpBoard;
@@ -245,8 +247,8 @@ TenjikuShogi::TenjikuShogi()
    mPieceTypes.push_back( new Phoenix(mpBoard, 5291, PHOENIX) );
    mPieceTypes.push_back( new SideMover(mpBoard, 5371, SIDE_MOVER) );
    mPieceTypes.push_back( new SideSoldier(mpBoard, 5453, SIDE_SOLDIER) );
-   mPieceTypes.push_back( new VerticalSoldier(mpBoard, 5535, VERTICAL_SOLDIER) );
    mPieceTypes.push_back( new VerticalMover(mpBoard, 5620, VERTICAL_MOVER) );
+   mPieceTypes.push_back( new VerticalSoldier(mpBoard, 5535, VERTICAL_SOLDIER) );
    mPieceTypes.push_back( new Bishop(mpBoard, 8644, BISHOP) );
    mPieceTypes.push_back( new Rook(mpBoard, 8776, ROOK) );
    mPieceTypes.push_back( new DragonHorse(mpBoard, 11456, DRAGON_HORSE) );
@@ -255,18 +257,21 @@ TenjikuShogi::TenjikuShogi()
    mPieceTypes.push_back( new HornedFalcon(mpBoard, 12451, HORNED_FALCON) );
    mPieceTypes.push_back( new SoaringEagle(mpBoard, 12672, SOARING_EAGLE) );
    mPieceTypes.push_back( new FreeKing(mpBoard, 13800, FREE_KING) );
-   mPieceTypes.push_back( new FreeEagle(mpBoard, 14027, FREE_EAGLE) );
+   mPieceTypes.push_back( new FreeEagle(mpBoard, 14027, FREE_EAGLE,
+                                        mProfile) );
    mPieceTypes.push_back( new WaterBuffalo(mpBoard, 14300, WATER_BUFFALO) );
    mPieceTypes.push_back( new Lion(mpBoard, 14578, LION) );
    mPieceTypes.push_back( new LionHawk(mpBoard, 14817, LION_HAWK) );
+   // Ranks of the jumping generals: Bishop and Rook General 1, Vice
+   // General 2, Great General 3; King and Crown Prince 4 (MSH-297)
    mPieceTypes.push_back( new BishopGeneral(mpBoard, 15182, BISHOP_GENERAL,
-                                            0, &mRankMap) );
+                                            1, &mRankMap, mProfile) );
    mPieceTypes.push_back( new RookGeneral(mpBoard, 15415, ROOK_GENERAL,
-                                          1, &mRankMap) );
+                                          1, &mRankMap, mProfile) );
    mPieceTypes.push_back( new ViceGeneral(mpBoard, 18120, VICE_GENERAL,
-                                          2, &mRankMap) );
+                                          2, &mRankMap, mProfile) );
    mPieceTypes.push_back( new GreatGeneral(mpBoard, 18398, GREAT_GENERAL,
-                                           3, &mRankMap) );
+                                           3, &mRankMap, mProfile) );
    PieceType* typePtr = new FireDemon(mpBoard, 55194, FIRE_DEMON);
    mPieceTypes.push_back( typePtr );
    mPieceTypes.push_back( new King(mpBoard, 650000, KING) );
@@ -274,6 +279,7 @@ TenjikuShogi::TenjikuShogi()
   
    mRankMap.insert(make_pair((int)KING, 4));
    mRankMap.insert(make_pair((int)JEWEL, 4));
+   mRankMap.insert(make_pair((int)CROWN_PRINCE, 4));
    
    mPieceTypes.push_back( new Tokin(mpBoard, 1501, TOKIN) );
    mPieceTypes.push_back( new MultiGeneral(mpBoard, 5494, MULTI_GENERAL) );
@@ -283,10 +289,14 @@ TenjikuShogi::TenjikuShogi()
    mPieceTypes.push_back( new WhiteHorse(mpBoard, 5276, WHITE_HORSE) );
    mPieceTypes.push_back( new FreeBoar(mpBoard, 9234, FREE_BOAR) );
    mPieceTypes.push_back( new FlyingOx(mpBoard, 9375, FLYING_OX) );
-   mPieceTypes.push_back( new HeavenlyTetrarchs(mpBoard, 13236, HEAVENLY_TETRARCHS) );
+   mPieceTypes.push_back( new HeavenlyTetrarchs(mpBoard, 13236, HEAVENLY_TETRARCHS,
+                                                mProfile) );
    
    // Assign positional weights to the piece types
    SetWeights();
+
+   // The board keeps the promotion right of every piece
+   mpTenjikuBoard->SetPieces(mPieces);
    
    // Create pieces and place them on the board
    Reset();
@@ -354,24 +364,16 @@ bool TenjikuShogi::IsLegal(Move* move, int side)
       }
    }
 
-   // Is this a forced promotion?
-   if (ForcePromotion(*move)) {
-       move->mPromote = true;
-   }
-
-   // Is this a suicidal move?
-   if ( mpTenjikuBoard->mBurnZones[side].test(move->mDestination) ) {
-      move->mSuicide = true;
-   }
-
-   // Can this piece actually make this move?
+   // Can this piece actually make this move? The generated move knows
+   // whether its mover dies (MSH-297)
    vector<Move> movelist;
-   mover->mpType->GenerateCaptures(movelist, mover);   
+   mover->mpType->GenerateCaptures(movelist, mover);
    mover->mpType->GenerateNonCaptures(movelist, mover);
    mpMoveGenerator->CheckForPromotions(movelist, side);
    PostProcess(movelist, side);
 
    for (i=0; i < movelist.size(); i++) {
+      move->mSuicide = movelist[i].mSuicide;
       if (movelist[i] == *move) {
          if (!movelist[i].mValidate || IsValid(&(movelist[i]), side)) {
             move->mCaptures = movelist[i].mCaptures;
@@ -462,103 +464,320 @@ bool TenjikuShogi::CanMoveTwice(int start, int finish)
 
 //--------------------------------------------------------------------------
 //       Class:  TenjikuShogi
+//      Method:  ProfileId
+// Description:  Identity of the selected rules profile on main
+//--------------------------------------------------------------------------
+const char* TenjikuShogi::ProfileId() const
+{
+   return (mProfile == TENJIKU_MULLER) ? "mshogi.tenjiku.muller-completed.v1"
+                                       : "mshogi.tenjiku.adams1999-modern.v1";
+}
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
 //      Method:  GameWon
 // Description:  Returns true if the current game state is a winning state
 //--------------------------------------------------------------------------
 bool TenjikuShogi::GameWon(int side)
 {
-   int enemy = 1-side;
-   if (mpCrownPrinces[enemy])
-      return (mpCrownPrinces[enemy]->mCaptured && 
-              mpKings[enemy]->mCaptured);
-   else
-      return mpKings[enemy]->mCaptured;
+   return Outcome() == ((side == BLACK) ? BLACK_WIN : WHITE_WIN);
 }
 
 //--------------------------------------------------------------------------
 //       Class:  TenjikuShogi
 //      Method:  GameDrawn
-// Description:  Returns true if the current game state is drawn
+// Description:  Returns true if the current game state is drawn: both
+//               sides lost their royals in one move, or each side has
+//               only one royal. A repetition is not a draw: no move may
+//               recreate a known position.
 //--------------------------------------------------------------------------
 bool TenjikuShogi::GameDrawn()
 {
-   bool drawn = false;
-   int reps = 0;
-   uint64 key = mpBoard->mHashKey;
-   
-   // Check for draw by repetition
-   for (unsigned int i=0; i < mHashKeys.size(); i++) {
-      if (mHashKeys[i] == key) {
-         // We have a repetition
-         reps++;
-      }
+   return Outcome() == DRAW;
+}
 
-      if (reps >= 3) {
-         drawn = true;
-         break;
-      }
-   }
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  Outcome
+// Description:  Outcome of the current position under the profile
+//               (profile.md T08): a side without royals loses, both
+//               without royals draw; a side with one royal and no other
+//               piece is bare: two bare sides draw, a bare side that is
+//               not to move loses, a bare side to move loses unless one
+//               of its moves escapes
+//--------------------------------------------------------------------------
+int TenjikuShogi::Outcome()
+{
+   return Result(mpTenjikuBoard->mSideToMove, true);
+}
 
-   //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-   // Warning: code below needs to be adjusted to account 
-   // for crown princes at some point
-   //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-   
-   // Check for draw by naked kings
-   if (!drawn) {
-      int pieces = 0;
-      for (int color = 0; color < 2; color++) {
-         for (unsigned int i = 0; i < mPieces[color].size(); i++) {
-            if (!mPieces[color][i].mCaptured) 
-               pieces++;
-         }
-      }
-
-      if (pieces == 2) {
-         drawn = true;
-
-         // There are only the two kings left on the board
-         // Can one king capture the other?
-         vector<Move> movelist;
-         Piece* target = mpKings[0];
-         Piece* mover = mpKings[1];
-         mover->mpType->GenerateCaptures(movelist, mover);
-
-         for (unsigned int i = 0; i < movelist.size(); i++) {
-            if (movelist[i].mDestination == target->mSquare) {
-               drawn = false;
-               break;
-            }
-         }
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  CountPieces
+// Description:  Royals (King, Crown Prince) and other pieces of each side
+//--------------------------------------------------------------------------
+void TenjikuShogi::CountPieces(int royals[2], int others[2])
+{
+   for (int color = 0; color < 2; color++) {
+      royals[color] = others[color] = 0;
+      for (unsigned int i = 0; i < mPieces[color].size(); i++) {
+         const Piece& piece = mPieces[color][i];
+         if (piece.mCaptured) continue;
+         int type = piece.mTypeValue;
+         if ((type == KING) || (type == JEWEL) || (type == CROWN_PRINCE))
+            royals[color]++;
+         else
+            others[color]++;
       }
    }
+}
 
-   return drawn;
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  Result
+// Description:  Outcome of the position with the given side to move;
+//               without the escape check a bare side to move is not lost
+//--------------------------------------------------------------------------
+int TenjikuShogi::Result(int side_to_move, bool check_escape)
+{
+   int royals[2], others[2];
+   CountPieces(royals, others);
+
+   if (!royals[BLACK] && !royals[WHITE]) return DRAW;
+   if (!royals[BLACK]) return WHITE_WIN;
+   if (!royals[WHITE]) return BLACK_WIN;
+
+   bool bare[2];
+   bare[BLACK] = (royals[BLACK] == 1) && (others[BLACK] == 0);
+   bare[WHITE] = (royals[WHITE] == 1) && (others[WHITE] == 0);
+   if (bare[BLACK] && bare[WHITE]) return DRAW;
+   if (!bare[BLACK] && !bare[WHITE]) return IN_PROGRESS;
+
+   int victim = bare[BLACK] ? BLACK : WHITE;
+   int lost = (victim == BLACK) ? WHITE_WIN : BLACK_WIN;
+   if (victim != side_to_move) return lost;
+   if (!check_escape) return IN_PROGRESS;
+   return CanEscape(victim) ? IN_PROGRESS : lost;
+}
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  CanEscape
+// Description:  True if the bare side to move has a legal move after which
+//               it has not lost: it wins by royal capture, both sides lose
+//               their royals, or both sides are bare
+//--------------------------------------------------------------------------
+bool TenjikuShogi::CanEscape(int victim)
+{
+   int win = (victim == BLACK) ? BLACK_WIN : WHITE_WIN;
+   vector<Move> movelist;
+   mpMoveGenerator->GenerateMoves(movelist, victim);
+   for (unsigned int i = 0; i < movelist.size(); i++) {
+      Move* move = &(movelist[i]);
+      if (move->mValidate && !IsValid(move, victim)) continue;
+      mpBoard->MakeMove(move);
+      int result = Result(1 - victim, false);
+      mpBoard->UnmakeMove(move);
+      if ((result == DRAW) || (result == win)) return true;
+   }
+   return false;
 }
 
 //--------------------------------------------------------------------------
 //       Class:  TenjikuShogi
 //      Method:  PostProcess
-// Description:  Offers opportunity for game specific post processing
-//               of a generated list of moves
+// Description:  Applies the rules of the profile to generated moves
+//               (MSH-297): the hazard of enemy Fire Demons after the
+//               move's captures, the Muller rule for a dying Fire Demon,
+//               promotion rights and mandatory promotion, routes whose only
+//               zone landing is an empty square, and the prohibition of a
+//               move that recreates a known position
 //--------------------------------------------------------------------------
-void TenjikuShogi::PostProcess(vector<Move>& movelist, int side) 
+void TenjikuShogi::PostProcess(vector<Move>& movelist, int side)
 {
-   vector<Move>::size_type index, size;
+   vector<Move>::size_type index;
+   vector<Move> routes;
+   for (index = 0; index < movelist.size(); index++) {
+      AddZoneRoutes(movelist[index], routes);
+   }
 
-   size = movelist.size();
-   vector<Move> newlist;
-   for (index = 0; index < size; index++) {
-      if (mpTenjikuBoard->mBurnZones[side].test(
-                  movelist[index].mDestination) ) {
-         movelist[index].mSuicide = true;
+   movelist.clear();
+   for (index = 0; index < routes.size(); index++) {
+      Move& move = routes[index];
+
+      // The mover dies next to an enemy Fire Demon that survives the
+      // move's captures
+      move.mSuicide = Hazard(move);
+
+      // Muller profile: a moving Fire Demon that dies burns nothing
+      if ((mProfile == TENJIKU_MULLER) && move.mSuicide &&
+          (move.mpMover->mTypeValue == FIRE_DEMON)) {
+         vector<Piece*> direct;
+         for (unsigned int i = 0; i < move.mCaptures.size(); i++) {
+            if (move.mCaptures[i]->mSquare == move.mDestination)
+               direct.push_back(move.mCaptures[i]);
+         }
+         move.mCaptures = direct;
       }
 
-      // Add this move to new list that has only legal moves
-      newlist.push_back(movelist[index]);
+      if (!PromotionAllowed(move)) continue;
+      if (mpTenjikuBoard->Repeats(move)) continue;
+      movelist.push_back(move);
    }
-   movelist.clear();
-   movelist.insert(movelist.begin(), newlist.begin(), newlist.end());
+}
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  Hazard
+// Description:  True if the move ends next to an enemy Fire Demon that the
+//               move does not capture
+//--------------------------------------------------------------------------
+bool TenjikuShogi::Hazard(const Move& move)
+{
+   int enemy = 1 - move.mpMover->mColor;
+   vector<Piece*>& demons = mpTenjikuBoard->mpFireDemons[enemy];
+   for (unsigned int i = 0; i < demons.size(); i++) {
+      Piece* demon = demons[i];
+      if (demon->mCaptured) continue;
+      if (mpBoard->Distance(demon->mSquare, move.mDestination) != 1) continue;
+      bool captured = false;
+      for (unsigned int j = 0; j < move.mCaptures.size(); j++) {
+         if (move.mCaptures[j] == demon) captured = true;
+      }
+      if (!captured) return true;
+   }
+   return false;
+}
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  Mandatory
+// Description:  True if the move ends where the unpromoted mover could
+//               never move again: a Pawn, Lance or Iron General on the
+//               farthest rank, a Knight on the farthest two ranks
+//--------------------------------------------------------------------------
+bool TenjikuShogi::Mandatory(const Move& move)
+{
+   const Piece* mover = move.mpMover;
+   if (mover->mPromoted) return false;
+   int row = move.mDestination / WIDTH;
+   int far = (mover->mColor == BLACK) ? row : (HEIGHT - 1 - row);
+   switch (mover->mTypeValue) {
+   case PAWN:
+   case LANCE:
+   case IRON_GENERAL:
+      return far == 0;
+   case KNIGHT:
+      return far <= 1;
+   }
+   return false;
+}
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  PromotionAllowed
+// Description:  A promoting move needs an eligible route; after a declined
+//               first opportunity, the piece's next move promotes only
+//               with a capture (or when promotion is mandatory); a
+//               surviving mover must take a mandatory promotion
+//--------------------------------------------------------------------------
+bool TenjikuShogi::PromotionAllowed(const Move& move)
+{
+   bool must = !move.mSuicide && Mandatory(move);
+   if (!move.mPromote) return !must;
+   if (!mpTenjikuBoard->Eligible(move)) return false;
+   return (mpTenjikuBoard->Right(move.mpMover) !=
+           TenjikuBoard::RIGHT_DECLINED) ||
+          !move.mCaptures.empty() || must;
+}
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  AddZoneRoutes
+// Description:  Adds a move with its route variants. A Lion route through
+//               an empty square, and the step-and-return of a Lion, Horned
+//               Falcon or Soaring Eagle, can land in the promotion zone
+//               when the start and the end are outside it. Such a route is
+//               a separate move: it offers promotion, and declining
+//               promotion on it uses the piece's first opportunity. Its
+//               visited square is the zone square of lowest index; it
+//               captures nothing.
+//--------------------------------------------------------------------------
+void TenjikuShogi::AddZoneRoutes(const Move& move, vector<Move>& movelist)
+{
+   Piece* mover = move.mpMover;
+   int color = mover->mColor;
+   bool lion = mover->mTypeValue == LION;
+   bool pass = move.mSource == move.mDestination;
+   bool forward = (mover->mTypeValue == HORNED_FALCON) ||
+                  (mover->mTypeValue == SOARING_EAGLE);
+   if (!mpTenjikuBoard->CanPromote(mover) || !(lion || (forward && pass)) ||
+       (move.mVisited != Board::OFF_BOARD) || move.mPromote ||
+       mpTenjikuBoard->InZone(color, move.mSource) ||
+       mpTenjikuBoard->InZone(color, move.mDestination)) {
+      movelist.push_back(move);
+      return;
+   }
+
+   bool other = false;
+   int zone = ZoneSquare(move, other);
+
+   // A Lion can always take the direct route
+   if (other || (lion && !pass)) {
+      movelist.push_back(move);
+   }
+   if (zone != Board::OFF_BOARD) {
+      Move route(move);
+      route.mVisited = zone;
+      movelist.push_back(route);
+      route.mPromote = true;
+      movelist.push_back(route);
+   }
+}
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  ZoneSquare
+// Description:  The empty intermediate landing of lowest index in the
+//               promotion zone, or OFF_BOARD; other is set when an empty
+//               intermediate landing outside the zone exists
+//--------------------------------------------------------------------------
+int TenjikuShogi::ZoneSquare(const Move& move, bool& other)
+{
+   Piece* mover = move.mpMover;
+   int color = mover->mColor;
+   int start = move.mSource;
+   int zone = Board::OFF_BOARD;
+   vector<int> landings;
+
+   if (mover->mTypeValue == LION) {
+      for (int square = 0; square < SIZE; square++) {
+         if ((mpBoard->Distance(start, square) == 1) &&
+             (square != move.mDestination) &&
+             (mpBoard->Distance(square, move.mDestination) == 1)) {
+            landings.push_back(square);
+         }
+      }
+   }
+   else if (mover->mTypeValue == HORNED_FALCON) {
+      landings.push_back(mpBoard->North(color, start));
+   }
+   else {
+      landings.push_back(mpBoard->NorthWest(color, start));
+      landings.push_back(mpBoard->NorthEast(color, start));
+   }
+
+   for (unsigned int i = 0; i < landings.size(); i++) {
+      int square = landings[i];
+      if ((square == Board::OFF_BOARD) || mpBoard->mSquares[square]) continue;
+      if (!mpTenjikuBoard->InZone(color, square)) {
+         other = true;
+      }
+      else if ((zone == Board::OFF_BOARD) || (square < zone)) {
+         zone = square;
+      }
+   }
+   return zone;
 }
 
 //--------------------------------------------------------------------------
@@ -568,9 +787,8 @@ void TenjikuShogi::PostProcess(vector<Move>& movelist, int side)
 //--------------------------------------------------------------------------
 bool TenjikuShogi::ForcePromotion(const Move& move) 
 {
-   //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-   // Needs to be implemented
-   //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+   // PostProcess removes the moves that decline a mandatory promotion,
+   // because a mover that dies may decline it (MSH-297)
    return false;
 }
 
@@ -623,6 +841,9 @@ void TenjikuShogi::Reset()
       }
    }
 
+   // Every piece starts with its first promotion opportunity unused
+   mpTenjikuBoard->ClearRights();
+
    ResetPosition(BLACK);
 }
 
@@ -640,12 +861,6 @@ void TenjikuShogi::ResetPosition(int side)
    // Re-initialize pointers on board squares to the NULL pointer
    mpBoard->mSquares.assign(SIZE, (Piece*)0);
 
-   // Re-initialize the board hash key to an empty board key
-   mpBoard->mHashKey = (uint64)0;
-
-   // At the start of the game there are no crown princes
-   mpCrownPrinces[0] = mpCrownPrinces[1] = 0;
-
    // Clear the list of fire demons for each side
    mpTenjikuBoard->mpFireDemons[0].clear();
    mpTenjikuBoard->mpFireDemons[1].clear();
@@ -658,21 +873,12 @@ void TenjikuShogi::ResetPosition(int side)
          piecetype = mPieces[color][i].mTypeValue;
          mpBoard->mSquares[square] =&(mPieces[color][i]);
          
-         // Establish pointers to the kings for quick checks 
-         // on whether a king has been captured
-         if ((piecetype == KING) || (piecetype == JEWEL)) {
-            mpKings[color] = mpBoard->mSquares[square];
-         }
- 
          // Establish pointers to the fire demons for 
          // quick checks for suicide moves
          if (piecetype == FIRE_DEMON) {
             mpTenjikuBoard->mpFireDemons[color].push_back(
                mpBoard->mSquares[square]);
          }
-        
-         // Update the hash key
-         mpBoard->mHashKey ^= mpBoard->KeyComponents(color, piecetype, square);
       }
    }
 
@@ -684,8 +890,14 @@ void TenjikuShogi::ResetPosition(int side)
       mpTenjikuBoard->UpdateBurnZones();
    }
 
-   // Set the status to in progress
+   // Keys, side to move and known positions of the new root (MSH-297)
+   mpTenjikuBoard->ResetState(side);
+
+   // Set the status of the root
    mStatus = IN_PROGRESS;
+   if (mpTenjikuBoard->mpBurnBitboards) {
+      mStatus = Outcome();
+   }
 
    // Clear the hashkeys history
    mHashKeys.clear();
@@ -831,6 +1043,11 @@ std::string TenjikuShogi::Token(int square)
    std::string text = (piece->mColor == BLACK) ? "b" : "w";
    text += sOriginalCodes[original];
    if (piece->mPromoted) text += "+";
+   if (mpTenjikuBoard->CanPromote(piece)) {
+      int right = mpTenjikuBoard->Right(piece);
+      if (right == TenjikuBoard::RIGHT_DECLINED) text += "!";
+      if (right == TenjikuBoard::RIGHT_CONSUMED) text += "~";
+   }
    return text;
 }
 
@@ -853,6 +1070,8 @@ bool TenjikuShogi::SetPosition(const vector<Placement>& placements, int side,
           p.color < 0 || p.color > 1 ||
           p.type < 0 || p.type >= UNPROMOTED_PIECE_TYPES ||
           (p.promoted && mPromotionMap[p.type] == NO_PROMOTION) ||
+          p.right < TenjikuBoard::RIGHT_UNSEEN ||
+          p.right > TenjikuBoard::RIGHT_CONSUMED ||
           ++count[p.color] > PIECE_COUNT) {
          error = "invalid placement";
          return false;
@@ -881,6 +1100,16 @@ bool TenjikuShogi::SetPosition(const vector<Placement>& placements, int side,
          piece.mTypeValue = promoted->mTypeValue;
       }
       mPieces[p.color][count[p.color]++] = piece;
+   }
+
+   // Rights belong to the pieces placed above
+   count[0] = count[1] = 0;
+   for (i = 0; i < placements.size(); i++) {
+      const Placement& p = placements[i];
+      Piece* piece = &mPieces[p.color][count[p.color]++];
+      mpTenjikuBoard->SetRight(piece,
+         mpTenjikuBoard->CanPromote(piece) ? p.right
+                                           : (int)TenjikuBoard::RIGHT_UNSEEN);
    }
 
    ResetPosition(side);

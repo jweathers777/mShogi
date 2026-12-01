@@ -24,6 +24,7 @@
 // mShogi header files
 #include "PieceType.hpp"
 #include "common.hpp"
+#include "TenjikuProfile.hpp"
 
 // Forward declarations
 class Board;
@@ -62,6 +63,10 @@ protected:
 
    // Jumping general rank
    int    mRank; 
+
+   int    mProfile; // Tenjiku rules profile (MSH-297)
+
+   enum { ROYAL_RANK = 4 }; // Rank of a King or Crown Prince 
 
    // Pointer to game's piece rank map
    std::map<int,int>* mpRankMap; 

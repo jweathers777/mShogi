@@ -14,6 +14,7 @@
 
 // mShogi header files
 #include "SymStatDynPatternPiece.hpp"
+#include "TenjikuProfile.hpp"
 
 class FreeEagle : public SymStatDynPatternPiece
 {
@@ -21,8 +22,15 @@ public:
    // ==========================================================================
    // Construction
    // ==========================================================================
-   FreeEagle(Board* board, int value, int typevalue);
+   FreeEagle(Board* board, int value, int typevalue,
+             int profile = TENJIKU_ADAMS);
    virtual ~FreeEagle() {};
+
+   // ==========================================================================
+   // Operations
+   // ==========================================================================
+   void GenerateCaptures(std::vector<Move>& movelist, Piece* piece);
+   void GenerateNonCaptures(std::vector<Move>& movelist, Piece* piece);
    
 private:
    // ==========================================================================
@@ -34,6 +42,15 @@ private:
    };
 
    enum { DIRECTION_COUNT = 8 };
+
+   // ==========================================================================
+   // Data
+   // ==========================================================================
+   int mProfile; // Tenjiku rules profile (MSH-297)
+
+   // Muller profile: one or two diagonal steps (MSH-297)
+   void GenerateDiagonalSteps(std::vector<Move>& movelist, Piece* piece,
+                              bool captures);
 };
 
 #endif

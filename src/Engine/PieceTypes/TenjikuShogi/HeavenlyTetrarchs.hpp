@@ -13,6 +13,7 @@
 #define __HeavenlyTetrarchs_HPP__
 
 // Boost header files
+#include "TenjikuProfile.hpp"
 #include <boost/dynamic_bitset.hpp>
 
 // mShogi header files
@@ -33,7 +34,8 @@ public:
    // ==========================================================================
    // Construction
    // ==========================================================================
-   HeavenlyTetrarchs(Board* board, int value, int typevalue);
+   HeavenlyTetrarchs(Board* board, int value, int typevalue,
+                     int profile = TENJIKU_ADAMS);
 
    void InitStandardAttackPatterns();
    void InitIguiCapturePatterns();
@@ -61,6 +63,7 @@ private:
    // Data
    // ==========================================================================
    Board* mpBoard;                    // Pointer to the game's board
+   int    mProfile;                   // Tenjiku rules profile (MSH-297)
    int    mWidth;                     // Width of the games' board
    int    mSize;                      // Board size
    Bitboard* mIguiCaptureBitboards;   // Array of bitboards for calculating moves

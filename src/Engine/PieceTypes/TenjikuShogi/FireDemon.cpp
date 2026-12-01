@@ -323,9 +323,23 @@ void FireDemon::GenerateCaptures(std::vector<Move>& movelist, Piece* piece)
             }
          }
          
-         movelist.push_back( 
+         movelist.push_back(
             Move(piece, start, finish, captures, !bitmoves.test(finish)) );
       }
+   }
+
+   // An area move can return to its start; it burns the adjacent
+   // enemies there (MSH-297)
+   if (mpAreaMover->CanReturn(start)) {
+      captures.clear();
+      for (square = 0; square < mSize; square++) {
+         if (mBurnBitboards[start].test(square) &&
+             mpBoard->mColoredPieces[enemy].test(square) &&
+             (mpBoard->mSquares[square]->mTypeValue != mTypeValue)) {
+            captures.push_back(mpBoard->mSquares[square]);
+         }
+      }
+      movelist.push_back( Move(piece, start, start, captures) );
    }
 }
 

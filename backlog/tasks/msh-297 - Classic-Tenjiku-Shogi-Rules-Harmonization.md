@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:18:00Z'
-updated_date: '2026-12-01T19:00:00Z'
+updated_date: '2026-12-01T21:42:00Z'
 labels:
   - tenjiku
   - rules
@@ -37,3 +37,20 @@ On classic-benchmark, harmonize classic Tenjiku Shogi with both current ratified
 - [ ] #5 Verify lossless protocol translation and state synchronization in representative matches in both colors for each profile. Resolve known mismatches; do not accept systematic incompatible game exclusions, substitute moves or silently reinterpret actions. If full harmonization is blocked, record evidence and seek John's decision rather than waive a profile.
 - [ ] #6 Compare fixed-depth observations on unaffected positions with the interface-ready classic reference where meaningful; explain legitimate rules-induced changes. Obtain independent review of the classic diff for rules correctness and preservation of search/evaluation. Run applicable tests and record verified classic commits and current rules references on main using the cross-branch workflow. Coordinate overlapping shared C++ changes with MSH-296 and recheck affected games after integration.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Classic branch claude/msh-297-classic-tenjiku (worktree in the session scratch directory, msh-297-classic); main branch claude/msh-297-classic-tenjiku-main.
+2. Interface: diagram setup, effect listing (detailed board after each move, rights) and profile selection, so that fixtures and differential checks can run against the classic engine.
+3. Rust differential tool (mshogi-runner): seeded walks comparing legal effect sets, successor states and terminal status per profile; fixture projection (geometry, constructed actions, perft, promotion, repetition, bare/royal rows).
+4. Correct classic rules in Tenjiku-scoped code (TenjikuShogi, TenjikuBoard, Tenjiku piece types); touch shared Chu pieces only if needed and record overlaps with MSH-296.
+5. Adapter: per-game/profile rules identity; fix origin-revisit encoding.
+6. Linux Cloud Build verification, fixed-depth comparison with interface-v1, independent review, integrate, tag.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Checkpoint (claude, 2026-12-01). Claimed; no code yet. Differences found by reading the classic source (to be confirmed by the differential tool): (a) adapter route_squares counts the vacated origin as a capture, so an Area3 route through the origin is sent as 10n-10n-11m (MSH-295 refusal); (b) no pass routes (Lion, LHk, HF/SE step-return, Muller FEg, Area3 return); (c) ranked generals make quiet moves beyond jumped pieces (10m-10f); (d) repetition is a third-repeat draw/search score, not first-repeat prohibition; the hash has no side to move; TenjikuBoard passes height (16) as the piece-type count, so key components alias and read past the table for types >= 16 on 16p/15p; promoted and original pieces of one face hash alike (Ky-Lion = Lion); (e) ForcePromotion is unimplemented and the first-refusal right is missing; (f) Crown Prince is never tracked as royal; no simultaneous-loss draw, no bare-royal rule; (g) suicide uses burn zones before the move, so a captured enemy Demon still kills; (h) a dying moving Demon always burns (Adams only). Shared scratchpad: MSH-296 uses scratchpad/classic; this task uses scratchpad/msh-297-classic. Next: local build with a Boost header shim (development only), interface extensions, differential tool.
+<!-- SECTION:NOTES:END -->

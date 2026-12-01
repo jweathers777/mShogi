@@ -426,7 +426,11 @@ impl<G: ClassicGame> Classic<G> {
             )
         })?;
         let plays = G::plays(game);
-        if fresh || self.process.is_none() || !plays.starts_with(&self.sent) {
+        let same_profile = self
+            .mirror
+            .as_ref()
+            .is_some_and(|mirror| G::profile(mirror) == G::profile(game));
+        if fresh || !same_profile || !plays.starts_with(&self.sent) {
             self.start(game, standard)?;
         }
         while self.sent.len() < plays.len() {

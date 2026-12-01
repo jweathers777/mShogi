@@ -88,7 +88,7 @@ Phoenix::Phoenix(Board* board, int value, int typevalue)
       // southeast jump 
       finish = mpBoard->SouthEast(0, start);
       if (finish != Board::OFF_BOARD) {
-         finish = mpBoard->SouthEast(0, start);
+         finish = mpBoard->SouthEast(0, finish);
          if (finish != Board::OFF_BOARD) {
             mAttackBitboards[start].set(finish);
          }

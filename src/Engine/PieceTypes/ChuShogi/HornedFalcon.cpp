@@ -213,6 +213,10 @@ void HornedFalcon::GenerateCaptures(std::vector<Move>& movelist,
          captures.push_back(captured2);
          movelist.push_back( Move(piece, start, finish, finish2, captures) );
       }
+      else if ((finish2 != Board::OFF_BOARD) && !mpBoard->mSquares[finish2]) {
+         // Capture on the first step and continue to the empty second square
+         movelist.push_back( Move(piece, start, finish, finish2, captured) );
+      }
    }
 
    if (captureB) {

@@ -32,6 +32,11 @@ fn session<G: ClassicGame>(
         let reply = match words[0] {
             "quit" => return,
             "board" => format!("board 0 {} 0 in_progress", signature::<G>(&game)),
+            "state" => match G::state(&game) {
+                Some(state) if mode == "wrong-state" => format!("state {state} x"),
+                Some(state) => format!("state {state}"),
+                None => "error unknown command".into(),
+            },
             "play" if mode == "refuse-play" => "error illegal".into(),
             "play" if mode == "eof-on-play" => return,
             "play" => {
@@ -140,6 +145,8 @@ fn main() {
     };
     let rules = if mode == "other-rules" {
         "harmonized"
+    } else if game == "chu" {
+        Chu::rules(&chu::Game::standard())
     } else {
         "historical"
     };

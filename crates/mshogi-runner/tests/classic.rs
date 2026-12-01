@@ -187,6 +187,11 @@ fn faults_are_typed_failures() {
             FailureKind::Search,
             "classic work outside the request",
         ),
+        (
+            "other-rules",
+            FailureKind::MalformedResponse,
+            "classic reply to \"new",
+        ),
     ] {
         let mut server = server(mode);
         let mut client = Client::default();
@@ -212,6 +217,22 @@ fn no_completed_iteration_is_incomplete_and_unscored() {
         ExecutionResult::Chu {
             result: ChuResult::Incomplete { telemetry }
         } if telemetry.score.is_none() && telemetry.completed_depth == 0
+    ));
+}
+
+#[test]
+fn a_zero_node_budget_is_incomplete_without_a_search() {
+    let mut server = server("die-on-go");
+    let mut client = Client::default();
+    let mut zero = limits(None);
+    zero.nodes = 0;
+    let request = request(chu_record(&chu::Game::standard()), 1, zero);
+    let response = exchange(&mut server, &mut client, &request).unwrap();
+    assert!(matches!(
+        &response.observation.result,
+        ExecutionResult::Chu {
+            result: ChuResult::Incomplete { telemetry }
+        } if telemetry.status == StopReason::NodeLimit && telemetry.nodes == 0
     ));
 }
 

@@ -23,6 +23,7 @@ use std::{
     process::{Child, ChildStdin, ChildStdout, Command, Stdio},
     sync::{Arc, Mutex},
     thread,
+    time::Instant,
 };
 
 /// File name of the classic engine, beside the adapter executable.
@@ -34,6 +35,9 @@ const MAX_STDERR: usize = 2048;
 /// Largest reported classic score: classic win and repetition scores are
 /// outside the heuristic range of the protocol.
 const MAX_SCORE: i32 = mshogi_search::alphabeta::MATE_BOUND - 1;
+/// Rule set that the classic engine must report. MSH-296 and MSH-297
+/// replace it with the harmonized profiles.
+pub const CLASSIC_RULES: &str = "historical";
 
 /// File and rank (rank 1 is "a"), both from 1.
 pub type Coord = (u8, u8);
@@ -413,11 +417,18 @@ impl<G: ClassicGame> Classic<G> {
         limits: WorkLimits,
         fresh: bool,
     ) -> Result<EngineResult<G>, EngineFailure> {
+        let started = Instant::now();
         if G::concluded(game) {
             return Err(failure(
                 FailureKind::InvalidRequest,
                 "the game is concluded",
             ));
+        }
+        if limits.nodes == 0 {
+            // The classic engine cannot search without nodes.
+            return Ok(EngineResult::Incomplete {
+                telemetry: telemetry::<G>(game, None, 0, 0, vec![], StopReason::NodeLimit),
+            });
         }
         let standard = G::standard(game).ok_or_else(|| {
             failure(
@@ -443,7 +454,7 @@ impl<G: ClassicGame> Classic<G> {
                 "the history does not reproduce the requested board",
             ));
         }
-        self.go(game, limits)
+        self.go(game, limits, started)
     }
     fn process(&mut self) -> &mut Process {
         self.process.as_mut().expect("started")
@@ -460,11 +471,12 @@ impl<G: ClassicGame> Classic<G> {
             Some(G::CLASSIC),
             Some(G::profile(game)),
             Some("rules"),
+            Some(CLASSIC_RULES),
         ];
-        if words.by_ref().take(4).map(Some).ne(expected) {
+        if words.by_ref().take(5).map(Some).ne(expected) {
             return Err(malformed(&line, &reply));
         }
-        let fields = fields(words.skip(1)).ok_or_else(|| malformed(&line, &reply))?;
+        let fields = fields(words).ok_or_else(|| malformed(&line, &reply))?;
         let board: String = field(&fields, "board").ok_or_else(|| malformed(&line, &reply))?;
         let want = signature::<G>(&standard);
         if board != want {
@@ -504,9 +516,18 @@ impl<G: ClassicGame> Classic<G> {
         self.sent.push(choice.clone());
         Ok(())
     }
-    fn go(&mut self, game: &G::Game, limits: WorkLimits) -> Result<EngineResult<G>, EngineFailure> {
+    fn go(
+        &mut self,
+        game: &G::Game,
+        limits: WorkLimits,
+        started: Instant,
+    ) -> Result<EngineResult<G>, EngineFailure> {
+        // The budget covers the whole request, including a restart and the
+        // replay of the history.
+        let spent = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
         let movetime = limits
             .time_ms
+            .map(|ms| ms.saturating_sub(spent))
             .map_or(String::new(), |ms| format!(" movetime {ms}"));
         let line = format!("go depth {} nodes {}{movetime}", limits.depth, limits.nodes);
         self.process().send(&line)?;
@@ -542,15 +563,8 @@ impl<G: ClassicGame> Classic<G> {
                 format!("classic work outside the request: {reply}"),
             ));
         }
-        let telemetry = |score: Option<i32>, principal_variation| EngineTelemetry {
-            evaluator_id: CLASSIC_EVALUATOR_ID.into(),
-            search_id: CLASSIC_SEARCH_ID.into(),
-            perspective: G::side_to_move(game),
-            score,
-            completed_depth: depth,
-            nodes,
-            principal_variation,
-            status,
+        let telemetry = |score, principal_variation| {
+            telemetry::<G>(game, score, depth, nodes, principal_variation, status)
         };
         match (kind, text) {
             (Some("nomove"), None) if depth == 0 && status == StopReason::Stopped => {
@@ -581,6 +595,26 @@ impl<G: ClassicGame> Classic<G> {
             }
             _ => Err(malformed(&line, &reply)),
         }
+    }
+}
+/// Observations of a classic search, under the classic identity.
+fn telemetry<G: ClassicGame>(
+    game: &G::Game,
+    score: Option<i32>,
+    completed_depth: u16,
+    nodes: u64,
+    principal_variation: Vec<G::Choice>,
+    status: StopReason,
+) -> EngineTelemetry<G> {
+    EngineTelemetry {
+        evaluator_id: CLASSIC_EVALUATOR_ID.into(),
+        search_id: CLASSIC_SEARCH_ID.into(),
+        perspective: G::side_to_move(game),
+        score,
+        completed_depth,
+        nodes,
+        principal_variation,
+        status,
     }
 }
 fn malformed(line: &str, reply: &str) -> EngineFailure {

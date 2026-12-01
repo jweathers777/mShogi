@@ -109,7 +109,11 @@ unpromoted piece of the first/second player, `B`/`W` for a promoted one.
 
 **Synchronization checks.** After `new` the classic start board must equal
 the current standard board. After each `play` the classic board must equal
-the current board after the same action. The classic best move maps to the
+the current board after the same action. `play` accepts only a move that
+the classic search itself could choose there (its generated moves after its
+Lion-capture checks), and plays that `Move` object as the engine plays its
+own moves. The engine parser is not used: it loses the second victim of a Lion
+double capture and skips the Lion-capture checks. The classic best move maps to the
 first current legal action with the same origin, final square and board
 after it. Such actions have the same effect. A refused action, a different
 board, a route that the classic notation cannot express, or a classic move
@@ -120,11 +124,15 @@ failure. The adapter never replaces a move.
 **Search and time.** The interface uses the historical `iter-deep` search
 with its default settings. The deadline and the node cap are tested only at
 the existing check point (every 300 interior nodes), through the abort path
-of the historical stop flag; `go` clears a previous stop. The search returns
-the best move of the last completed iteration. The time budget is the
-`time_ms` of the request, as for the current engine. The root move sort of
-each iteration has no check, so Tenjiku can overrun the budget by up to about
-2 seconds.
+of the historical stop flag; `go` clears a previous stop. The deadline is
+tested only after the first completed iteration, so a timed search always has
+a move. The search returns the best move of the last completed iteration. The
+time budget is the `time_ms` of the request, as for the current engine, less
+the time that the adapter spent on the request (a restart and the history
+replay). The root move sort of each iteration has no check, and Tenjiku depth 1
+takes about 1.5 to 1.8 seconds on Cloud Build. So Tenjiku can overrun short
+budgets by up to about 1.7 seconds. The overrun counts against the classic
+clock, so a time loss is possible at fast controls.
 
 **Telemetry.** The evaluator and search identities are
 `mshogi.classic-2005.material` and `mshogi.classic-2005.iter-deep`. The engine
@@ -136,7 +144,7 @@ nodes, and a count above the cap is a failure. Limit fixed work by depth
 (`--baseline-depth`) and give a large cap (`--baseline-nodes 5000000`, as the
 clocked runs do). The score is the classic score
 in classic material units, limited to the heuristic range; its sign depends on
-the iteration parity (see below). Use it only as a diagnostic. The principal
+the iteration parity (see "Score sign" below). Use it only as a diagnostic. The principal
 variation is the chosen move only.
 
 **Profiles.** The adapter sends the current rules profile with `new`. At
@@ -152,7 +160,7 @@ rules agree; the synchronization checks stop a game where they do not.
 make -f benchmark/headless.mk CXXFLAGS="-O2 -DNDEBUG" interface
 gcloud builds submit . --project mshogi --config benchmark/cloudbuild-interface.yaml
 # main
-cargo build --release --locked -p mshogi-runner --bin mshogi-classic --bin mshogi-match --example strength
+cargo build --release --locked -p mshogi-runner --bin mshogi-classic --bin mshogi-match --example strength -p mshogi-console --bin mshogi
 cp <classic>/build/mshogi-classic-engine target/release/
 python3 -m tools.strength.cli match --game chu --candidate target/release/mshogi \
   --baseline target/release/mshogi-classic --base 60 --increment 1.5 --out runs/TASK/classic
@@ -186,10 +194,13 @@ behavior; design around it.
   (a new game with a game name). After one stop, every later search in the
   same process stops at its first check.
 - **What a stop returns.** `IterDeepSearch` keeps the best move of the last
-  completed iteration. Depth 1 has fewer than 300 interior nodes in both games,
-  so it always completes and a stopped search always returns a move. Statistics
-  and principal variation after a stop belong to the stopped iteration. Do not
-  use them.
+  completed iteration. Depth 1 has fewer than 300 interior nodes when the side
+  to move has fewer than 300 moves, so it completes. Statistics and principal
+  variation after a stop belong to the stopped iteration. Do not use them.
+- **Score sign.** The score of the last iteration changes sign with the
+  iteration parity in some positions: Tenjiku from the start scores -5453 at
+  depth 1, +5453 at depth 2 and -5453 at depth 3. The score is not a reliable
+  evaluation from the side to move.
 - **Which searches are safe to stop.** The default `iter-deep` and
   `alpha-beta-memory` leave the board unchanged. `iter-deep-pvm`,
   `principle-var-mem` and `alpha-beta` leave the board changed after a stop.

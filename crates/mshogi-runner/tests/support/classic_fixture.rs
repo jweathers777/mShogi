@@ -138,7 +138,12 @@ fn main() {
     } else {
         board
     };
-    writeln!(out, "ready {game} {profile} rules historical board {board}").unwrap();
+    let rules = if mode == "other-rules" {
+        "harmonized"
+    } else {
+        "historical"
+    };
+    writeln!(out, "ready {game} {profile} rules {rules} board {board}").unwrap();
     out.flush().unwrap();
     if game == "chu" {
         session::<Chu>(chu::Game::standard(), &mode, &mut lines, &mut out);

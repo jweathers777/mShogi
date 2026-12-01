@@ -223,3 +223,9 @@ rate, up to eight concurrent workers and zero retries. The controller reserves
 the remaining maximum compute against the US$10 cap, waits for completion and
 verifies that the job, VMs and disks are gone. It retains the manifests, output
 and receipts. Record costs and the GCS prefix in the Backlog task.
+
+## Historical C++ engine (Chu and Tenjiku only)
+
+The [classic benchmark](classic-benchmark.md) describes the historical
+`classic-benchmark` branch, its build and the facts that a comparison must
+respect. It is a historical comparison, not an independent opponent program.

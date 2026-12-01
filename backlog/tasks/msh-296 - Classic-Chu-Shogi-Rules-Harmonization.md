@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:18:00Z'
-updated_date: '2026-12-01T21:42:00Z'
+updated_date: '2026-12-01T22:22:00Z'
 labels:
   - chu
   - rules
@@ -52,4 +52,8 @@ On classic-benchmark, correct the original Chu Shogi rules implementation to con
 
 <!-- SECTION:NOTES:BEGIN -->
 Checkpoint (claude, 2026-12-01): claimed (d86983b). Branches: main-side claude/msh-296-chu-harness (worktree .claude/worktrees/agent-ab1b4d863e7e18c19), classic claude/msh-296-classic-chu (worktree in session scratchpad/classic). Local quick builds of classic use a private dynamic_bitset shim (not committed); reference builds use Cloud Build. Differences found by reading so far: (a) promotion: classic allows a quiet move inside the zone and a quiet departure (MSH-295 12k-12l+); (b) Prince is never royal (mpCrownPrinces never set), so King capture wins although a Prince remains; (c) GameDrawn: automatic draw at the fourth occurrence and with two bare kings, the profile has neither; (d) no material award (C08); (e) Lion law: second-leg capture of an adjacent Lion after a Pawn/GB is validated as distance 2; defense is not checked in the final position (hidden defender behind the first victim); no next-turn protection after a non-Lion takes a Lion (C05.4); quiescence (GetNextCapture) does not validate Lion captures at all; (f) must-vary (C07) is absent; (g) repetition/TT identity: hash has no side to move (a Lion pass is a repetition in search), no Lion protection, and no origin identity for promoted faces; (h) Phoenix/Kirin jumps (MSH-295 7b-5d, 7c-5e, 12g-10i) not yet located.
+
+Shared piece fix (coordinator ruling: MSH-296 owns it): classic 66a9146 on origin/classic-benchmark (fast-forward from c1b8511): Phoenix SouthEast(0, finish) (it stepped one square SE and could not jump two SE; explains MSH-295 refusals 7b-5d, 7c-5e, 12g-10i); Soaring Eagle and Horned Falcon gain capture-on-step-1-then-continue-to-empty. Check: scratch movement test, 20,000 random boards, Cloud Build 14767383 passes (fails on c1b8511). Fixed-depth start moves unchanged; nodes change slightly through ThreatensSquare ordering (Chu d3 1486/41, d4 12957/11378, d5 61170/15001; Tenjiku d3 6325/159425). GCS runs/msh-296/14767383-2901-4598-9f2a-8eb2f113d24f/.
+Checkpoint: classic WIP 1c609f7 (ChuBoard rule state, ChuShogi rules, Game::MakeMove virtual, AlphaBetaMemory entry terminal check, interface rules/state/setup/perft/verify); main WIP 629de02 (classic.rs per-game rules + Chu state check, examples/classic_chu_check.rs). Local checks (macOS clang, Boost shim): perft 1-3 36/1296/48315 equal; 225 fixture roots, 0 failures; ~10,000 random diagrams x 16 plies and 60 seeded games, 0 failures.
+Feasibility of the Linux check build (one Cloud Build, E2_HIGHCPU_8, no Batch): three classic builds plus check_interface and fixed-depth comparisons (~12 min, parallel with a Rust release build ~6 min), then perft 4, fixtures, 8x4000 diagrams x 20 plies and 8x40 games x 500 plies in parallel (~10 min), then Chu matches current vs classic 10+0.2 (4 pairs, 300 steps), fixed depth (2 pairs) and classic self-play (2 pairs, 400 steps), each game bounded by its clock (~10 min). Projected about 40 min, about US$0.70.
 <!-- SECTION:NOTES:END -->

@@ -35,9 +35,6 @@ const MAX_STDERR: usize = 2048;
 /// Largest reported classic score: classic win and repetition scores are
 /// outside the heuristic range of the protocol.
 const MAX_SCORE: i32 = mshogi_search::alphabeta::MATE_BOUND - 1;
-/// Rule set that the classic engine must report. MSH-296 and MSH-297
-/// replace it with the harmonized profiles.
-pub const CLASSIC_RULES: &str = "historical";
 
 /// File and rank (rank 1 is "a"), both from 1.
 pub type Coord = (u8, u8);
@@ -50,6 +47,8 @@ pub trait ClassicGame: EngineGame {
     const WIDTH: u8;
     /// Rules profile of `game`, sent to the classic engine.
     fn profile(game: &Self::Game) -> &'static str;
+    /// Rules that the classic engine must report for `game`.
+    fn rules(game: &Self::Game) -> &'static str;
     /// The standard game of the profile, if `game` starts from it.
     fn standard(game: &Self::Game) -> Option<Self::Game>;
     /// Board actions of the history, in order.
@@ -83,14 +82,19 @@ fn tenjiku_coord(square: tenjiku::Square) -> Coord {
 }
 
 /// Classic squares of a route: the landings before the last one are only
-/// visible to the classic engine when they capture.
+/// visible to the classic engine when they capture. The origin is vacated
+/// while the piece moves, so a landing on it captures nothing.
 fn route_squares(
     from: Coord,
     route: &[Coord],
     occupied: impl Fn(Coord) -> bool,
 ) -> Result<Vec<Coord>, String> {
     let (&last, between) = route.split_last().ok_or("empty route")?;
-    let captures: Vec<_> = between.iter().copied().filter(|&c| occupied(c)).collect();
+    let captures: Vec<_> = between
+        .iter()
+        .copied()
+        .filter(|&c| c != from && occupied(c))
+        .collect();
     if captures.len() > 1 {
         return Err(
             "the classic notation has one visited square; this route captures twice before its end"
@@ -105,6 +109,9 @@ impl ClassicGame for Chu {
     const WIDTH: u8 = 12;
     fn profile(_: &chu::Game) -> &'static str {
         chu::PROFILE_ID
+    }
+    fn rules(_: &chu::Game) -> &'static str {
+        "historical"
     }
     fn standard(game: &chu::Game) -> Option<chu::Game> {
         (game.position().root().kind() == chu::RootKind::Standard).then(chu::Game::standard)
@@ -149,6 +156,10 @@ impl ClassicGame for Tenjiku {
     fn profile(game: &tenjiku::Game) -> &'static str {
         game.profile().id()
     }
+    /// The classic engine plays the selected profile (MSH-297).
+    fn rules(game: &tenjiku::Game) -> &'static str {
+        game.profile().id()
+    }
     fn standard(game: &tenjiku::Game) -> Option<tenjiku::Game> {
         (game.position().root().kind() == tenjiku::RootKind::Standard)
             .then(|| tenjiku::Game::standard(game.profile()))
@@ -185,13 +196,57 @@ impl ClassicGame for Tenjiku {
             (tenjiku::ActionKind::Igui, None) => Err("igui without a target".into()),
             (tenjiku::ActionKind::Travel, _) => {
                 let route: Vec<_> = action.route.iter().copied().map(tenjiku_coord).collect();
-                route_squares(from, &route, |c| Self::piece(game, c).is_some())
+                let mut squares = route_squares(from, &route, |c| Self::piece(game, c).is_some())?;
+                if squares.len() == 2
+                    && let Some(zone) = zone_landing(game, action)
+                {
+                    squares.insert(1, tenjiku_coord(zone));
+                }
+                Ok(squares)
             }
         }
     }
     fn promotes(action: &tenjiku::Action) -> bool {
         action.promote
     }
+}
+
+/// The visited square that the classic engine needs for a Tenjiku route
+/// that lands in the promotion zone only on an empty square before its end,
+/// while its start and end are outside the zone (a Lion route, or the
+/// step-and-return of a Lion, Horned Falcon or Soaring Eagle). Such a route
+/// offers promotion, and declining it uses the piece's first opportunity, so
+/// its effect differs from the direct route. The classic engine names it by
+/// the zone landing of lowest index among the equal current routes.
+fn zone_landing(game: &tenjiku::Game, action: &tenjiku::Action) -> Option<tenjiku::Square> {
+    let piece = game.position().piece(action.from)?;
+    let to = action.to()?;
+    let side = piece.side;
+    let (_, before) = action.route.split_last()?;
+    if piece.promoted
+        || !piece.base.promotable()
+        || side.in_zone(action.from.rank())
+        || side.in_zone(to.rank())
+        || !before.iter().any(|s| side.in_zone(s.rank()))
+    {
+        return None;
+    }
+    game.legal_actions()
+        .into_iter()
+        .filter_map(|other| match other.route.as_slice() {
+            [mid, end]
+                if other.from == action.from
+                    && *end == to
+                    && other.promote == action.promote
+                    && *mid != action.from
+                    && side.in_zone(mid.rank())
+                    && game.position().piece(*mid).is_none() =>
+            {
+                Some(*mid)
+            }
+            _ => None,
+        })
+        .min_by_key(|s| s.index())
 }
 
 /// Square label of the classic grammar ("7j").
@@ -264,16 +319,19 @@ pub fn play<G: ClassicGame>(game: &mut G::Game, choice: &G::Choice) -> Result<()
     let (actor, command) = G::command(choice, G::side_to_move(game));
     G::submit(game, actor, command, &mut || false)
 }
-/// The first current action with the same origin, final square and board
-/// after it as the classic move. Actions with equal boards have the same effect.
+/// The first current action with the classic text and board after it.
+/// Actions with one text and equal boards have the same effect.
 pub fn decode<G: ClassicGame>(game: &G::Game, text: &str, after: &str) -> Option<G::Choice> {
-    let (squares, _) = parse_move(text, G::WIDTH)?;
+    let (squares, promote) = parse_move(text, G::WIDTH)?;
     let ends = (squares[0], *squares.last()?);
     G::legal(game).into_iter().find(|choice| {
-        G::ends(choice) == ends && {
-            let mut next = game.clone();
-            play::<G>(&mut next, choice).is_ok() && signature::<G>(&next) == after
-        }
+        G::ends(choice) == ends
+            && G::promotes(choice) == promote
+            && encode::<G>(game, choice).is_ok_and(|t| t == text)
+            && {
+                let mut next = game.clone();
+                play::<G>(&mut next, choice).is_ok() && signature::<G>(&next) == after
+            }
     })
 }
 
@@ -471,7 +529,7 @@ impl<G: ClassicGame> Classic<G> {
             Some(G::CLASSIC),
             Some(G::profile(game)),
             Some("rules"),
-            Some(CLASSIC_RULES),
+            Some(G::rules(game)),
         ];
         if words.by_ref().take(5).map(Some).ne(expected) {
             return Err(malformed(&line, &reply));
@@ -841,6 +899,59 @@ mod tests {
             route_squares((1, 1), &[(1, 2), (1, 3), (1, 4)], |c| c == (1, 3)).unwrap(),
             vec![(1, 1), (1, 3), (1, 4)]
         );
+        // The origin is vacated while the piece moves: no capture there.
+        assert_eq!(
+            route_squares((1, 1), &[(1, 2), (1, 1), (2, 2)], |c| c == (1, 1)).unwrap(),
+            vec![(1, 1), (2, 2)]
+        );
+    }
+
+    #[test]
+    fn a_tenjiku_route_through_the_zone_names_its_zone_landing() {
+        let square = |file, rank| tenjiku::Square::new(file, rank).unwrap();
+        let piece = |id, side, base| tenjiku::Piece::new(id, side, base, false).unwrap();
+        let (sente, gote) = (tenjiku::Side::Sente, tenjiku::Side::Gote);
+        // A Sente Lion on rank f; rank e is the first rank of its zone.
+        let position = tenjiku::Position::from_diagram(
+            tenjiku::Profile::AdamsModern,
+            &[
+                (square(8, 6), piece(0, sente, tenjiku::Base::Ln)),
+                (square(16, 16), piece(1, sente, tenjiku::Base::K)),
+                (square(1, 1), piece(2, gote, tenjiku::Base::K)),
+                (square(2, 1), piece(3, gote, tenjiku::Base::P)),
+            ],
+            sente,
+            tenjiku::RootMetadata::diagram(0),
+        )
+        .unwrap();
+        let game = tenjiku::Game::from_root(position).unwrap();
+        let route = |route: &[tenjiku::Square], promote| tenjiku::Action {
+            kind: tenjiku::ActionKind::Travel,
+            from: square(8, 6),
+            route: route.to_vec(),
+            promote,
+            target: None,
+        };
+        let text = |action| encode::<Tenjiku>(&game, &action).unwrap();
+        // The direct route, and a route that stays outside the zone.
+        assert_eq!(text(route(&[square(7, 6)], false)), "8f-7f");
+        assert_eq!(text(route(&[square(8, 7), square(7, 6)], false)), "8f-7f");
+        // Through rank e: the zone landing of lowest index (7e before 8e).
+        assert_eq!(
+            text(route(&[square(8, 5), square(7, 6)], false)),
+            "8f-7e-7f"
+        );
+        assert_eq!(
+            text(route(&[square(7, 5), square(7, 6)], true)),
+            "8f-7e-7f+"
+        );
+        // A pass through the zone.
+        assert_eq!(
+            text(route(&[square(9, 5), square(8, 6)], false)),
+            "8f-7e-8f"
+        );
+        assert_eq!(text(route(&[square(9, 7), square(8, 6)], false)), "8f-8f");
+        round_trip::<Tenjiku>(&game);
     }
 
     #[test]

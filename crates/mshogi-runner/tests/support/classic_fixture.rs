@@ -140,6 +140,8 @@ fn main() {
     };
     let rules = if mode == "other-rules" {
         "harmonized"
+    } else if game == "tenjiku" {
+        profile
     } else {
         "historical"
     };

@@ -1,11 +1,11 @@
 ---
 id: MSH-295
 title: Classic mShogi Benchmark Engine Interface
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:18:00Z'
-updated_date: '2026-12-01T18:51:00Z'
+updated_date: '2026-12-01T18:58:00Z'
 labels:
   - tooling
   - harness

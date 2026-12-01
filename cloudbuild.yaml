@@ -1,0 +1,92 @@
+# Linux build and observation run for the classic-benchmark branch.
+#
+#   gcloud builds submit . --project mshogi --config cloudbuild.yaml
+#
+# Builds the headless console twice (default dialect and the original
+# premake -ansi -pedantic flags), records toolchain and executable hashes,
+# runs the fixed-depth observations (twice, plus once with the other build),
+# then runs the read-only probe. Results go to
+# gs://mshogi-experiments-216675633801/runs/msh-294/<build id>/.
+# See benchmark/README.md.
+steps:
+  - name: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -uo pipefail
+        mkdir -p out
+        apt-get update -qq
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq g++ make libboost-dev time >/dev/null 2>&1
+        {
+          echo "# image: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b"
+          . /etc/os-release; echo "# os: $$PRETTY_NAME"
+          g++ --version | head -n 1
+          dpkg-query -W -f='$${Package}=$${Version}\n' g++ g++-13 libstdc++6 libboost-dev libboost1.83-dev make
+          nproc; uname -m
+        } > out/toolchain.txt 2>&1
+        cat out/toolchain.txt
+
+        # Warning inventory of the unchanged sources (syntax only)
+        for f in $$(find src/Engine src/Console -name '*.cpp' -not -path '*DaiDaiShogi*' -not -path '*ToriShogi*'); do
+          g++ -fsyntax-only -Wall -Wextra -Isrc/Console -Isrc/Engine $$(find src/Engine/PieceTypes -type d -not -path '*DaiDaiShogi*' -not -path '*ToriShogi*' | sed 's/^/-I/') $$f 2>&1
+        done > out/warnings-wall-wextra.log
+        grep -o '\[-W[a-z0-9=-]*\]' out/warnings-wall-wextra.log | sort | uniq -c | sort -rn > out/warnings-summary.txt
+        cat out/warnings-summary.txt
+
+        # Two builds: default dialect, and the original premake Release flags
+        make -f benchmark/headless.mk -j8 BUILD_DIR=build/default CXXFLAGS="-O2 -DNDEBUG" all probe > out/build-default.log 2>&1 || exit 1
+        make -f benchmark/headless.mk -j8 BUILD_DIR=build/ansi CXXFLAGS="-O2 -DNDEBUG -ansi -pedantic -Wno-variadic-macros" all > out/build-ansi.log 2>&1 || { echo "ANSI BUILD FAILED"; tail -30 out/build-ansi.log; }
+        sha256sum build/*/mShogiConsole build/*/probe 2>/dev/null | tee out/sha256.txt
+        ls -l build/*/mShogiConsole
+
+        # Fixed-depth observations: default build twice, ansi build once
+        ( SESSION_TIMEOUT=900 bash benchmark/observe.sh build/default/mShogiConsole out/obs-default > out/obs-default.log 2>&1 ) &
+        ( SESSION_TIMEOUT=900 bash benchmark/observe.sh build/default/mShogiConsole out/obs-default-repeat > out/obs-default-repeat.log 2>&1 ) &
+        if [ -x build/ansi/mShogiConsole ]; then
+          ( SESSION_TIMEOUT=900 bash benchmark/observe.sh build/ansi/mShogiConsole out/obs-ansi > out/obs-ansi.log 2>&1 ) &
+        fi
+        wait
+        for d in obs-default-repeat obs-ansi; do
+          [ -d out/$$d ] || continue
+          echo "=== diff obs-default vs $$d (Search Time lines removed) ==="
+          for f in out/obs-default/*.txt; do
+            n=$$(basename $$f)
+            diff <(grep -v '^Search Time' $$f) <(grep -v '^Search Time' out/$$d/$$n) > /dev/null && echo "same $$n" || echo "DIFFERENT $$n"
+          done
+        done | tee out/reproducibility.txt
+
+        for d in obs-default obs-default-repeat obs-ansi; do
+          [ -d out/$$d ] && tar czf out/$$d.tgz -C out $$d
+        done
+        cp out/obs-default/summary.txt out/summary-default.txt
+
+        # Probe: destinations, then timing runs one at a time
+        P=build/default/probe
+        {
+          for g in chushogi tenjikushogi; do echo "=== dests $$g"; $$P dests $$g; done
+          for g in chushogi tenjikushogi; do
+            for pair in 0:3 1:30 100:30 1000:30 5000:30; do
+              ms=$${pair%%:*}; dp=$${pair##*:}
+              echo "=== timed $$g iter-deep depth=$$dp stop=$$ms start"
+              timeout 300 $$P timed $$g iter-deep $$dp $$ms 0 1 again 2>&1 | grep -v '^Search depth' | grep -E '^\[|^prefix|Nodes Searched|Quiescent Nodes|Score Estimate|^1\. |Search Time'
+            done
+            echo "=== timed $$g iter-deep depth30 stop=1000 after 6 plies"
+            timeout 300 $$P timed $$g iter-deep 30 1000 6 1 again 2>&1 | grep -v '^Search depth' | grep -E '^\[|^prefix|Nodes Searched|Quiescent Nodes|Score Estimate|^1\. |Search Time'
+            for s in iter-deep-pvm alpha-beta-memory principle-var-mem alpha-beta; do
+              echo "=== timed $$g $$s depth30 stop=1000 start"
+              timeout 300 $$P timed $$g $$s 30 1000 0 1 again 2>&1 | grep -v '^Search depth' | grep -E '^\[|^prefix|Nodes Searched|Quiescent Nodes|Score Estimate|^1\. |Search Time'
+            done
+          done
+        } > out/probe.txt 2>&1
+        cat out/probe.txt
+        echo DONE
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3000s
+artifacts:
+  objects:
+    location: gs://mshogi-experiments-216675633801/runs/msh-294/$BUILD_ID/
+    paths:
+      - out/**

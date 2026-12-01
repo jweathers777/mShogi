@@ -9,11 +9,16 @@
 //! cargo run --release -p mshogi-runner --example classic_tenjiku_check -- \
 //!   <mshogi-classic-engine> <adams|muller> walk <games> <plies> <seed>
 //! cargo run ... -- <engine> <profile> random <positions> <seed>
+//! cargo run ... -- <engine> <profile> fixtures docs/m4/tenjiku/fixtures.json
 //! ```
 //! `walk` plays seeded random games from the standard start. `random` checks
 //! seeded random diagrams, which reach board edges and rare piece contacts.
-//! The exit status is 1 when a difference exists; each difference is printed
-//! with a reproduction (the setup line or the move history).
+//! `fixtures` checks the classic engine directly against the expectations of
+//! the independent corpus. The exit status is 1 when a difference exists;
+//! each difference is printed with a reproduction (the setup line or the
+//! move history).
+mod fixtures;
+
 use mshogi_core::tenjiku::{
     Base, Conclusion, Game, Piece, Position, Profile, PromotionRight, RootMetadata, Side, Square,
 };
@@ -366,8 +371,8 @@ fn random(program: &str, profile: Profile, count: usize, seed: u64) -> bool {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let usage =
-        "usage: <engine> <adams|muller> walk <games> <plies> <seed> | random <positions> <seed>";
+    let usage = "usage: <engine> <adams|muller> walk <games> <plies> <seed> \
+        | random <positions> <seed> | fixtures <fixtures.json>";
     let profile = match args.get(1).map(String::as_str) {
         Some("adams") => Profile::AdamsModern,
         Some("muller") => Profile::MullerCompleted,
@@ -383,6 +388,7 @@ fn main() {
             number(5),
         ),
         Some("random") => random(&args[0], profile, number(3) as usize, number(4)),
+        Some("fixtures") => fixtures::run(&args[0], profile, args.get(3).expect(usage)),
         _ => panic!("{usage}"),
     };
     std::process::exit(i32::from(!ok));

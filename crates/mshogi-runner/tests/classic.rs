@@ -325,7 +325,13 @@ fn bridge_supervises_the_adapter_process() {
     else {
         panic!("a hung search must be a failure")
     };
-    assert_eq!(failure.kind, FailureKind::Timeout);
+    // On Windows the hung fixture outlives the killed adapter and holds the
+    // inherited pipes, so the bridge reports the cleanup instead. Either way
+    // the request is an unscored failure.
+    assert!(
+        matches!(failure.kind, FailureKind::Timeout | FailureKind::Cleanup),
+        "{failure:?}"
+    );
 }
 
 fn classic_game(mode: &str) -> mshogi_runner::experiments::ValidatedReport {

@@ -12,7 +12,7 @@ harmonization), MSH-298 and MSH-299 (comparisons).
 | --- | --- |
 | `legacy-cpp` (tag, `941cd4dc37e6e6210d4f993c96a553753e228b19`) | The untouched historical sources. Never move it. |
 | `classic-benchmark-build-v1` (tag, `0af6ea5229cd16157b2dae62e1a99bdd924dc985`) | The build-fixed, rule-unchanged revision from MSH-294: the headless build, observation script, probe and Cloud Build config. No source file differs from the tag `legacy-cpp`. |
-| `classic-benchmark-interface-v1` (tag, `CLASSIC_INTERFACE_SHA`) | The interface-ready, rule-unchanged revision from MSH-295: `benchmark/interface.cpp` and its checks. No source file differs from the tag `legacy-cpp`. |
+| `classic-benchmark-interface-v1` (tag, `c1b851131dffd2b8d892a900801df783aa6cf383`) | The interface-ready, rule-unchanged revision from MSH-295: `benchmark/interface.cpp` and its checks. No source file differs from the tag `legacy-cpp`. |
 | `classic-benchmark` (branch) | The tag plus build fixes, the headless build, the interface and the approved rule changes. Pushed to `origin`. |
 | `main` | Everything else: task claims and notes, this guide, harness code, adapters, reports. |
 
@@ -174,6 +174,12 @@ deadline overrun. Record the classic commit, the SHA-256 of
 `mshogi-classic-engine` and of `mshogi-classic` in every task that uses the
 benchmark. The strength manifest records the classic engine beside an
 `mshogi-classic` participant.
+
+At `classic-benchmark-interface-v1` the Linux reference build (the
+`cloudbuild-interface.yaml` recipe) gives `mshogi-classic-engine` SHA-256
+`08726c2ef71187c321c6414e4eaa416afb3e637fbf32c5ba8a3bc1e9c26d5af2`. Tenjiku
+depth 1 takes 1.5 to 1.9 seconds there, so the classic engine loses on time
+in Tenjiku at fast controls such as 10 + 0.2 or 20 + 0.5 seconds.
 
 ## Historical behavior that the benchmark must keep in mind
 

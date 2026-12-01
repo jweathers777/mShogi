@@ -12,6 +12,11 @@ path = "src/lib.rs"
 name = "mshogi-match"
 path = "src/main.rs"
 
+# Historical C++ engine behind the internal protocol (classic benchmark).
+[[bin]]
+name = "mshogi-classic"
+path = "src/classic_main.rs"
+
 [[bin]]
 name = "mshogi-runner-fixture"
 path = "tests/support/uci_fixture.rs"
@@ -36,6 +41,13 @@ workspace = true
 [[bin]]
 name = "mshogi-usi-fixture"
 path = "tests/support/usi_fixture.rs"
+test = false
+doc = false
+
+# Scripted classic-engine protocol child for adapter tests, never packaged.
+[[bin]]
+name = "mshogi-classic-fixture"
+path = "tests/support/classic_fixture.rs"
 test = false
 doc = false
 

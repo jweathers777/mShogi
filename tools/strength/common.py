@@ -54,6 +54,10 @@ def engine_identity(path):
     side = Path(str(path) + '.identity.json')
     if side.exists():
         identity['build'] = json.loads(side.read_text())
+    # The classic adapter plays the historical engine beside it (MSH-295).
+    classic = Path(path).with_name('mshogi-classic-engine')
+    if Path(path).name == 'mshogi-classic' and classic.exists():
+        identity['classic_engine'] = {'path': str(classic), 'sha256': file_hash(classic)}
     return identity
 
 

@@ -12,6 +12,7 @@ harmonization), MSH-298 and MSH-299 (comparisons).
 | --- | --- |
 | `legacy-cpp` (tag, `941cd4dc37e6e6210d4f993c96a553753e228b19`) | The untouched historical sources. Never move it. |
 | `classic-benchmark-build-v1` (tag, `0af6ea5229cd16157b2dae62e1a99bdd924dc985`) | The build-fixed, rule-unchanged revision from MSH-294: the headless build, observation script, probe and Cloud Build config. No source file differs from the tag `legacy-cpp`. |
+| `classic-benchmark-interface-v1` (tag, `CLASSIC_INTERFACE_SHA`) | The interface-ready, rule-unchanged revision from MSH-295: `benchmark/interface.cpp` and its checks. No source file differs from the tag `legacy-cpp`. |
 | `classic-benchmark` (branch) | The tag plus build fixes, the headless build, the interface and the approved rule changes. Pushed to `origin`. |
 | `main` | Everything else: task claims and notes, this guide, harness code, adapters, reports. |
 
@@ -77,6 +78,95 @@ No source file changed for the Linux build. g++ 13.3.0 gives only warnings:
 four `delete` calls through a base class without a virtual destructor (the
 last four are existing defects of the historical code and stay).
 
+## Engine interface (MSH-295)
+
+The harness plays the classic engine through the existing internal engine
+protocol, the runner and the strength commands. Nothing on `main` parses the
+old console. Two executables do the work:
+
+- `mshogi-classic-engine` (classic branch, `benchmark/interface.cpp`) links
+  the unchanged engine library. One line in, one reply line out. The protocol
+  is in the file header: `new <chu|tenjiku> <profile>`, `play <move>`,
+  `go depth <d> [movetime <ms>] [nodes <n>]`, `board`, `moves`, `roundtrip`,
+  `quit`. It refuses a second `new`: use a fresh process for each game.
+- `mshogi-classic` (`crates/mshogi-runner`, `src/classic.rs`) answers
+  `internal-search` requests like `mshogi`, for Chu and Tenjiku only. It
+  starts `mshogi-classic-engine` from its own directory.
+
+The runner is the only rules authority. It applies every move, its own and
+the classic engine's, to its game. The classic engine never plays its own
+search result: the adapter sends each new history action once, with `play`.
+The adapter keeps the history that the classic process has. A request that
+extends it sends only the new actions. Any other request, and every
+fixed-work request, starts a new classic process.
+
+**Move encoding.** The classic grammar is the origin, at most one visited
+square and the final square, with `+` for promotion (`7j-7h`, `6g-5f-6g`).
+A route landing before the last one appears only when it captures. Tenjiku
+igui is `origin-target-origin`. The board signature has one character per
+square in classic index order (file 1 rank a first): `.`, `b`/`w` for an
+unpromoted piece of the first/second player, `B`/`W` for a promoted one.
+
+**Synchronization checks.** After `new` the classic start board must equal
+the current standard board. After each `play` the classic board must equal
+the current board after the same action. The classic best move maps to the
+first current legal action with the same origin, final square and board
+after it. Such actions have the same effect. A refused action, a different
+board, a route that the classic notation cannot express, or a classic move
+without an equal current action is a typed failure with the squares in the
+message (`classic divergence: ...`). The runner records it as an unscored
+failure. The adapter never replaces a move.
+
+**Search and time.** The interface uses the historical `iter-deep` search
+with its default settings. The deadline and the node cap are tested only at
+the existing check point (every 300 interior nodes), through the abort path
+of the historical stop flag; `go` clears a previous stop. The search returns
+the best move of the last completed iteration. The time budget is the
+`time_ms` of the request, as for the current engine. The root move sort of
+each iteration has no check, so Tenjiku can overrun the budget by up to about
+2 seconds.
+
+**Telemetry.** The evaluator and search identities are
+`mshogi.classic-2005.material` and `mshogi.classic-2005.iter-deep`. The engine
+protocol accepts them for Chu and Tenjiku. `completed_depth` is the last
+completed iteration. `nodes` counts the classic interior nodes ("Nodes
+Searched") plus one root node per iteration, over all iterations. The classic
+engine has no node limit. The interface stops at the cap with a margin of 1,000
+nodes, and a count above the cap is a failure. Limit fixed work by depth
+(`--baseline-depth`) and give a large cap (`--baseline-nodes 5000000`, as the
+clocked runs do). The score is the classic score
+in classic material units, limited to the heuristic range; its sign depends on
+the iteration parity (see below). Use it only as a diagnostic. The principal
+variation is the chosen move only.
+
+**Profiles.** The adapter sends the current rules profile with `new`. At
+`classic-benchmark-interface-v1` the classic engine plays its historical rules
+for every profile (its reply says `rules historical`). MSH-296 and MSH-297
+change this. Until then, compare only positions where the classic and current
+rules agree; the synchronization checks stop a game where they do not.
+
+### Build and run
+
+```sh
+# classic-benchmark worktree (Linux, or Cloud Build as below)
+make -f benchmark/headless.mk CXXFLAGS="-O2 -DNDEBUG" interface
+gcloud builds submit . --project mshogi --config benchmark/cloudbuild-interface.yaml
+# main
+cargo build --release --locked -p mshogi-runner --bin mshogi-classic --bin mshogi-match --example strength
+cp <classic>/build/mshogi-classic-engine target/release/
+python3 -m tools.strength.cli match --game chu --candidate target/release/mshogi \
+  --baseline target/release/mshogi-classic --base 60 --increment 1.5 --out runs/TASK/classic
+```
+
+`benchmark/cloudbuild-interface.yaml` builds the interface on Linux and runs
+`benchmark/check_interface.py`. It checks that the interface and the console
+give the same move, score and node counts in the MSH-294 fixed-depth sessions,
+that every legal move comes back unchanged through the input grammar, and the
+deadline overrun. Record the classic commit, the SHA-256 of
+`mshogi-classic-engine` and of `mshogi-classic` in every task that uses the
+benchmark. The strength manifest records the classic engine beside an
+`mshogi-classic` participant.
+
 ## Historical behavior that the benchmark must keep in mind
 
 These facts come from the sources and from the MSH-294 measurements. Keep the
@@ -90,7 +180,8 @@ behavior; design around it.
 - **Time controls do not exist.** `SetSearchTime` and `SetSearchNodes` store a
   number that no search reads. The console has no `time` or `nodes` command.
   The only way to stop a search is `Engine::StopSearch()`, which sets a plain
-  boolean that the search reads every 300 interior nodes.
+  boolean that the search reads every 300 interior nodes. The interface adds
+  its deadline at this check point (see above).
 - **The stop flag stays set.** Nothing clears it except `Engine::SetGame`
   (a new game with a game name). After one stop, every later search in the
   same process stops at its first check.
@@ -119,7 +210,7 @@ behavior; design around it.
   moves. The input grammar starts with the source square and accepts a middle
   square (`7j-7i-7h`). The engine compares source, middle square, destination,
   mover, promotion and suicide flags exactly, so its own move text cannot be
-  played back. A compound action needs the square list from the `Move` object.
+  played back. The interface writes moves from the `Move` object instead.
 - **No end of input handling.** The console prints `No command given.` for ever
   at end of input. A harness must end every session with `quit`.
 - **Game end.** The engine draws on a third repetition and when only two kings

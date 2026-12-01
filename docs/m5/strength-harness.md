@@ -228,4 +228,19 @@ and receipts. Record costs and the GCS prefix in the Backlog task.
 
 The [classic benchmark](classic-benchmark.md) describes the historical
 `classic-benchmark` branch, its build and the facts that a comparison must
-respect. It is a historical comparison, not an independent opponent program.
+respect. It is an opt-in historical comparison, not an independent opponent
+program (see the roadmap). Build `mshogi-classic` and put the Linux
+`mshogi-classic-engine` from the classic branch beside it. Then pass
+`mshogi-classic` as `--candidate`, `--baseline` or `--engine` of `match`
+and `selfplay`, with clocks or a fixed depth:
+
+```sh
+cargo build --release --locked -p mshogi-runner --bin mshogi-classic
+python3 -m tools.strength.cli match --game tenjiku --profile adams --candidate ENGINE --baseline target/release/mshogi-classic --openings tools/strength/data/tenjiku-adams-openings-v1.json --base 60 --increment 1.5 --out runs/TASK/classic
+```
+
+The runner treats the classic engine like any participant: same clocks,
+replay and reports. A rules divergence stops the game as an unscored failure
+with the squares in its message. The manifest records the classic executable.
+Until MSH-296 and MSH-297 are done, the classic engine plays its historical
+rules for every profile.

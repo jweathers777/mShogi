@@ -11,6 +11,14 @@ use mshogi_search::root::{self, RootGame};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::fmt::Debug;
 
+/// Evaluator identity of the historical C++ engine of the classic benchmark
+/// (`docs/m5/classic-benchmark.md`). Its scores are in its own material
+/// units and are diagnostics only.
+pub const CLASSIC_EVALUATOR_ID: &str = "mshogi.classic-2005.material";
+/// Search identity of the historical C++ engine (iterative deepening over its
+/// memory-enhanced alpha-beta search).
+pub const CLASSIC_SEARCH_ID: &str = "mshogi.classic-2005.iter-deep";
+
 /// A game on the shared search core, as the engine protocol sees it.
 ///
 /// A constant or method here records a real difference between games.
@@ -219,6 +227,13 @@ impl<G: EngineGame> EngineTelemetry<G> {
     fn is_current(&self) -> bool {
         self.evaluator_id == G::EVALUATOR_ID && self.search_id == G::SEARCH_ID
     }
+    /// Current identity, or the historical engine for Chu and Tenjiku.
+    fn is_admitted(&self) -> bool {
+        self.is_current()
+            || (matches!(G::KIND, GameKind::Chu | GameKind::Tenjiku)
+                && self.evaluator_id == CLASSIC_EVALUATOR_ID
+                && self.search_id == CLASSIC_SEARCH_ID)
+    }
     /// Score from the analyzed side. A win or loss distance is not
     /// necessarily mate; an unknown identity has no label.
     pub fn score_label(&self) -> Option<String> {
@@ -323,7 +338,7 @@ impl<G: EngineGame> EngineResult<G> {
         };
         let limits = context.limits;
         let t = self.telemetry();
-        if !t.is_current()
+        if !t.is_admitted()
             || !G::valid_limits(limits)
             || t.perspective != G::record_side(record)
             || t.completed_depth > limits.depth

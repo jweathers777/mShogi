@@ -145,7 +145,8 @@ impl Response {
     pub fn into_result(self) -> ExecutionResult {
         self.result
     }
-    pub(crate) fn bind(mut self, request: &[u8]) -> Self {
+    /// Bind a response to the request line that it answers.
+    pub fn bind(mut self, request: &[u8]) -> Self {
         self.request_digest = digest(request);
         self
     }

@@ -13,6 +13,9 @@
 3. Timing: deadline searches at the start and in mid-game; the wall time of
    each request against its budget.
 
+Tenjiku runs both rules profiles (MSH-297): "tenjiku" is Adams, the console
+game "tenjikushogi"; "tenjiku-muller" is Muller, "tenjikushogi-muller".
+
 The exit status is 1 if a check fails. Output goes to stdout.
 """
 import re
@@ -21,8 +24,11 @@ import sys
 import time
 
 CONSOLE, INTERFACE = sys.argv[1], sys.argv[2]
-NAMES = {'chu': 'chushogi', 'tenjiku': 'tenjikushogi'}
-PROFILE = 'historical-check'
+NAMES = {'chu': 'chushogi', 'tenjiku': 'tenjikushogi', 'tenjiku-muller': 'tenjikushogi-muller'}
+# Protocol game and rules profile of each game
+PROTOCOL = {'chu': ('chu', 'historical-check'),
+            'tenjiku': ('tenjiku', 'mshogi.tenjiku.adams1999-modern.v1'),
+            'tenjiku-muller': ('tenjiku', 'mshogi.tenjiku.muller-completed.v1')}
 
 
 def console(game, plan):
@@ -48,7 +54,7 @@ def console(game, plan):
 class Interface:
     def __init__(self, game):
         self.p = subprocess.Popen([INTERFACE], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-        self.ask(f'new {game} {PROFILE}')
+        self.ask('new {} {}'.format(*PROTOCOL[game]))
 
     def ask(self, line):
         self.p.stdin.write(line + '\n')
@@ -97,9 +103,10 @@ def fixed_depth():
     sessions = [('chu', f'chu-start-d{d}', [(d, 1)]) for d in (1, 2, 3, 4, 5)]
     sessions += [('chu', 'chu-mid6-d4', [(2, 6), (4, 1)]), ('chu', 'chu-mid20-d4', [(2, 20), (4, 1)]),
                  ('chu', 'chu-d1-120', [(1, 120)])]
-    sessions += [('tenjiku', f'tenjiku-start-d{d}', [(d, 1)]) for d in (1, 2, 3)]
-    sessions += [('tenjiku', 'tenjiku-mid6-d2', [(1, 6), (2, 1)]),
-                 ('tenjiku', 'tenjiku-mid20-d2', [(1, 20), (2, 1)]), ('tenjiku', 'tenjiku-d1-80', [(1, 80)])]
+    for t in ('tenjiku', 'tenjiku-muller'):
+        sessions += [(t, f'{t}-start-d{d}', [(d, 1)]) for d in (1, 2, 3)]
+        sessions += [(t, f'{t}-mid6-d2', [(1, 6), (2, 1)]), (t, f'{t}-mid20-d2', [(1, 20), (2, 1)]),
+                     (t, f'{t}-d1-80', [(1, 80)])]
     failed = False
     for game, name, plan in sessions:
         a, b = console(game, plan), interface(game, plan)
@@ -116,7 +123,7 @@ def fixed_depth():
 
 def round_trip():
     failed = False
-    for game, plies in (('chu', 120), ('tenjiku', 80)):
+    for game, plies in (('chu', 120), ('tenjiku', 80), ('tenjiku-muller', 80)):
         engine = Interface(game)
         checked = 0
         for ply in range(plies + 1):
@@ -138,7 +145,8 @@ def round_trip():
 
 
 def timing():
-    for game, prefix in (('chu', 0), ('chu', 30), ('tenjiku', 0), ('tenjiku', 30)):
+    for game, prefix in (('chu', 0), ('chu', 30), ('tenjiku', 0), ('tenjiku', 30),
+                         ('tenjiku-muller', 0), ('tenjiku-muller', 30)):
         for budget in (100, 1000, 3000):
             engine = Interface(game)
             for _ in range(prefix):

@@ -53,7 +53,14 @@ probe: $(PROBE_BIN)
 $(PROBE_BIN): benchmark/probe.cpp $(ENGINE_LIB)
 	$(CXX) $(CXXFLAGS) -std=c++11 -pthread $(ENGINE_INCLUDES) $^ -o $@
 
+# Machine interface for the harness on main (benchmark/interface.cpp, MSH-295).
+INTERFACE_BIN := $(BUILD_DIR)/mshogi-classic-engine
+interface: $(INTERFACE_BIN)
+
+$(INTERFACE_BIN): benchmark/interface.cpp $(ENGINE_LIB)
+	$(CXX) $(CXXFLAGS) -std=c++11 $(ENGINE_INCLUDES) $^ -o $@
+
 clean:
 	rm -rf $(BUILD_DIR)
 
-.PHONY: all probe clean
+.PHONY: all probe interface clean

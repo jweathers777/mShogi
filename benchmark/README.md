@@ -23,12 +23,31 @@ kind of change in its own commit.
 
 No file under `src/` changed. The sources compile as they are with g++ 13.3.0.
 
+## Files added by MSH-295
+
+| File | Purpose |
+| --- | --- |
+| `benchmark/interface.cpp` | Machine interface `mshogi-classic-engine` for the harness on `main`. Protocol in the file header. |
+| `benchmark/check_interface.py` | Fixed-depth equality of console and interface, move round trip, deadline timing. |
+| `benchmark/cloudbuild-interface.yaml` | Linux build of the interface and the checks on Cloud Build. |
+
+The interface links the unchanged engine library. It plays the historical
+`iter-deep` search with its default settings. A class derived from
+`AlphaBetaMemory` reads the statistics of each iteration and tests the
+deadline and the node cap at the existing check point (every 300 interior
+nodes), through the abort path of the historical stop flag. Moves go in
+through `Engine::MakeMove` (the input grammar) and out as source, visited
+square, destination and promotion. Use one process for each game: the
+transposition tables are only empty in a fresh process, so `new` is refused
+after the first game. On Linux the interface stops when its parent process
+stops.
+
 ## Build
 
 Needs g++ and Boost headers (`libboost-dev`). Run from the repository root:
 
 ```sh
-make -f benchmark/headless.mk CXXFLAGS="-O2 -DNDEBUG" all probe
+make -f benchmark/headless.mk CXXFLAGS="-O2 -DNDEBUG" all probe interface
 build/mShogiConsole
 ```
 
@@ -41,12 +60,16 @@ ignores files named `Makefile`, so the makefile has another name.
 
 ```sh
 gcloud builds submit . --project mshogi --config cloudbuild.yaml
+gcloud builds submit . --project mshogi --config benchmark/cloudbuild-interface.yaml
 ```
 
 The base image is pinned by digest. The build prints compiler, package
 versions, executable SHA-256, observation reproducibility and probe output,
 and uploads them to
-`gs://mshogi-experiments-216675633801/runs/msh-294/<build id>/`.
+`gs://mshogi-experiments-216675633801/runs/msh-294/<build id>/`. The second
+builds the interface and runs `benchmark/check_interface.py`; it uploads the
+results and `mshogi-classic-engine` to
+`gs://mshogi-experiments-216675633801/runs/msh-295/<build id>/`.
 Never commit these results.
 
 ## Console facts that matter for observations

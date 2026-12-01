@@ -1,0 +1,41 @@
+# Linux build and checks of the machine interface (MSH-295).
+#
+#   gcloud builds submit . --project mshogi --config benchmark/cloudbuild-interface.yaml
+#
+# Builds the console, the probe and mshogi-classic-engine with the reference
+# flags, records toolchain and executable hashes, and runs
+# benchmark/check_interface.py (console/interface fixed-depth equality,
+# move round trip, deadline timing). Results and the executable go to
+# gs://mshogi-experiments-216675633801/runs/msh-295/<build id>/.
+steps:
+  - name: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -uo pipefail
+        mkdir -p out
+        apt-get update -qq
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq g++ make libboost-dev python3 >/dev/null 2>&1
+        {
+          echo "# image: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b"
+          g++ --version | head -n 1
+          dpkg-query -W -f='$${Package}=$${Version}\n' g++ libboost-dev make python3
+          nproc; uname -m
+        } > out/toolchain.txt 2>&1
+        cat out/toolchain.txt
+        make -f benchmark/headless.mk -j8 CXXFLAGS="-O2 -DNDEBUG" all probe interface > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+        sha256sum build/mShogiConsole build/probe build/mshogi-classic-engine | tee out/sha256.txt
+        cp build/mshogi-classic-engine out/
+        python3 benchmark/check_interface.py build/mShogiConsole build/mshogi-classic-engine > out/check.txt 2>&1
+        echo "check exit $$?" >> out/check.txt
+        cat out/check.txt
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3600s
+artifacts:
+  objects:
+    location: gs://mshogi-experiments-216675633801/runs/msh-295/$BUILD_ID/
+    paths:
+      - out/**

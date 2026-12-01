@@ -13,8 +13,11 @@
 // index order (file 1 rank a first): "." empty, "b"/"w" an unpromoted piece
 // of the first/second player, "B"/"W" a promoted piece.
 //
-//   new <chu|tenjiku> <profile>  -> ready <game> <profile> rules historical
+//   new <chu|tenjiku> <profile>  -> ready <game> <profile> rules <rules>
 //                                   board <signature>
+//                                   (Tenjiku plays the selected current
+//                                   profile, and <rules> is its identity;
+//                                   Chu plays its historical rules)
 //   play <move>                  -> ok <signature> | error ...
 //                                   (plays the legal move with this text)
 //   go depth <d> [movetime <ms>] [nodes <n>]
@@ -79,6 +82,7 @@
 #include "Piece.hpp"
 #include "Searches.hpp"
 #include "TenjikuShogi.hpp"
+#include "TenjikuBoard.hpp"
 
 using namespace std;
 typedef chrono::steady_clock Clock;
@@ -320,6 +324,17 @@ private:
          Error("usage: new <chu|tenjiku> <profile>");
          return;
       }
+      string rules = "historical";
+      if (game == "tenjiku") {
+         // The Tenjiku profiles of the current rules (MSH-297)
+         if (profile == "mshogi.tenjiku.muller-completed.v1")
+            name = "tenjikushogi-muller";
+         else if (profile != "mshogi.tenjiku.adams1999-modern.v1") {
+            Error("unknown tenjiku profile " + profile);
+            return;
+         }
+         rules = profile;
+      }
       // The transposition tables are only empty in a fresh process.
       if (mStarted) {
          Error("a new game needs a fresh process");
@@ -331,8 +346,8 @@ private:
       }
       mEngine.RestartGame();
       mStarted = true;
-      mOut << "ready " << game << " " << profile << " rules historical board "
-           << Signature() << endl;
+      mOut << "ready " << game << " " << profile << " rules " << rules
+           << " board " << Signature() << endl;
    }
 
    void Play(istringstream& in)
@@ -516,6 +531,15 @@ private:
          TenjikuShogi::Placement p;
          p.square = eq == string::npos ? -1 : SquareIndex(item.substr(0, eq));
          string token = eq == string::npos ? "" : item.substr(eq + 1);
+         p.right = TenjikuBoard::RIGHT_UNSEEN;
+         if (!token.empty() && token[token.size() - 1] == '!') {
+            p.right = TenjikuBoard::RIGHT_DECLINED;
+            token.erase(token.size() - 1);
+         }
+         else if (!token.empty() && token[token.size() - 1] == '~') {
+            p.right = TenjikuBoard::RIGHT_CONSUMED;
+            token.erase(token.size() - 1);
+         }
          p.promoted = !token.empty() && token[token.size() - 1] == '+';
          if (p.promoted) token.erase(token.size() - 1);
          p.color = token.empty() ? -1 : token[0] == 'b' ? 0

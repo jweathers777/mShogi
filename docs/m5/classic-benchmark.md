@@ -11,6 +11,7 @@ harmonization), MSH-298 and MSH-299 (comparisons).
 | Ref | Content |
 | --- | --- |
 | `legacy-cpp` (tag, `941cd4dc37e6e6210d4f993c96a553753e228b19`) | The untouched historical sources. Never move it. |
+| `classic-benchmark-build-v1` (tag, `0af6ea5229cd16157b2dae62e1a99bdd924dc985`) | The build-fixed, rule-unchanged revision from MSH-294: the headless build, observation script, probe and Cloud Build config. No source file differs from the tag `legacy-cpp`. |
 | `classic-benchmark` (branch) | The tag plus build fixes, the headless build, the interface and the approved rule changes. Pushed to `origin`. |
 | `main` | Everything else: task claims and notes, this guide, harness code, adapters, reports. |
 
@@ -22,9 +23,8 @@ harmonization), MSH-298 and MSH-299 (comparisons).
   the task branch into `classic-benchmark` and push. Record the classic commit
   SHA in the task.
 - Backlog and `tools/` do not exist on `classic-benchmark`. The repository
-  pre-commit hook runs `tools/checks.py` of the current worktree, so it cannot
-  run on a classic worktree. Check classic changes with the Cloud Build run
-  below.
+  pre-commit hook prints a note and skips its checks in a checkout without
+  `tools/checks.py`. Check classic changes with the Cloud Build run below.
 - Only one worker changes `classic-benchmark` at a time. Check
   `git log origin/classic-benchmark` and the task assignees before you start.
   Do not touch another worker's branch or worktree.

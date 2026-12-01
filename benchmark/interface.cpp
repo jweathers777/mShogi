@@ -41,7 +41,11 @@
 //                                   squares in signature order)
 //   effects                      -> effect <move> <status> <changes>
 //                                   (one line for each legal move;
-//                                   changes: <square>=<token>,... or "-")
+//                                   changes: <square>=<token>,... or "-";
+//                                   status key-error when the keys after
+//                                   the move differ from keys computed from
+//                                   scratch, unmake-error when unmake does
+//                                   not restore the position and its keys)
 //                                   then effects <count>
 //   quit, or end of input        -> exit 0
 //
@@ -602,9 +606,15 @@ private:
          if (!copy) distinct.push_back(moves[i]);
       }
       int status = GamePtr()->mStatus;
+      TenjikuBoard* board = dynamic_cast<TenjikuBoard*>(BoardPtr());
+      uint64 hash = board->mHashKey, position = board->mPositionKey;
       for (size_t i = 0; i < distinct.size(); i++) {
          Move move(distinct[i]);
          GamePtr()->MakeMove(&move);
+         uint64 hash_after, position_after;
+         board->ComputeKeys(hash_after, position_after);
+         bool keys = hash_after == board->mHashKey &&
+                     position_after == board->mPositionKey;
          string changes;
          for (int s = 0; s < size; s++) {
             string token = game->Token(s);
@@ -615,8 +625,14 @@ private:
          int after = GamePtr()->mStatus;
          GamePtr()->UnmakeMove(&move);
          GamePtr()->mStatus = status;
-         mOut << "effect " << Encode(move) << " " << Status(after) << " "
-              << (changes.empty() ? "-" : changes) << endl;
+         bool restored = board->mHashKey == hash &&
+                         board->mPositionKey == position;
+         for (int s = 0; s < size && restored; s++)
+            restored = game->Token(s) == before[s];
+         mOut << "effect " << Encode(move) << " "
+              << (!keys ? "key-error" : !restored ? "unmake-error"
+                                                  : Status(after))
+              << " " << (changes.empty() ? "-" : changes) << endl;
       }
       mOut << "effects " << distinct.size() << endl;
    }

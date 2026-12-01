@@ -180,6 +180,28 @@ uint64 TenjikuBoard::RightKey(const Piece* piece, int square) const
 
 //--------------------------------------------------------------------------
 //       Class:  TenjikuBoard
+//      Method:  ComputeKeys
+// Description:  Keys of the current position computed from scratch; make
+//               and unmake keep them incrementally
+//--------------------------------------------------------------------------
+void TenjikuBoard::ComputeKeys(uint64& hash, uint64& position) const
+{
+   hash = position = 0;
+   for (int square = 0; square < mCells; square++) {
+      Piece* piece = mSquares[square];
+      if (piece) {
+         position ^= IdentityKey(piece, square);
+         hash ^= IdentityKey(piece, square) ^ RightKey(piece, square);
+      }
+   }
+   if (mSideToMove == WHITE) {
+      position ^= mSideKey;
+      hash ^= mSideKey;
+   }
+}
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuBoard
 //      Method:  ResetState
 // Description:  Compute the keys of the current position and start its
 //               history with the given side to move. Rights must be set.
@@ -187,19 +209,7 @@ uint64 TenjikuBoard::RightKey(const Piece* piece, int square) const
 void TenjikuBoard::ResetState(int side)
 {
    mSideToMove = side;
-   mPositionKey = 0;
-   mHashKey = 0;
-   for (int square = 0; square < GetSize(); square++) {
-      Piece* piece = mSquares[square];
-      if (piece) {
-         mPositionKey ^= IdentityKey(piece, square);
-         mHashKey ^= IdentityKey(piece, square) ^ RightKey(piece, square);
-      }
-   }
-   if (side == WHITE) {
-      mPositionKey ^= mSideKey;
-      mHashKey ^= mSideKey;
-   }
+   ComputeKeys(mHashKey, mPositionKey);
    mKnown.clear();
    mKnown[mPositionKey] = 1;
    mUndo.clear();

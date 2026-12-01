@@ -55,6 +55,7 @@ public:
    void SetPieces(std::vector<Piece>* pieces);
    void ClearRights();
    void ResetState(int side);
+   void ComputeKeys(uint64& hash, uint64& position) const;
 
    int  Original(const Piece* piece) const;
    int  Right(const Piece* piece) const;

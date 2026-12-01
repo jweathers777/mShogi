@@ -1,6 +1,11 @@
 #!/bin/sh
 # Fast checks only. Pushes intentionally have no hook.
 root=$(git rev-parse --show-toplevel) || exit 1
+# Branches derived from the legacy-cpp tag (classic-benchmark) have no checks.
+if [ ! -f "$root/tools/checks.py" ]; then
+    echo "pre-commit: no tools/checks.py in this checkout; skipping checks"
+    exit 0
+fi
 if command -v python3 >/dev/null 2>&1; then
     exec python3 "$root/tools/checks.py" hook
 fi

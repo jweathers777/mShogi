@@ -16,6 +16,7 @@
 //   new <chu|tenjiku> <profile>  -> ready <game> <profile> rules historical
 //                                   board <signature>
 //   play <move>                  -> ok <signature> | error ...
+//                                   (plays the legal move with this text)
 //   go depth <d> [movetime <ms>] [nodes <n>]
 //                                -> info ... (one line for each iteration)
 //                                   bestmove <move> after <signature> depth <c>
@@ -25,6 +26,7 @@
 //   board                        -> board <side> <signature> <key> <status>
 //   moves                        -> moves <count> <move>...
 //   roundtrip                    -> roundtrip ok <count> | roundtrip fail ...
+//                                   (every legal move has its own valid text)
 //   quit, or end of input        -> exit 0
 //
 // Search: the historical "iter-deep" search (iterative deepening over
@@ -33,7 +35,8 @@
 // the deadline and node-cap test at the existing check point (every 300
 // interior nodes), through the same abort path as Engine::StopSearch(). It
 // does not change move generation, ordering, evaluation, quiescence or the
-// transposition tables. "nodes" counts the interior nodes of the engine
+// transposition tables. The deadline is tested only after the first
+// completed iteration, so a timed search always has a move. "nodes" counts the interior nodes of the engine
 // ("Nodes Searched") plus one root node for each iteration, over all
 // iterations of the request; "qnodes" are the quiescence nodes.
 ////////////////////////////////////////////////////////////////////////////////
@@ -42,6 +45,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
+#include <set>
 #include <sstream>
 #include <streambuf>
 #include <string>
@@ -163,7 +167,8 @@ private:
    bool Expired()
    {
       return CapReached(mNodes) ||
-             (mHasDeadline && Clock::now() >= mDeadline);
+             (mHasDeadline && !mIterations.empty() &&
+              Clock::now() >= mDeadline);
    }
 
    Game* mpObservedGame;
@@ -179,7 +184,7 @@ ObservedSearch* ObservedSearch::sCurrent = 0;
 class Interface
 {
 public:
-   Interface(ostream& out) : mOut(out), mStarted(false) {}
+   Interface(ostream& out) : mOut(out), mStarted(false), mSide(0) {}
 
    bool Handle(const string& line)
    {
@@ -273,7 +278,7 @@ private:
    void LegalMoves(vector<Move>& moves)
    {
       vector<Move> generated;
-      int side = mEngine.GetSide();
+      int side = mSide;
       GamePtr()->mpMoveGenerator->GenerateMoves(generated, side);
       for (size_t i = 0; i < generated.size(); i++) {
          if (!generated[i].mValidate ||
@@ -315,10 +320,19 @@ private:
          Error("malformed move");
          return;
       }
-      if (!mEngine.MakeMove(text)) {
-         Error("illegal " + text);
+      // The engine parser loses the second victim of a Lion double capture
+      // and skips the Lion-capture rules, so play the generated move itself,
+      // as the engine plays its own moves.
+      vector<Move> moves, found;
+      LegalMoves(moves);
+      for (size_t i = 0; i < moves.size(); i++)
+         if (Encode(moves[i]) == text) found.push_back(moves[i]);
+      if (found.size() != 1) {
+         Error((found.empty() ? "illegal " : "ambiguous ") + text);
          return;
       }
+      GamePtr()->MakeMove(&found[0]);
+      mSide = 1 - mSide;
       mOut << "ok " << Signature() << endl;
    }
 
@@ -349,7 +363,7 @@ private:
       search->Begin(movetime >= 0, start + chrono::milliseconds(movetime),
                     nodes);
       mEngine.SetSearchDepth((int)depth);
-      int side = mEngine.GetSide();
+      int side = mSide;
       Move* best = static_cast<Search*>(search)->GetBestMove(side);
       double elapsed =
          chrono::duration<double, milli>(Clock::now() - start).count();
@@ -392,7 +406,7 @@ private:
          "in_progress", "black_win", "white_win", "draw"
       };
       int code = GamePtr()->mStatus;
-      mOut << "board " << mEngine.GetSide() << " " << Signature() << " "
+      mOut << "board " << mSide << " " << Signature() << " "
            << BoardPtr()->mHashKey << " "
            << (code >= 0 && code <= 3 ? status[code] : "unknown") << endl;
    }
@@ -407,26 +421,21 @@ private:
       mOut << endl;
    }
 
-   // Every legal move must come back unchanged through the input grammar
-   // and the legality check that "play" uses.
+   // Every legal move must have valid text that no other legal move has,
+   // so that "play" finds exactly the move that the search chose.
    void RoundTrip()
    {
       vector<Move> moves;
       LegalMoves(moves);
-      int side = mEngine.GetSide();
+      set<string> texts;
       for (size_t i = 0; i < moves.size(); i++) {
          string text = Encode(moves[i]);
          if (!ValidMove(text)) {
             mOut << "roundtrip fail " << text << " grammar" << endl;
             return;
          }
-         Move* parsed = GamePtr()->ParseMove(text);
-         bool same = parsed && GamePtr()->IsLegal(parsed, side) &&
-                     *parsed == moves[i] &&
-                     parsed->mCaptures == moves[i].mCaptures;
-         delete parsed;
-         if (!same) {
-            mOut << "roundtrip fail " << text << " differs" << endl;
+         if (!texts.insert(text).second) {
+            mOut << "roundtrip fail " << text << " ambiguous" << endl;
             return;
          }
       }
@@ -436,6 +445,7 @@ private:
    ostream& mOut;
    Engine mEngine;
    bool mStarted;
+   int mSide;  // Side to move; the engine record is not used
 };
 
 int main()

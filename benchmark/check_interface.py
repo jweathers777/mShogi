@@ -7,8 +7,9 @@
    fresh process each (the MSH-294 observation sessions with default
    settings). Every search must give the same move, score, interior nodes of
    the last iteration and quiescence nodes.
+   Long depth-1 sessions pass positions with Lion double captures.
 2. Round trip: at the start and along depth-1 games, every legal move must
-   come back unchanged through the input grammar ("roundtrip").
+   have its own valid text ("roundtrip"), so "play" finds the searched move.
 3. Timing: deadline searches at the start and in mid-game; the wall time of
    each request against its budget.
 
@@ -94,10 +95,11 @@ def interface(game, plan):
 
 def fixed_depth():
     sessions = [('chu', f'chu-start-d{d}', [(d, 1)]) for d in (1, 2, 3, 4, 5)]
-    sessions += [('chu', 'chu-mid6-d4', [(2, 6), (4, 1)]), ('chu', 'chu-mid20-d4', [(2, 20), (4, 1)])]
+    sessions += [('chu', 'chu-mid6-d4', [(2, 6), (4, 1)]), ('chu', 'chu-mid20-d4', [(2, 20), (4, 1)]),
+                 ('chu', 'chu-d1-120', [(1, 120)])]
     sessions += [('tenjiku', f'tenjiku-start-d{d}', [(d, 1)]) for d in (1, 2, 3)]
     sessions += [('tenjiku', 'tenjiku-mid6-d2', [(1, 6), (2, 1)]),
-                 ('tenjiku', 'tenjiku-mid20-d2', [(1, 20), (2, 1)])]
+                 ('tenjiku', 'tenjiku-mid20-d2', [(1, 20), (2, 1)]), ('tenjiku', 'tenjiku-d1-80', [(1, 80)])]
     failed = False
     for game, name, plan in sessions:
         a, b = console(game, plan), interface(game, plan)

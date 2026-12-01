@@ -35,12 +35,15 @@ The interface links the unchanged engine library. It plays the historical
 `iter-deep` search with its default settings. A class derived from
 `AlphaBetaMemory` reads the statistics of each iteration and tests the
 deadline and the node cap at the existing check point (every 300 interior
-nodes), through the abort path of the historical stop flag. Moves go in
-through `Engine::MakeMove` (the input grammar) and out as source, visited
-square, destination and promotion. Use one process for each game: the
-transposition tables are only empty in a fresh process, so `new` is refused
-after the first game. On Linux the interface stops when its parent process
-stops.
+nodes), through the abort path of the historical stop flag. The deadline is
+tested only after the first completed iteration. Moves are written from the
+`Move` object (source, visited square, destination, promotion). `play` applies
+the one legal move with the given text through `Game::MakeMove`, as the
+engine applies its own moves; it does not use the engine parser, which loses
+the second victim of a Lion double capture and skips the Lion-capture rules.
+Use one process for each game: the transposition tables are only empty in a
+fresh process, so `new` is refused after the first game. On Linux the
+interface stops when its parent process stops.
 
 ## Build
 

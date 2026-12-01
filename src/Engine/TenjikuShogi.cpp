@@ -11,6 +11,7 @@
 ////////////////////////////////////////////////////////////////////////////
 
 // STL declaration
+#include <string>
 #include <vector>
 
 // mShogi header files
@@ -605,12 +606,6 @@ void TenjikuShogi::Reset()
       mPieces[color].clear();
    }
 
-   // Re-initialize pointers on board squares to the NULL pointer
-   mpBoard->mSquares.assign(SIZE, (Piece*)0);
-
-   // Re-initialize the board hash key to an empty board key
-   mpBoard->mHashKey = (uint64)0;
-
    // Create a new set of pieces
    for (i = 0; i < SIZE; i++) {
       if (mStartingPattern[i] != 0) {
@@ -628,7 +623,25 @@ void TenjikuShogi::Reset()
       }
    }
 
-   int square;
+   ResetPosition(BLACK);
+}
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  ResetPosition
+// Description:  Places the pieces that are not captured on the board and
+//               starts the history at this position
+//--------------------------------------------------------------------------
+void TenjikuShogi::ResetPosition(int side)
+{
+   unsigned int i;
+   int piecetype, color, square;
+
+   // Re-initialize pointers on board squares to the NULL pointer
+   mpBoard->mSquares.assign(SIZE, (Piece*)0);
+
+   // Re-initialize the board hash key to an empty board key
+   mpBoard->mHashKey = (uint64)0;
 
    // At the start of the game there are no crown princes
    mpCrownPrinces[0] = mpCrownPrinces[1] = 0;
@@ -637,9 +650,10 @@ void TenjikuShogi::Reset()
    mpTenjikuBoard->mpFireDemons[0].clear();
    mpTenjikuBoard->mpFireDemons[1].clear();
 
-   // Place the new pieces on the board in their starting positions
+   // Place the pieces on the board in their positions
    for (color = 0; color < 2; color++) {
       for (i = 0; i < mPieces[color].size(); i++) {
+         if (mPieces[color][i].mCaptured) continue;
          square = mPieces[color][i].mSquare;
          piecetype = mPieces[color][i].mTypeValue;
          mpBoard->mSquares[square] =&(mPieces[color][i]);
@@ -664,6 +678,11 @@ void TenjikuShogi::Reset()
 
    // Resync the boards bitboards
    mpBoard->ResyncBitboards();
+
+   // Update the burn zones once the board knows the burn patterns
+   if (mpTenjikuBoard->mpBurnBitboards) {
+      mpTenjikuBoard->UpdateBurnZones();
+   }
 
    // Set the status to in progress
    mStatus = IN_PROGRESS;
@@ -770,3 +789,100 @@ void TenjikuShogi::GetSecondSquares(int start, int middle, vector<int>& squares)
    }   
 }
 
+
+//--------------------------------------------------------------------------
+// Verification support for the classic benchmark (MSH-297)
+//--------------------------------------------------------------------------
+
+// Piece codes of the original types, in type value order
+static const char* const sOriginalCodes[] = {
+   "P", "Dg", "N", "I", "C", "S", "FL", "BT", "DE", "G", "L", "RC",
+   "Ky", "Ph", "SM", "SSo", "VM", "VSo", "B", "R", "DH", "DK", "ChS",
+   "HF", "SE", "FK", "FEg", "WBf", "Ln", "LHk", "BGn", "RGn", "VGn",
+   "GGn", "FiD", "K", "K"
+};
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  TypeOfCode
+// Description:  Returns the original type value of a piece code, or -1
+//--------------------------------------------------------------------------
+int TenjikuShogi::TypeOfCode(const std::string& code)
+{
+   for (int type = 0; type < UNPROMOTED_PIECE_TYPES; type++) {
+      if (code == sOriginalCodes[type]) return type;
+   }
+   return -1;
+}
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  Token
+// Description:  Returns the owner, original code and promotion of the
+//               piece on a square, or "." for an empty square
+//--------------------------------------------------------------------------
+std::string TenjikuShogi::Token(int square)
+{
+   Piece* piece = mpBoard->mSquares[square];
+   if (!piece) return ".";
+
+   int original = piece->mPromoted ? piece->mpRelatedType->mTypeValue
+                                   : piece->mTypeValue;
+   std::string text = (piece->mColor == BLACK) ? "b" : "w";
+   text += sOriginalCodes[original];
+   if (piece->mPromoted) text += "+";
+   return text;
+}
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
+//      Method:  SetPosition
+// Description:  Replaces the position by a diagram. Unused pieces stay
+//               off the board as captured pieces.
+//--------------------------------------------------------------------------
+bool TenjikuShogi::SetPosition(const vector<Placement>& placements, int side,
+                               std::string& error)
+{
+   unsigned int i;
+   int color, count[2] = {0, 0};
+   vector<bool> used(SIZE, false);
+
+   for (i = 0; i < placements.size(); i++) {
+      const Placement& p = placements[i];
+      if (p.square < 0 || p.square >= SIZE || used[p.square] ||
+          p.color < 0 || p.color > 1 ||
+          p.type < 0 || p.type >= UNPROMOTED_PIECE_TYPES ||
+          (p.promoted && mPromotionMap[p.type] == NO_PROMOTION) ||
+          ++count[p.color] > PIECE_COUNT) {
+         error = "invalid placement";
+         return false;
+      }
+      used[p.square] = true;
+   }
+
+   // Start from the standard pieces, then replace every piece
+   Reset();
+   for (color = 0; color < 2; color++) {
+      for (i = 0; i < mPieces[color].size(); i++) {
+         mPieces[color][i].mCaptured = true;
+      }
+      count[color] = 0;
+   }
+   for (i = 0; i < placements.size(); i++) {
+      const Placement& p = placements[i];
+      PieceType* promoted = (mPromotionMap[p.type] == NO_PROMOTION) ? 0
+                            : mPieceTypes[mPromotionMap[p.type]];
+      Piece piece(mPieceTypes[p.type], p.color, p.square, promoted);
+      if (p.promoted) {
+         // Promote as Board::MakeMove does
+         piece.mpType = promoted;
+         piece.mpRelatedType = mPieceTypes[p.type];
+         piece.mPromoted = true;
+         piece.mTypeValue = promoted->mTypeValue;
+      }
+      mPieces[p.color][count[p.color]++] = piece;
+   }
+
+   ResetPosition(side);
+   return true;
+}

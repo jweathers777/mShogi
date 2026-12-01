@@ -15,6 +15,8 @@
 
 // STL declaration
 #include <map>
+#include <string>
+#include <vector>
 
 // Local header files
 #include "Game.hpp"
@@ -57,9 +59,31 @@ public:
 
    void SetWeights();
    void Reset();
+   void ResetPosition(int side);
    
    Move* CreateMove(const MoveRec& moverec);
    void GetSecondSquares(int start, int middle, std::vector<int>& squares);
+
+   // ======================================================================
+   // Verification support for the classic benchmark (MSH-297)
+   // ======================================================================
+   // One piece of a diagram: original type, owner and promotion
+   struct Placement {
+      int square, color, type;
+      bool promoted;
+   };
+
+   // Replace the position by a diagram with the given side to move.
+   // Returns false with a message for an invalid diagram.
+   bool SetPosition(const std::vector<Placement>& placements, int side,
+                    std::string& error);
+
+   // Original type value of a piece code ("FiD"), or -1
+   static int TypeOfCode(const std::string& code);
+
+   // The square as text: "." or the owner ("b"/"w"), the original
+   // piece code and "+" for a promoted piece
+   std::string Token(int square);
 
 private:
    // ======================================================================

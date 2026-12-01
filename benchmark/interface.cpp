@@ -27,6 +27,19 @@
 //   moves                        -> moves <count> <move>...
 //   roundtrip                    -> roundtrip ok <count> | roundtrip fail ...
 //                                   (moves with equal valid text are copies)
+//
+// Tenjiku verification commands (MSH-297). A token is "." for an empty
+// square, else the owner ("b"/"w"), the original piece code ("FiD") and "+"
+// for a promoted piece.
+//   setup <b|w> <square>=<token>... -> ok <signature> | error ...
+//                                   (replaces the start position by a
+//                                   diagram before the first play)
+//   state                        -> state <side> <status> <token>,... (all
+//                                   squares in signature order)
+//   effects                      -> effect <move> <status> <changes>
+//                                   (one line for each legal move;
+//                                   changes: <square>=<token>,... or "-")
+//                                   then effects <count>
 //   quit, or end of input        -> exit 0
 //
 // Search: the historical "iter-deep" search (iterative deepening over
@@ -65,6 +78,7 @@
 #include "Move.hpp"
 #include "Piece.hpp"
 #include "Searches.hpp"
+#include "TenjikuShogi.hpp"
 
 using namespace std;
 typedef chrono::steady_clock Clock;
@@ -184,7 +198,8 @@ ObservedSearch* ObservedSearch::sCurrent = 0;
 class Interface
 {
 public:
-   Interface(ostream& out) : mOut(out), mStarted(false), mSide(0) {}
+   Interface(ostream& out)
+      : mOut(out), mStarted(false), mSide(0), mPlayed(0) {}
 
    bool Handle(const string& line)
    {
@@ -199,6 +214,9 @@ public:
       else if (command == "board") Board_();
       else if (command == "moves") Moves();
       else if (command == "roundtrip") RoundTrip();
+      else if (command == "setup") Setup(in);
+      else if (command == "state") State();
+      else if (command == "effects") Effects();
       else Error("unknown command");
       return true;
    }
@@ -341,6 +359,7 @@ private:
       }
       GamePtr()->MakeMove(&found[0]);
       mSide = 1 - mSide;
+      mPlayed++;
       mOut << "ok " << Signature() << endl;
    }
 
@@ -410,13 +429,9 @@ private:
 
    void Board_()
    {
-      static const char* status[] = {
-         "in_progress", "black_win", "white_win", "draw"
-      };
-      int code = GamePtr()->mStatus;
       mOut << "board " << mSide << " " << Signature() << " "
-           << BoardPtr()->mHashKey << " "
-           << (code >= 0 && code <= 3 ? status[code] : "unknown") << endl;
+           << BoardPtr()->mHashKey << " " << Status(GamePtr()->mStatus)
+           << endl;
    }
 
    void Moves()
@@ -454,10 +469,139 @@ private:
       mOut << "roundtrip ok " << moves.size() << endl;
    }
 
+   TenjikuShogi* Tenjiku() { return dynamic_cast<TenjikuShogi*>(GamePtr()); }
+
+   string SquareName(int index) { return Square(index); }
+
+   int SquareIndex(const string& text)
+   {
+      int width = BoardPtr()->GetWidth();
+      if (text.size() < 2) return -1;
+      int file = atoi(text.substr(0, text.size() - 1).c_str());
+      int rank = text[text.size() - 1] - 'a';
+      if (file < 1 || file > width || rank < 0 ||
+          rank >= BoardPtr()->GetHeight())
+         return -1;
+      return rank * width + file - 1;
+   }
+
+   static const char* Status(int code)
+   {
+      static const char* status[] = {
+         "in_progress", "black_win", "white_win", "draw"
+      };
+      return code >= 0 && code <= 3 ? status[code] : "unknown";
+   }
+
+   void Setup(istringstream& in)
+   {
+      TenjikuShogi* game = Tenjiku();
+      if (!game) {
+         Error("setup needs tenjiku");
+         return;
+      }
+      if (mPlayed > 0) {
+         Error("setup comes before the first play");
+         return;
+      }
+      string side, item;
+      in >> side;
+      if (side != "b" && side != "w") {
+         Error("usage: setup <b|w> <square>=<token>...");
+         return;
+      }
+      vector<TenjikuShogi::Placement> placements;
+      while (in >> item) {
+         size_t eq = item.find('=');
+         TenjikuShogi::Placement p;
+         p.square = eq == string::npos ? -1 : SquareIndex(item.substr(0, eq));
+         string token = eq == string::npos ? "" : item.substr(eq + 1);
+         p.promoted = !token.empty() && token[token.size() - 1] == '+';
+         if (p.promoted) token.erase(token.size() - 1);
+         p.color = token.empty() ? -1 : token[0] == 'b' ? 0
+                   : token[0] == 'w' ? 1 : -1;
+         p.type = token.empty() ? -1
+                  : TenjikuShogi::TypeOfCode(token.substr(1));
+         if (p.square < 0 || p.color < 0 || p.type < 0) {
+            Error("malformed placement " + item);
+            return;
+         }
+         placements.push_back(p);
+      }
+      string error;
+      int to_move = side == "b" ? 0 : 1;
+      if (!game->SetPosition(placements, to_move, error)) {
+         Error(error);
+         return;
+      }
+      mSide = to_move;
+      mOut << "ok " << Signature() << endl;
+   }
+
+   string Tokens()
+   {
+      TenjikuShogi* game = Tenjiku();
+      string text;
+      for (int i = 0; i < BoardPtr()->GetSize(); i++) {
+         if (i) text += ",";
+         text += game->Token(i);
+      }
+      return text;
+   }
+
+   void State()
+   {
+      if (!Tenjiku()) {
+         Error("state needs tenjiku");
+         return;
+      }
+      mOut << "state " << mSide << " " << Status(GamePtr()->mStatus) << " "
+           << Tokens() << endl;
+   }
+
+   void Effects()
+   {
+      TenjikuShogi* game = Tenjiku();
+      if (!game) {
+         Error("effects needs tenjiku");
+         return;
+      }
+      int size = BoardPtr()->GetSize();
+      vector<string> before(size);
+      for (int i = 0; i < size; i++) before[i] = game->Token(i);
+      vector<Move> moves, distinct;
+      LegalMoves(moves);
+      for (size_t i = 0; i < moves.size(); i++) {
+         bool copy = false;
+         for (size_t j = 0; j < distinct.size() && !copy; j++)
+            copy = Same(distinct[j], moves[i]);
+         if (!copy) distinct.push_back(moves[i]);
+      }
+      int status = GamePtr()->mStatus;
+      for (size_t i = 0; i < distinct.size(); i++) {
+         Move move(distinct[i]);
+         GamePtr()->MakeMove(&move);
+         string changes;
+         for (int s = 0; s < size; s++) {
+            string token = game->Token(s);
+            if (token == before[s]) continue;
+            if (!changes.empty()) changes += ",";
+            changes += SquareName(s) + "=" + token;
+         }
+         int after = GamePtr()->mStatus;
+         GamePtr()->UnmakeMove(&move);
+         GamePtr()->mStatus = status;
+         mOut << "effect " << Encode(move) << " " << Status(after) << " "
+              << (changes.empty() ? "-" : changes) << endl;
+      }
+      mOut << "effects " << distinct.size() << endl;
+   }
+
    ostream& mOut;
    Engine mEngine;
    bool mStarted;
-   int mSide;  // Side to move; the engine record is not used
+   int mSide;    // Side to move; the engine record is not used
+   int mPlayed;  // Moves played since new
 };
 
 int main()

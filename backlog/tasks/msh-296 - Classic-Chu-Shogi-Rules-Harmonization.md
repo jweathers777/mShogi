@@ -1,9 +1,11 @@
 ---
 id: MSH-296
 title: Classic Chu Shogi Rules Harmonization
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-29T14:18:00Z'
+updated_date: '2026-12-01T19:00:00Z'
 labels:
   - chu
   - rules

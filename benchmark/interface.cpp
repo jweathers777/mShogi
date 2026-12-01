@@ -26,7 +26,7 @@
 //   board                        -> board <side> <signature> <key> <status>
 //   moves                        -> moves <count> <move>...
 //   roundtrip                    -> roundtrip ok <count> | roundtrip fail ...
-//                                   (every legal move has its own valid text)
+//                                   (moves with equal valid text are copies)
 //   quit, or end of input        -> exit 0
 //
 // Search: the historical "iter-deep" search (iterative deepening over
@@ -45,7 +45,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
-#include <set>
+#include <map>
 #include <sstream>
 #include <streambuf>
 #include <string>
@@ -274,6 +274,11 @@ private:
       return text;
    }
 
+   static bool Same(const Move& a, const Move& b)
+   {
+      return a == b && a.mCaptures == b.mCaptures;
+   }
+
    // The legal moves as the search root sees them.
    void LegalMoves(vector<Move>& moves)
    {
@@ -325,8 +330,11 @@ private:
       // as the engine plays its own moves.
       vector<Move> moves, found;
       LegalMoves(moves);
+      // A move can be generated twice (Tenjiku); copies are the same move.
       for (size_t i = 0; i < moves.size(); i++)
-         if (Encode(moves[i]) == text) found.push_back(moves[i]);
+         if (Encode(moves[i]) == text &&
+             (found.empty() || !Same(found[0], moves[i])))
+            found.push_back(moves[i]);
       if (found.size() != 1) {
          Error((found.empty() ? "illegal " : "ambiguous ") + text);
          return;
@@ -427,14 +435,18 @@ private:
    {
       vector<Move> moves;
       LegalMoves(moves);
-      set<string> texts;
+      map<string, size_t> texts;
       for (size_t i = 0; i < moves.size(); i++) {
          string text = Encode(moves[i]);
          if (!ValidMove(text)) {
             mOut << "roundtrip fail " << text << " grammar" << endl;
             return;
          }
-         if (!texts.insert(text).second) {
+         map<string, size_t>::iterator seen = texts.find(text);
+         if (seen == texts.end()) {
+            texts[text] = i;
+         }
+         else if (!Same(moves[seen->second], moves[i])) {
             mOut << "roundtrip fail " << text << " ambiguous" << endl;
             return;
          }

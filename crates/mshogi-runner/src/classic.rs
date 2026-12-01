@@ -242,16 +242,17 @@ pub fn chu_state(game: &chu::Game) -> String {
     let protection = game.snapshot().protection();
     let protection = match protection.owner {
         None => "-".to_owned(),
-        Some(owner) => format!(
-            "{}:{}",
-            side(owner),
-            protection
+        Some(owner) => {
+            // Classic index order: rank first, then file.
+            let mut squares: Vec<_> = protection
                 .protected_squares()
                 .iter()
-                .map(|&s| label(chu_coord(s)))
-                .collect::<Vec<_>>()
-                .join(",")
-        ),
+                .map(|&s| chu_coord(s))
+                .collect();
+            squares.sort_by_key(|&(file, rank)| (rank, file));
+            let squares: Vec<_> = squares.into_iter().map(label).collect();
+            format!("{}:{}", side(owner), squares.join(","))
+        }
     };
     let status = match game.conclusion().and_then(|c| c.winner()) {
         Some(chu::Side::Sente) => "black_win",

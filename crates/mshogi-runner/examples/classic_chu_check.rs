@@ -93,6 +93,10 @@ struct Tally {
     moves: u64,
     plays: u64,
     searches: u64,
+    /// Rule situations met: positions with Lion protection or must-vary
+    /// obligations, conclusions, and played promotions, double captures,
+    /// capture-returns and quiet returns.
+    seen: BTreeMap<&'static str, u64>,
     failures: Vec<String>,
 }
 impl Tally {
@@ -165,6 +169,20 @@ fn current_texts(game: &Game, tally: &mut Tally, at: &str) -> BTreeMap<String, A
 /// Compare legal move sets and the complete state at one position.
 fn compare(engine: &mut Engine, game: &Game, tally: &mut Tally, at: &str) -> Result<()> {
     tally.positions += 1;
+    let mut see = |what| *tally.seen.entry(what).or_default() += 1;
+    if game.snapshot().protection().owner.is_some() {
+        see("protection");
+    }
+    if !game.obligations().is_empty() {
+        see("obligations");
+    }
+    match game.conclusion() {
+        Some(chu::Conclusion::RoyalCapture { .. }) => see("royal capture"),
+        Some(chu::Conclusion::Mate { .. }) => see("mate"),
+        Some(chu::Conclusion::Material { .. }) => see("material"),
+        Some(_) => see("other conclusion"),
+        None => {}
+    }
     let state = engine.ask("state")?;
     let want = chu_state(game);
     if state.strip_prefix("state ") != Some(want.as_str()) {
@@ -205,8 +223,28 @@ fn play_both(
     at: &str,
 ) -> Result<bool> {
     let text = encode::<Chu>(game, action).map_err(|e| format!("{at}: {e}"))?;
+    let victims = action
+        .route
+        .iter()
+        .filter(|s| **s != action.from && game.position().piece(**s).is_some())
+        .count();
+    let returns = action.route.last() == Some(&action.from);
     play::<Chu>(game, action).map_err(|e| format!("{at}: current refused {text}: {e}"))?;
     tally.plays += 1;
+    let mut see = |what| *tally.seen.entry(what).or_default() += 1;
+    if action.promote {
+        see("promotion");
+    }
+    if victims == 2 {
+        see("double capture");
+    }
+    if returns {
+        see(if victims == 0 {
+            "quiet return"
+        } else {
+            "capture-return"
+        });
+    }
     let reply = engine.ask(&format!("play {text}"))?;
     let want = format!("ok {}", signature::<Chu>(game));
     if reply != want {
@@ -283,7 +321,8 @@ impl Rng {
 
 /// Choose an action. Policies: 0 uniform; 1 captures and promotions first;
 /// 2 repeat (reverse the own previous move, or pass) to reach must-vary
-/// obligations; 3 Lion and Lion-like pieces first.
+/// obligations; 3 Lion and Lion-like pieces first; 4 captures of Lions
+/// first.
 fn choose(game: &Game, policy: usize, rng: &mut Rng) -> Option<Action> {
     let legal = game.legal_actions();
     if legal.is_empty() {
@@ -322,6 +361,19 @@ fn choose(game: &Game, policy: usize, rng: &mut Rng) -> Option<Action> {
             } else {
                 Some(pick(&reverse, rng))
             }
+        }
+        4 if rng.chance(80) => {
+            let lion: Vec<_> = captures
+                .iter()
+                .filter(|a| {
+                    a.route.iter().any(|s| {
+                        *s != a.from && game.position().piece(*s).is_some_and(|p| p.is_lion())
+                    })
+                })
+                .cloned()
+                .collect();
+            let list = if lion.is_empty() { &legal } else { &lion };
+            Some(pick(list, rng))
         }
         3 if rng.chance(70) => {
             let lion: Vec<_> = legal
@@ -415,94 +467,175 @@ fn games(
     Ok(())
 }
 
-/// Random sparse diagram: both Kings, Lion-family pieces near each other,
-/// Pawns and Go-betweens as first victims, and other pieces.
-fn diagram(rng: &mut Rng) -> Option<Game> {
+/// Where a random piece goes.
+#[derive(Clone, Copy)]
+enum Spot {
+    Anywhere,
+    Near(Square),
+    /// The last rank of its side (a dead Pawn or Lance).
+    LastRank,
+}
+
+/// Kinds of random diagram.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    /// Both Kings, Lion-family pieces near each other, Pawns and
+    /// Go-betweens as first victims, other pieces.
+    Normal,
+    /// Lions and promoted Kirins of both sides with non-Lion attackers and
+    /// defenders near them: Lion law and next-turn protection.
+    LionFight,
+    /// Few pieces near each other: royal capture, the immediate mate test,
+    /// the material award with dead Pawns and Lances, Princes.
+    Endgame,
+}
+
+/// Random sparse diagram of a kind.
+fn diagram(rng: &mut Rng, kind: Kind) -> Option<Game> {
     let mut used = BTreeSet::new();
     let mut entries = Vec::new();
     let mut counts = BTreeMap::new();
-    let mut place =
-        |rng: &mut Rng, side: Side, base: Base, promoted: bool, near: Option<Square>| {
-            let count = counts.entry((side, base)).or_insert(0u8);
-            if *count >= base.cap() {
-                return None;
+    let mut place = |rng: &mut Rng, side: Side, base: Base, promoted: bool, spot: Spot| {
+        let count = counts.entry((side, base)).or_insert(0u8);
+        if *count >= base.cap() {
+            return None;
+        }
+        for _ in 0..20 {
+            let near = |c: Square, rng: &mut Rng| {
+                let file = i16::from(c.file()) + rng.below(5) as i16 - 2;
+                let rank = i16::from(c.rank()) + rng.below(5) as i16 - 2;
+                Square::new(u8::try_from(file).ok()?, u8::try_from(rank).ok()?)
+            };
+            let square = match spot {
+                Spot::Anywhere => Square::new(1 + rng.below(12) as u8, 1 + rng.below(12) as u8),
+                Spot::Near(c) => near(c, rng),
+                Spot::LastRank => Square::new(
+                    1 + rng.below(12) as u8,
+                    if side == Side::Sente { 1 } else { 12 },
+                ),
+            };
+            let Some(square) = square else { continue };
+            if used.insert(square) {
+                *count += 1;
+                entries.push((square, Piece::new(side, base, promoted)?));
+                return Some(square);
             }
-            for _ in 0..20 {
-                let square = match near {
-                    Some(c) => {
-                        let df = rng.below(5) as i16 - 2;
-                        let dr = rng.below(5) as i16 - 2;
-                        Square::new(
-                            u8::try_from(i16::from(c.file()) + df).ok()?,
-                            u8::try_from(i16::from(c.rank()) + dr).ok()?,
-                        )
-                    }
-                    None => Square::new(1 + rng.below(12) as u8, 1 + rng.below(12) as u8),
-                };
-                let Some(square) = square else { continue };
-                if used.insert(square) {
-                    *count += 1;
-                    entries.push((square, Piece::new(side, base, promoted)?));
-                    return Some(square);
-                }
-            }
-            None
-        };
-    for side in [Side::Sente, Side::Gote] {
-        place(rng, side, Base::King, false, None)?;
-    }
-    let center = Square::new(3 + rng.below(8) as u8, 3 + rng.below(8) as u8)?;
-    let lionish = [
-        (Base::Lion, false),
-        (Base::Kirin, true),
-        (Base::Kirin, false),
-        (Base::DragonKing, true),
-        (Base::DragonHorse, true),
-        (Base::Phoenix, false),
-    ];
-    for _ in 0..1 + rng.below(4) {
-        let (base, promoted) = lionish[rng.below(lionish.len())];
-        let side = if rng.chance(50) {
-            Side::Sente
-        } else {
-            Side::Gote
-        };
-        place(rng, side, base, promoted, Some(center));
-    }
-    let others = [
-        Base::Pawn,
-        Base::GoBetween,
-        Base::Pawn,
-        Base::Gold,
-        Base::Rook,
-        Base::Bishop,
-        Base::FreeKing,
-        Base::Elephant,
-        Base::Lance,
-        Base::ReverseChariot,
-        Base::Silver,
-        Base::Copper,
-        Base::Leopard,
-        Base::Tiger,
-        Base::SideMover,
-        Base::VerticalMover,
-    ];
-    for _ in 0..rng.below(10) {
-        let base = others[rng.below(others.len())];
-        let side = if rng.chance(50) {
-            Side::Sente
-        } else {
-            Side::Gote
-        };
-        let promoted = base.promotable() && rng.chance(25);
-        let near = rng.chance(60).then_some(center);
-        place(rng, side, base, promoted, near);
-    }
-    let turn = if rng.chance(50) {
-        Side::Sente
-    } else {
-        Side::Gote
+        }
+        None
     };
+    let side_of = |rng: &mut Rng| {
+        if rng.chance(50) {
+            Side::Sente
+        } else {
+            Side::Gote
+        }
+    };
+    let center = Square::new(3 + rng.below(8) as u8, 3 + rng.below(8) as u8)?;
+    if kind == Kind::LionFight {
+        for side in [Side::Sente, Side::Gote] {
+            place(rng, side, Base::King, false, Spot::Anywhere)?;
+            place(rng, side, Base::Lion, false, Spot::Near(center));
+            if rng.chance(70) {
+                place(rng, side, Base::Kirin, true, Spot::Near(center));
+            }
+        }
+        let others = [
+            Base::Pawn,
+            Base::GoBetween,
+            Base::Gold,
+            Base::Silver,
+            Base::Rook,
+            Base::Bishop,
+            Base::FreeKing,
+            Base::Kirin,
+            Base::Phoenix,
+            Base::DragonKing,
+        ];
+        for _ in 0..2 + rng.below(8) {
+            let base = others[rng.below(others.len())];
+            let side = side_of(rng);
+            place(rng, side, base, false, Spot::Near(center));
+        }
+    } else if kind == Kind::Endgame {
+        for side in [Side::Sente, Side::Gote] {
+            if rng.chance(80) {
+                place(rng, side, Base::King, false, Spot::Near(center));
+            }
+            if rng.chance(30) {
+                place(rng, side, Base::Elephant, true, Spot::Near(center));
+            }
+        }
+        let extras = [
+            (Base::Gold, false),
+            (Base::Pawn, false),
+            (Base::Pawn, true),
+            (Base::Lance, false),
+            (Base::GoBetween, false),
+            (Base::GoBetween, true),
+            (Base::Elephant, false),
+            (Base::Lion, false),
+            (Base::Rook, false),
+            (Base::FreeKing, false),
+        ];
+        for _ in 0..rng.below(4) {
+            let (base, promoted) = extras[rng.below(extras.len())];
+            let side = side_of(rng);
+            let dead = !promoted && matches!(base, Base::Pawn | Base::Lance) && rng.chance(50);
+            let spot = if dead {
+                Spot::LastRank
+            } else {
+                Spot::Near(center)
+            };
+            place(rng, side, base, promoted, spot);
+        }
+    } else {
+        for side in [Side::Sente, Side::Gote] {
+            place(rng, side, Base::King, false, Spot::Anywhere)?;
+        }
+        let lionish = [
+            (Base::Lion, false),
+            (Base::Kirin, true),
+            (Base::Kirin, false),
+            (Base::DragonKing, true),
+            (Base::DragonHorse, true),
+            (Base::Phoenix, false),
+        ];
+        for _ in 0..1 + rng.below(4) {
+            let (base, promoted) = lionish[rng.below(lionish.len())];
+            let side = side_of(rng);
+            place(rng, side, base, promoted, Spot::Near(center));
+        }
+        let others = [
+            Base::Pawn,
+            Base::GoBetween,
+            Base::Pawn,
+            Base::Gold,
+            Base::Rook,
+            Base::Bishop,
+            Base::FreeKing,
+            Base::Elephant,
+            Base::Lance,
+            Base::ReverseChariot,
+            Base::Silver,
+            Base::Copper,
+            Base::Leopard,
+            Base::Tiger,
+            Base::SideMover,
+            Base::VerticalMover,
+        ];
+        for _ in 0..rng.below(10) {
+            let base = others[rng.below(others.len())];
+            let side = side_of(rng);
+            let promoted = base.promotable() && rng.chance(25);
+            let spot = if rng.chance(60) {
+                Spot::Near(center)
+            } else {
+                Spot::Anywhere
+            };
+            place(rng, side, base, promoted, spot);
+        }
+    }
+    let turn = side_of(rng);
     let position = Position::from_diagram(&entries, turn, RootMetadata::diagram(0)).ok()?;
     Game::from_root(position).ok()
 }
@@ -518,7 +651,8 @@ fn diagrams(
     let mut engine = Engine::start(program)?;
     let mut made = 0;
     while made < count {
-        let Some(mut game) = diagram(&mut rng) else {
+        let kind = [Kind::Normal, Kind::LionFight, Kind::Endgame][made % 3];
+        let Some(mut game) = diagram(&mut rng, kind) else {
             continue;
         };
         let name = format!("diagram {made}");
@@ -526,7 +660,11 @@ fn diagrams(
         if !setup(&mut engine, &game, tally, &name)? {
             continue;
         }
-        let policy = 1 + made % 3;
+        let policy = if kind == Kind::LionFight {
+            4
+        } else {
+            1 + made % 3
+        };
         continue_game(
             &mut engine,
             &mut game,
@@ -694,6 +832,7 @@ fn main() -> Result<()> {
         tally.searches,
         tally.failures.len()
     );
+    println!("seen {:?}", tally.seen);
     if !tally.failures.is_empty() {
         std::process::exit(1);
     }

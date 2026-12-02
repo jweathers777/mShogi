@@ -153,9 +153,10 @@ replay). The root move sort of each iteration has no check. With the
 harmonized rules, Tenjiku depth 1 takes about 1.7 seconds at the start and up
 to about 4 seconds in the middle game on Cloud Build (historical rules: 1.5 to
 1.9 seconds; their quiescence searched illegal area captures, which also cut
-it short). So Tenjiku can overrun short budgets by up to about 4 seconds. The
-overrun counts against the classic clock, so a time loss is possible even at
-180 + 3 seconds on a loaded machine.
+it short). On `c3-standard-4` at 60 + 1.5 seconds (MSH-299) a depth-1 turn took up to
+8.6 seconds, and a turn used up to 6.7 seconds more than its budget. The overrun counts against the classic
+clock, so a time loss is possible: 2 of 64 games in that pilot, and one game
+at 180 + 3 seconds on a loaded machine (MSH-297).
 
 **Telemetry.** The evaluator and search identities are
 `mshogi.classic-2005.material` and `mshogi.classic-2005.iter-deep`. The engine
@@ -416,9 +417,47 @@ Method of the pilot, for reuse:
   milliseconds more than its budget (at most 521 ms in the pilot), because the
   deadline is tested only after a completed first iteration and every 300
   interior nodes, not in quiescence or in the root move sort (one turn used
-  404 ms for 656 interior nodes at a 54 ms budget). The current engine also
-  overran by up to 513 ms on a few such turns. One classic game of 64 ended at
-  the clock limit, which the runner records as an unscored stop.
+  404 ms for 656 interior nodes at a 54 ms budget). The current engine used at
+  most 49 ms more than its budget. One classic game of 64 ended at the clock
+  limit, which the runner records as an unscored stop.
+- In a game report, `step.player` is the participant index (0 candidate,
+  1 baseline), not the seat. Use `pairing.swapped` only to find the seat.
+
+## Tenjiku comparison at equal time (MSH-299)
+
+The pinned Tenjiku opponent is `classic-benchmark-tenjiku-v1` with the
+`mshogi-classic-engine` of that tag (SHA-256 `b1ac001d...`), played through
+`mshogi-classic` from `main`. The same rule as for Chu applies: a later
+classic revision or another build is a different opponent and needs the
+MSH-297 checks for both profiles first.
+
+The comparison measures the same thing as the Chu comparison: two
+rules-harmonized implementations at the same clock, including their speed.
+It is not the untouched historical engine (the Tenjiku rules, the board keys
+and the deadline differ) and not an ablation of one algorithm. Report Adams
+and Muller separately; do not pool them. No Elo anchor or public rating.
+MSH-299 records the pilot result.
+
+Method of the pilot, for reuse (the Chu method above, with these
+differences):
+
+- The current engine is the accepted Tenjiku baseline `747e7db`. It speaks
+  engine protocol 7, so it runs under the current runner. Build its `mshogi`
+  from that revision and `mshogi-classic`, `mshogi-match` and `strength` from
+  `main`.
+- `match --game tenjiku --profile PROFILE` with
+  `tenjiku-PROFILE-openings-v1.json` in catalog order, `--base 60 --increment
+  1.5` (the MSH-214 control), `--max-steps 768`, the default watchdog and game
+  wall, four games per `c3-standard-4`.
+- Classic time use at 60 + 1.5: a classic turn that ends at depth 1 takes
+  1.5 to 8.6 seconds (median about 2.4 seconds), and the move budget falls to
+  about 1.2 to 2 seconds when the clock is low. A calibration of 16 games had no time loss and a lowest classic clock
+  of 7.4 seconds; in the 64-game pilot two Muller games ended on a classic
+  time loss (unscored). The current engine stayed within 24 ms of its budget.
+  Calibrate again on another machine type or concurrency.
+- Run one Batch controller at a time. The controllers share one completion
+  subscription and acknowledge each other's events, so two controllers at the
+  same time both wait until their campaign deadline.
 
 ## Historical behavior that the benchmark must keep in mind
 

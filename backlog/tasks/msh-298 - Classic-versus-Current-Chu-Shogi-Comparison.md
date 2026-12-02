@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:18:00Z'
-updated_date: '2026-12-02T08:15:00Z'
+updated_date: '2026-12-02T14:10:00Z'
 labels:
   - chu
   - strength
@@ -56,6 +56,8 @@ Result (current engine's view): 64 games scheduled and played, 63 won by the cur
 Interpretation: this compares the rules-harmonized historical search and evaluation (classic-benchmark-chu-v1) with the current classical engine at equal charged time on the same hardware, including implementation speed. It is not an exact replay of the untouched historical engine (Chu rules, the side-to-move identity that lets the classic search consider Lion passes, and the interface deadline differ) and not an isolated algorithm ablation. No public Elo claim. The pilot does not reopen the accepted classical baseline (e2658c7) or block learned evaluation.
 Larger campaign: not proposed. At equal time the current engine won every scored game; more equal-time games would only narrow an interval that already excludes parity by a wide margin, and the comparison is opt-in and not a gate (roadmap). If John wants the size of the gap, the cheap next measurement would be time odds for the classic engine (for example 2x, 4x and 8x its clock, 16 pairs each, same method, below US$1); no task created without his approval. The pinned opponent for later use is classic-benchmark-chu-v1 + mshogi-classic-engine 87a33dcc (docs/m5/classic-benchmark.md).
 Cost: build VM US$0.017, pilot VMs US$0.107 (upper bounds), Cloud Build (base probe 0101bb03, worker image c0adbaf5) and storage below US$0.02; total below US$0.15. Task image and build staging deleted; no Batch jobs, VMs or disks remain. Evidence: gs://mshogi-experiments-216675633801/runs/msh-298/ (pilot/tasks/N/chu-F: game reports, summaries, logs; build/; inputs/; operator/operator-final.tar.gz with manifests, configs, receipts, prepare.py, analyze.py and analysis.txt).
+
+Correction (claude, MSH-299, 2026-12-02): analyze.py mapped step.player as the seat, but it is the participant index (0 candidate, 1 baseline). The per-engine clock statistics above mixed both engines in swapped games. Recomputed from the pilot reports: current lowest clock before a turn 2,487 ms, charged minus budget p50 -11 ms, p99 7 ms, max 49 ms (0 turns > 200 ms); classic lowest clock 169 ms, p50 15 ms, p99 135 ms, max 521 ms (18 turns > 200 ms). The W/D/L, pair scores, terminal causes, depth and turn-time statistics were correct (they use the participant index). The guide is corrected.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

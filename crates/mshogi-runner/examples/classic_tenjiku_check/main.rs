@@ -14,16 +14,18 @@
 //! `walk` plays seeded random games from the standard start. `random` checks
 //! seeded random diagrams, which reach board edges and rare piece contacts.
 //! `fixtures` checks the classic engine directly against the expectations of
-//! the independent corpus. The exit status is 1 when a difference exists;
+//! the independent corpus. `replay` follows a recorded game (the record
+//! envelope of a strength report). The exit status is 1 when a difference exists;
 //! each difference is printed with a reproduction (the setup line or the
 //! move history).
 mod fixtures;
 
 use mshogi_core::tenjiku::{
-    Base, Conclusion, Game, Piece, Position, Profile, PromotionRight, RootMetadata, Side, Square,
+    self, Base, Conclusion, Game, Piece, Position, Profile, PromotionRight, RootMetadata, Side,
+    Square,
 };
 use mshogi_engine::game::Tenjiku;
-use mshogi_runner::classic::{encode, label, play};
+use mshogi_runner::classic::{decode, encode, label, play};
 use std::{
     collections::BTreeMap,
     io::{BufRead, BufReader, Write},
@@ -230,55 +232,120 @@ fn report(what: &str, problems: &[String]) -> bool {
 }
 
 /// Seeded random games from the standard start.
+/// Play one game on both sides, comparing the effects of every position and
+/// the successor state of every move. `choose` picks the next action;
+/// returns whether the game agreed and the number of positions compared.
+fn follow(
+    program: &str,
+    profile: Profile,
+    name: &str,
+    search: Option<u32>,
+    mut choose: impl FnMut(&Game) -> Option<tenjiku::Action>,
+) -> (bool, usize) {
+    let mut classic = Classic::start(program, profile);
+    let mut game = Game::standard(profile);
+    let mut history = vec![];
+    let mut positions = 0;
+    loop {
+        let mut problems = vec![];
+        let want = expected(&game, &mut problems);
+        let got = classic.effects();
+        compare(&want, &got, &mut problems);
+        positions += 1;
+        if !report(&format!("{name} after [{}]", history.join(" ")), &problems) {
+            return (false, positions);
+        }
+        let Some(action) = choose(&game) else {
+            // The classic choice at the end must decode to a current action
+            if let Some(depth) = search {
+                classic.send(&format!("go depth {depth}"));
+                let reply = loop {
+                    let line = classic.line();
+                    if !line.starts_with("info ") {
+                        break line;
+                    }
+                };
+                let words: Vec<_> = reply.split(' ').collect();
+                let decoded = (words.len() > 3 && words[0] == "bestmove")
+                    .then(|| decode::<Tenjiku>(&game, words[1], words[3]))
+                    .flatten();
+                println!("{name}: classic {reply}");
+                println!("{name}: decoded {decoded:?}");
+                if decoded.is_none() && words.len() > 1 {
+                    let effect = classic.effects().remove(words[1]);
+                    println!("{name}: classic effect of {}: {effect:?}", words[1]);
+                    let mut problems = vec![];
+                    println!(
+                        "{name}: current effect: {:?}",
+                        expected(&game, &mut problems).remove(words[1])
+                    );
+                }
+                return (decoded.is_some(), positions);
+            }
+            return (true, positions);
+        };
+        let text = encode::<Tenjiku>(&game, &action).expect("encodable");
+        play::<Tenjiku>(&mut game, &action).expect("legal");
+        history.push(text.clone());
+        let reply = classic.ask(&format!("play {text}"));
+        let state = classic.ask("state");
+        let want_state = state_line(&game);
+        if !reply.starts_with("ok ") || state != want_state {
+            report(
+                &format!("{name} successor after [{}]", history.join(" ")),
+                &[
+                    format!("play reply {reply}"),
+                    format!("classic {state}"),
+                    format!("current {want_state}"),
+                ],
+            );
+            return (false, positions);
+        }
+        if game.conclusion().is_some() {
+            return (true, positions);
+        }
+    }
+}
+
+/// Seeded random games from the standard start.
 fn walk(program: &str, profile: Profile, games: usize, plies: usize, seed: u64) -> bool {
     let mut ok = true;
     let mut random = Random(seed);
     let mut positions = 0;
     for g in 0..games {
-        let mut classic = Classic::start(program, profile);
-        let mut game = Game::standard(profile);
-        let mut history = vec![];
-        for _ in 0..plies {
-            let mut problems = vec![];
-            let want = expected(&game, &mut problems);
-            let got = classic.effects();
-            compare(&want, &got, &mut problems);
-            positions += 1;
-            let what = format!("game {g} after [{}]", history.join(" "));
-            if !report(&what, &problems) {
-                ok = false;
-                break;
-            }
+        let mut ply = 0;
+        let (agreed, n) = follow(program, profile, &format!("game {g}"), None, |game| {
+            ply += 1;
             let legal = game.legal_actions();
-            if legal.is_empty() {
-                break;
-            }
-            let action = legal[random.below(legal.len())].clone();
-            let text = encode::<Tenjiku>(&game, &action).expect("encodable");
-            play::<Tenjiku>(&mut game, &action).expect("legal");
-            history.push(text.clone());
-            let reply = classic.ask(&format!("play {text}"));
-            let state = classic.ask("state");
-            let want_state = state_line(&game);
-            if !reply.starts_with("ok ") || state != want_state {
-                report(
-                    &format!("game {g} successor after [{}]", history.join(" ")),
-                    &[
-                        format!("play reply {reply}"),
-                        format!("classic {state}"),
-                        format!("current {want_state}"),
-                    ],
-                );
-                ok = false;
-                break;
-            }
-            if game.conclusion().is_some() {
-                break;
-            }
-        }
+            (ply <= plies && !legal.is_empty()).then(|| legal[random.below(legal.len())].clone())
+        });
+        ok &= agreed;
+        positions += n;
     }
     println!(
         "walk {} games {games} positions {positions}: {}",
+        profile.id(),
+        if ok { "ok" } else { "DIFFERENT" }
+    );
+    ok
+}
+
+/// The board actions of a recorded game (a canonical record envelope, as in
+/// strength reports), from the standard start.
+fn replay(program: &str, profile: Profile, path: &str, search: Option<u32>) -> bool {
+    let record: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).expect("record")).expect("json");
+    let mut actions = record["payload"]["events"]
+        .as_array()
+        .expect("record events")
+        .iter()
+        .filter(|e| e["command"]["kind"] == "play")
+        .map(|e| serde::Deserialize::deserialize(&e["command"]["action"]).expect("recorded action"))
+        .collect::<Vec<tenjiku::Action>>()
+        .into_iter();
+    let (ok, positions) = follow(program, profile, path, search, |_| actions.next());
+    println!(
+        "replay {} positions {positions}: {}",
         profile.id(),
         if ok { "ok" } else { "DIFFERENT" }
     );
@@ -372,7 +439,7 @@ fn random(program: &str, profile: Profile, count: usize, seed: u64) -> bool {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let usage = "usage: <engine> <adams|muller> walk <games> <plies> <seed> \
-        | random <positions> <seed> | fixtures <fixtures.json>";
+        | random <positions> <seed> | fixtures <fixtures.json> | replay <record.json> [<search depth>]";
     let profile = match args.get(1).map(String::as_str) {
         Some("adams") => Profile::AdamsModern,
         Some("muller") => Profile::MullerCompleted,
@@ -389,6 +456,12 @@ fn main() {
         ),
         Some("random") => random(&args[0], profile, number(3) as usize, number(4)),
         Some("fixtures") => fixtures::run(&args[0], profile, args.get(3).expect(usage)),
+        Some("replay") => replay(
+            &args[0],
+            profile,
+            args.get(3).expect(usage),
+            args.get(4).map(|d| d.parse().expect(usage)),
+        ),
         _ => panic!("{usage}"),
     };
     std::process::exit(i32::from(!ok));

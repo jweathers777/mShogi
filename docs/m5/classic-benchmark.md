@@ -16,7 +16,7 @@ MSH-302 (a Chu hash-move defect).
 | `classic-benchmark-interface-v1` (tag, `c1b851131dffd2b8d892a900801df783aa6cf383`) | The interface-ready, rule-unchanged revision from MSH-295: `benchmark/interface.cpp` and its checks. No source file differs from the tag `legacy-cpp`. |
 | `classic-benchmark-chu-v1` (tag, `e86df44957a7ef388c306f1a31a9d79faa35ac1e`) | The harmonized Chu revision from MSH-296: Chu plays the current profile `mshogi.chu.jcsa2019.v1` (see "Harmonized Chu rules" below). Tenjiku keeps its historical rules, apart from the shared Phoenix, Soaring Eagle and Horned Falcon fixes. |
 | `classic-benchmark-tenjiku-v1` (tag, `67b35de7bd60b8c2c96231353965d8e17b142441`) | The verified Tenjiku harmonization of MSH-297, merged after `classic-benchmark-chu-v1`: Chu and Tenjiku play the current profiles (Tenjiku: Adams or Muller, selected with `new`). MSH-297 changes no search, evaluation, move ordering, quiescence or transposition-table code. |
-| `classic-benchmark-chu-v2` (tag, `TAGSHA`) | `classic-benchmark-tenjiku-v1` plus the Chu hash-move fix of MSH-302 (see "Chu hash-move defect" below). Use it for new Chu comparisons. Tenjiku is unchanged. |
+| `classic-benchmark-chu-v2` (tag, `f6d368d0f7a7181fccf8c613dfd08122bf8b3cdb`) | `classic-benchmark-tenjiku-v1` plus the Chu hash-move fix of MSH-302 (see "Chu hash-move defect" below). Use it for new Chu comparisons. Tenjiku is unchanged. |
 | `classic-benchmark` (branch) | The tag plus build fixes, the headless build, the interface and the approved rule changes. Pushed to `origin`. |
 | `main` | Everything else: task claims and notes, this guide, harness code, adapters, reports. |
 
@@ -422,7 +422,7 @@ profiles.
 The pinned Chu opponent of MSH-298 and MSH-301 is `classic-benchmark-chu-v1`
 with the `mshogi-classic-engine` above (SHA-256 `87a33dcc...`), played through
 `mshogi-classic` from `main`. New Chu comparisons use
-`classic-benchmark-chu-v2` (SHA-256 `ENGSHA`, MSH-302). A later classic
+`classic-benchmark-chu-v2` (SHA-256 `4e360c66...`, MSH-302). A later classic
 revision is a different opponent: use it only after the Chu checks of MSH-296
 pass for it, and record it. A rebuild with another SHA-256 needs the same
 checks.

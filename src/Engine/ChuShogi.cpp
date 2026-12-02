@@ -488,6 +488,15 @@ Move* ChuShogi::CreateMove(const MoveRec& moverec)
    unsigned int i;
    Piece* mover = (Piece*)moverec.mPiecePtr;
    Move* movePtr = 0;
+
+   // MSH-302: the record names the mover by its piece object, but the
+   // position key identifies pieces only by side and type. In a position
+   // with the same key, an equal piece can stand on the source square while
+   // the recorded piece stands elsewhere or is captured (its square is then
+   // stale). A move of that piece would corrupt the board: no hash move.
+   if (mover->mCaptured || mpBoard->mSquares[moverec.mSource] != mover) {
+      return 0;
+   }
    
    // Generate the possible moves that this piece can make
    vector<Move> movelist;

@@ -242,5 +242,5 @@ python3 -m tools.strength.cli match --game tenjiku --profile adams --candidate E
 The runner treats the classic engine like any participant: same clocks,
 replay and reports. A rules divergence stops the game as an unscored failure
 with the squares in its message. The manifest records the classic executable.
-Until MSH-296 and MSH-297 are done, the classic engine plays its historical
-rules for every profile.
+Since MSH-296 the classic engine plays Chu by the current profile. Until
+MSH-297 is done, it plays its historical Tenjiku rules.

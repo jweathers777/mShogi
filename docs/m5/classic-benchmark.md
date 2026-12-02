@@ -13,6 +13,7 @@ harmonization), MSH-298 and MSH-299 (comparisons).
 | `legacy-cpp` (tag, `941cd4dc37e6e6210d4f993c96a553753e228b19`) | The untouched historical sources. Never move it. |
 | `classic-benchmark-build-v1` (tag, `0af6ea5229cd16157b2dae62e1a99bdd924dc985`) | The build-fixed, rule-unchanged revision from MSH-294: the headless build, observation script, probe and Cloud Build config. No source file differs from the tag `legacy-cpp`. |
 | `classic-benchmark-interface-v1` (tag, `c1b851131dffd2b8d892a900801df783aa6cf383`) | The interface-ready, rule-unchanged revision from MSH-295: `benchmark/interface.cpp` and its checks. No source file differs from the tag `legacy-cpp`. |
+| `classic-benchmark-chu-v1` (tag, `TAGSHA`) | The harmonized Chu revision from MSH-296: Chu plays the current profile `mshogi.chu.jcsa2019.v1` (see "Harmonized Chu rules" below). Tenjiku keeps its historical rules, apart from the shared Phoenix, Soaring Eagle and Horned Falcon fixes. |
 | `classic-benchmark` (branch) | The tag plus build fixes, the headless build, the interface and the approved rule changes. Pushed to `origin`. |
 | `main` | Everything else: task claims and notes, this guide, harness code, adapters, reports. |
 
@@ -85,10 +86,11 @@ protocol, the runner and the strength commands. Nothing on `main` parses the
 old console. Two executables do the work:
 
 - `mshogi-classic-engine` (classic branch, `benchmark/interface.cpp`) links
-  the unchanged engine library. One line in, one reply line out. The protocol
+  the engine library. One line in, one reply line out. The protocol
   is in the file header: `new <chu|tenjiku> <profile>`, `play <move>`,
-  `go depth <d> [movetime <ms>] [nodes <n>]`, `board`, `moves`, `roundtrip`,
-  `quit`. It refuses a second `new`: use a fresh process for each game.
+  `go depth <d> [movetime <ms>] [nodes <n>] [verify 1]`, `board`, `moves`,
+  `roundtrip`, `perft <d>`, `quit`, and for Chu `state` and `setup`. It
+  refuses a second `new`: use a fresh process for each game.
 - `mshogi-classic` (`crates/mshogi-runner`, `src/classic.rs`) answers
   `internal-search` requests like `mshogi`, for Chu and Tenjiku only. It
   starts `mshogi-classic-engine` from its own directory.
@@ -121,6 +123,11 @@ without an equal current action is a typed failure with the squares in the
 message (`classic divergence: ...`). The runner records it as an unscored
 failure. The adapter never replaces a move.
 
+For Chu the adapter also compares the classic `state` after `new` and after
+each `play`: every piece with its original identity and promotion, the side
+to move, the Lion protection, the status and the number of must-vary
+obligations. A different state is a `classic divergence`.
+
 **Search and time.** The interface uses the historical `iter-deep` search
 with its default settings. The deadline and the node cap are tested only at
 the existing check point (every 300 interior nodes), through the abort path
@@ -147,11 +154,13 @@ in classic material units, limited to the heuristic range; its sign depends on
 the iteration parity (see "Score sign" below). Use it only as a diagnostic. The principal
 variation is the chosen move only.
 
-**Profiles.** The adapter sends the current rules profile with `new`. At
-`classic-benchmark-interface-v1` the classic engine plays its historical rules
-for every profile (its reply says `rules historical`). MSH-296 and MSH-297
-change this. Until then, compare only positions where the classic and current
-rules agree; the synchronization checks stop a game where they do not.
+**Profiles.** The adapter sends the current rules profile with `new`. The
+reply names the rules that the classic engine plays, and the adapter requires
+the rules of its game (`ClassicGame::rules`): `mshogi.chu.jcsa2019.v1` for Chu
+since MSH-296 (the engine refuses another Chu profile), and `historical` for
+Tenjiku until MSH-297. At `classic-benchmark-interface-v1` every reply said
+`rules historical`. For Tenjiku, compare only positions where the classic and
+current rules agree; the synchronization checks stop a game where they do not.
 
 ### Build and run
 
@@ -180,6 +189,72 @@ At `classic-benchmark-interface-v1` the Linux reference build (the
 `08726c2ef71187c321c6414e4eaa416afb3e637fbf32c5ba8a3bc1e9c26d5af2`. Tenjiku
 depth 1 takes 1.5 to 1.9 seconds there, so the classic engine loses on time
 in Tenjiku at fast controls such as 10 + 0.2 or 20 + 0.5 seconds.
+
+## Harmonized Chu rules (MSH-296)
+
+From `classic-benchmark-chu-v1` the classic engine plays Chu by the current
+profile `mshogi.chu.jcsa2019.v1`. The historical search, evaluation, move
+ordering, quiescence strategy and transposition-table policy stay. The current
+rules and the fixtures govern; the classic engine is not an oracle.
+
+| Area | Historical engine | Correction |
+| --- | --- | --- |
+| Phoenix (C02) | Stepped one square south-east and could not jump two squares south-east (a typo in `Phoenix.cpp`). | Fixed in the shared piece type (also Tenjiku). |
+| Soaring Eagle, Horned Falcon (C03) | No route that captures on the first step and goes on to an empty second square. | Fixed in the shared piece types (also Tenjiku). |
+| Promotion (C04) | Any move that started, visited or ended in the zone could promote. | Only an entry into the zone, a capture in or from the zone, or a Pawn on its last rank. |
+| Lion law (C05) | Only moves of the Lion generator were checked, and quiescence never checked them. A Lion taken next to the origin on the second leg was treated as distance two. Defense was not checked after the move (a defender behind the first victim). Captured pieces defended from their old squares. No next-turn protection after a non-Lion takes a Lion. | One check in `ChuShogi::PostProcess`, which every generation path calls (root, search, quiescence, hash move). `ChuBoard` keeps the protection. |
+| Royals (C06) | The Prince was never royal; capture of the King won. | King and Prince are royal; the game ends at the last royal. The game status also applies the finite mate test. |
+| Draws (C07, C08) | Draw at the fourth occurrence and with two bare kings. | No automatic draw. |
+| Must-vary (C07) | None. | Game history in `ChuShogi::MakeMove`. In the game position, the moves that the obligations forbid are removed. The current engine also applies them at its search root only. |
+| Material (C08) | None. | The narrow award, also a search terminal. |
+| State identity (C05, C07) | The hash had no side to move (a Lion pass was a repetition in the search and scored as nearly lost), no Lion protection, and a promoted piece had the key of the original piece with the same face. | `ChuBoard` adds hash components for these. Their low 32 bits are zero, so a position without that state keeps its key and its table slots (default power-of-two table sizes). |
+
+Edits in search files, each needed by the rules:
+
+- `AlphaBetaMemory.cpp`: `DoSearch` and `DoQuiescenceSearch` score a position
+  that the rules already ended for the side to move as a win for that side
+  (`Game::WonBeforeMove`). In Chu this is the material award after the
+  opponent's move. The historical search tested only whether the mover won.
+  The other games return false. Only the `AlphaBetaMemory` searches
+  (`iter-deep`, `alpha-beta-memory`) have this test; the interface uses
+  `iter-deep`.
+- `Game.hpp`: `MakeMove` and `UnmakeMove` are virtual (game history), and
+  the hook above.
+- `MoveGenerator.cpp` is unchanged. Because `PostProcess` removes Lion-law
+  violations before the capture sort, the order of equal-valued captures can
+  change where a capture is removed.
+
+Effect on the fixed-depth observations (Cloud Build e904a9d9): Tenjiku gives
+the same results as the shared piece fix alone. Chu from the start: depths 1
+to 3 are equal (depth 3: 1,486 interior and 41 quiescence nodes, from the
+Phoenix fix). Depth 4 gives 12,978/10,895 and depth 5 61,619/13,955 interior
+and quiescence nodes (`classic-benchmark-interface-v1`: 12,964/11,383 and
+61,282/15,009), with the same moves. Without the side-to-move component, the
+interior nodes equal those of the shared fix; the quiescence difference comes
+from the Lion-law check of quiescence captures. The mid-game sessions keep
+the same moves.
+
+**Checks.** `crates/mshogi-runner/examples/classic_chu_check.rs` on `main`
+compares the classic engine with the current rules:
+
+```sh
+cargo build --release --locked -p mshogi-runner --example classic_chu_check
+C="target/release/examples/classic_chu_check <classic>/build/mshogi-classic-engine"
+$C perft 4                                # 36, 1296, 48315, 1801639 effect classes
+$C fixtures docs/m4/chu/fixtures.json
+$C diagrams SEED COUNT PLIES              # random positions, Lion fights, endgames
+$C games SEED COUNT PLIES                 # seeded games from the start
+```
+
+At each position the set of classic move texts must equal the texts of the
+current legal actions (one text is one effect), the classic `state` must
+equal the current state, and a played action must give the same board.
+Searches at depth 1 and 2 use `verify 1`: every move that the search makes
+must be allowed in its position. MSH-296 records the results.
+
+At `classic-benchmark-chu-v1` the Linux reference build (the
+`cloudbuild-interface.yaml` recipe) gives `mshogi-classic-engine` SHA-256
+`ENGSHA`.
 
 ## Historical behavior that the benchmark must keep in mind
 
@@ -230,8 +305,8 @@ behavior; design around it.
   played back. The interface writes moves from the `Move` object instead.
 - **No end of input handling.** The console prints `No command given.` for ever
   at end of input. A harness must end every session with `quit`.
-- **Game end.** The engine draws on a third repetition and when only two kings
-  remain. It does not implement the forced promotion of Tenjiku, and the Chu
+- **Game end.** The historical engine draws on a third repetition and when
+  only two kings remain (Chu since MSH-296: no automatic draw, see below). It does not implement the forced promotion of Tenjiku, and the Chu
   depth-1 self-play from the start did not finish in 900 s (2,047 plies), while
   the Tenjiku depth-1 self-play finished after 921 plies. MSH-296 and MSH-297
   compare these rules with the current profiles.

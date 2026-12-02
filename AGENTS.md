@@ -122,6 +122,20 @@ while a required check is unresolved.
   --tag <Artifact Registry path>`), and pin them by `@sha256:` digest. Do not
   run Docker Desktop or `docker build` on John's Mac.
 - Spending cap: up to US$10 per task without asking. Ask John before more.
+- After each completed batch or other normal checkpoint, compare actual or
+  conservatively estimated spend, the cost of active work, and the cost of
+  the next useful unit of work with the approved cap. If the task may run out
+  of budget before it reaches its stopping condition, tell John as soon as the
+  forecast shows this. Give the spend so far, what the current cap can finish,
+  and the proposed higher total cap with the additional work it buys. Continue
+  work that fits within the current cap while you wait for a decision.
+- If the next useful unit cannot fit, stop dispatching work. Finish and verify
+  active work that fits within the cap. Use the existing safe stop procedure
+  if active work could exceed it. Upload completed evidence, verify cloud
+  cleanup, and commit a handoff on the task branch. Record the cost, current
+  result, remaining work, and exact resume point, such as the next unused seed
+  or training checkpoint. Leave unfinished work In Progress. If John increases
+  the cap, resume from that point and reuse the verified results.
 - Never commit run output: game records, logs, JSON reports, screenshots,
   archives. Write it under `runs/` (ignored by Git). Upload what can help a
   later diagnosis to `gs://mshogi-experiments-216675633801/runs/<task-id>/`.

@@ -4,6 +4,7 @@ title: Training Data Infrastructure
 status: Ready
 assignee: []
 created_date: '2026-11-29T14:01:00Z'
+updated_date: '2026-12-02T19:34:00Z'
 labels:
   - model:large
   - effort:high
@@ -33,3 +34,9 @@ Every learned generation and every later game needs positions labeled by mShogi 
 - [ ] #5 Datasets have a versioned format with integrity checks and are kept in durable storage that the runs/ lifecycle does not delete. A later generation or game can reuse an existing dataset without regeneration.
 - [ ] #6 Tests with independently expected results cover encoding, labels, provenance and splits. No game other than Chess must change to start using the path.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+MSH-55.1 design handoff. Own the training-only batch Python binding to the Rust rules/search, the single Rust Chess piece-square index function, and deterministic single-trajectory self-play with deeper labels. Store compact source games and split shards under learning/. Keep the existing Texel outcome pipeline available. Test cross-split input and qualification-root exclusion and a dataset round trip. Supply a small fixture dataset for MSH-55.3.
+<!-- SECTION:NOTES:END -->

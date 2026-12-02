@@ -4,12 +4,13 @@ title: Chess Neural Evaluation
 status: Ready
 assignee: []
 created_date: '2026-11-29T14:01:00Z'
+updated_date: '2026-12-02T19:34:00Z'
 labels:
   - model:large
   - effort:high
 milestone: m-5
 dependencies:
-  - MSH-55.1
+  - MSH-55.3
 documentation:
   - docs/m5/learned-evaluation.md
   - docs/m5/strength-roadmap.md
@@ -32,4 +33,11 @@ A learned evaluator helps only if the Chess search can use it at speed in the re
 - [ ] #4 The learned evaluator is integrated into the Chess search and the product paths (console and UCI engine, desktop, experiment runner). Model selection and identity appear in configuration and output; the classical evaluator stays selectable.
 - [ ] #5 Rules, search, cancellation and record tests pass. Search speed with the learned evaluator is measured against the classical evaluator.
 - [ ] #6 The way a model ships with the product (embedded or bundled file) is defined and works without Python.
+- [ ] #7 The Rust loader rejects incorrect model identity, rules profile, dimensions, encoding, scales and malformed payloads with a clear error.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+MSH-55.1 design handoff. Use the Rust encoder from MSH-55.2 and the actual test export and integer PyTorch reference from MSH-55.3, which directly blocks native parity. Own the loader, full and incremental evaluation, cache invalidation when selecting a model, and all product paths. Bundle a model as a resource file. Exercise synthetic weights before a qualified model exists.
+<!-- SECTION:NOTES:END -->

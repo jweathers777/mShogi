@@ -456,6 +456,50 @@ differences):
   time loss (unscored). The current engine stayed within 24 ms of its budget.
   Calibrate again on another machine type or concurrency.
 
+## Time odds for the classic engine (MSH-301)
+
+The time-odds curve asks how much more time the classic engine needs to
+compete. It uses the pilot methods above without change (pinned executables,
+current revisions, catalogs, controls, `c3-standard-4` with four games per
+VM) and gives only the classic engine 2, 4 and 8 times its base and
+increment, on opening seeds 1..16 in both colors per factor. The equal-time
+pilots are the 1x point.
+
+`--candidate-time-factor F` multiplies only the candidate's clock, and the
+runner configuration is otherwise symmetric in clock mode (both players get
+the same safety caps). So make the classic engine the candidate:
+`match --candidate ./mshogi-classic --baseline ./mshogi
+--candidate-time-factor F`. The harness rows are then from the classic
+engine's view. The default game wall includes the odds: at 8x it is 594
+seconds for Chu and 6,296 seconds for Tenjiku (768 plies). Use the controller
+Python environment of `tools/experiments/requirements-controller.txt` for
+`cloud-submit`.
+
+Result, classic engine's view (games won and lost, no draws; mean pair score
+with the harness 95% interval):
+
+| Game | 1x (pilot) | 2x | 4x | 8x |
+| --- | --- | --- | --- | --- |
+| Chu | 0-31, 0 | 0-32, 0 | 0-32, 0 | 0-31, 0 (0..0.10) |
+| Tenjiku Adams | 4-28, 0.125 | 2-30, 0.063 | 7-24, 0.233 | 6-25, 0.200 (0.04..0.36) |
+| Tenjiku Muller | 4-26, 0.107 | 6-26, 0.188 | 9-23, 0.281 | 9-23, 0.281 (0.13..0.43) |
+
+The factor at which the classic engine would score 50% lies beyond 8x for
+every game and profile. Chu has no classic win at any factor, so the data
+give no estimate. For Tenjiku, a logistic fit of the game score on the
+logarithm of the factor gives about 50 (Adams) and 56 (Muller) Elo per
+doubling, and 50% near 190x and 47x, with 95% lower bounds of 16x and 10x and
+no upper bound. These are extrapolations, not measurements, and not a public
+rating. Report each game and profile separately.
+
+Time use: at 8x the classic engine used 8.1 to 8.6 times the current
+engine's total time, but its median completed depth rose only from 2 to 3
+(the current engine stays at 4 to 5). The larger budgets removed classic
+clock losses at every factor. MSH-301 records the commands, timing and cost
+(below US$7). Three games were unscored: a Chu rules or synchronization
+divergence at 8x (MSH-302), a classic Tenjiku crash (SIGSEGV) at 4x
+(MSH-303), and one Adams game at the 768-ply limit.
+
 ## Historical behavior that the benchmark must keep in mind
 
 These facts come from the sources and from the MSH-294 measurements. Keep the

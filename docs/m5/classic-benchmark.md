@@ -375,6 +375,51 @@ random diagrams and 24 seeded games per profile, the Chu checks of MSH-296,
 and current-against-classic games in both colors for Chu and both Tenjiku
 profiles.
 
+## Chu comparison at equal time (MSH-298)
+
+The pinned Chu opponent is `classic-benchmark-chu-v1` with the
+`mshogi-classic-engine` above (SHA-256 `87a33dcc...`), played through
+`mshogi-classic` from `main`. A later classic revision is a different
+opponent: use it only after the Chu checks of MSH-296 pass for it, and record
+it. A rebuild with another SHA-256 needs the same checks.
+
+What the comparison measures: two rules-harmonized implementations, each
+with its own search, evaluation and speed, at the same clock. The classic
+engine is not the untouched historical engine (its Chu rules, the Lion pass
+identity and the deadline differ, see above), and the result is not an
+ablation of one algorithm. Implementation speed is part of the result: at
+10 + 0.1 seconds the current engine completed a median depth of 5 and the
+classic engine a median depth of 2. (The node counts of the two engines have
+different definitions, see "Telemetry", so do not compare nodes per second.)
+The comparison is not an Elo anchor and does not give a public rating.
+MSH-298 records the pilot result.
+
+Method of the pilot, for reuse:
+
+- The current engine cannot be the frozen `e2658c7` Chu baseline: that
+  revision speaks engine protocol 5, and the current runner needs protocol 7.
+  Use a `main` revision with the same Chu evaluation weights and no learned
+  evaluation, and record it.
+- `match --game chu --candidate ./mshogi --baseline ./mshogi-classic` with the
+  frozen catalog `chu-openings-v1.json` in catalog order (both colors per
+  opening), `--base 10 --increment 0.1` (the MSH-213 Chu control),
+  `--max-steps 1000`, the default watchdog and game wall, four games per
+  `c3-standard-4`. Give each bin at most `--min-pairs` pairs, so that the SPRT
+  cannot stop a bin early and every scheduled game is played.
+- Build `mshogi`, `mshogi-classic`, `mshogi-match` and `strength` with
+  `tools.strength.cloud_build`. Put `mshogi-classic-engine` beside them in the
+  manifest `files` (it must be in the same directory). The worker image base
+  (Debian 13, libstdc++ 6.0.33) runs the Ubuntu 24.04 build of the classic
+  engine.
+- Time use at this clock: when a clock runs low, the move budget falls below
+  about 100 ms. Then the classic engine sometimes uses several hundred
+  milliseconds more than its budget (at most 521 ms in the pilot), because the
+  deadline is tested only after a completed first iteration and every 300
+  interior nodes, not in quiescence or in the root move sort (one turn used
+  404 ms for 656 interior nodes at a 54 ms budget). The current engine also
+  overran by up to 513 ms on a few such turns. One classic game of 64 ended at
+  the clock limit, which the runner records as an unscored stop.
+
 ## Historical behavior that the benchmark must keep in mind
 
 These facts come from the sources and from the MSH-294 measurements. Keep the
@@ -405,8 +450,9 @@ behavior; design around it.
   `alpha-beta-memory` leave the board unchanged. `iter-deep-pvm`,
   `principle-var-mem` and `alpha-beta` leave the board changed after a stop.
   Use only `iter-deep` for timed play.
-- **Stop latency.** Chu: the search returned 0.2 to 11 ms after the stop.
-  Tenjiku with `iter-deep`: it returned 0.3 to 2.0 s after the stop. The root
+- **Stop latency.** Chu: the search returned 0.2 to 11 ms after the stop in
+  the MSH-294 positions; in tactical late-game positions of MSH-298 it
+  returned up to about 0.5 s late. Tenjiku with `iter-deep`: it returned 0.3 to 2.0 s after the stop. The root
   move sort (a quiescence search of every root move) has no check, and the next
   check comes only after 300 interior nodes. A stop at 1 ms returned after
   1.6 s. A stop at 5 s returned 0.3 s late.

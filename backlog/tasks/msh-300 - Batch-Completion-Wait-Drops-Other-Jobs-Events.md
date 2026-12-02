@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-02T14:28:00Z'
-updated_date: '2026-12-02T14:46:00Z'
+updated_date: '2026-12-02T16:55:00Z'
 labels:
   - tooling
   - experiments
@@ -34,6 +34,8 @@ tools/experiments/gcp.py wait_for_completion acknowledges every event on the sha
 
 <!-- SECTION:NOTES:BEGIN -->
 Live check: real Pub/Sub, two wait_for_completion threads on topic mshogi-batch-events (status faked, events published by hand, job b then a): each finished on its own event (19.0 s, 21.3 s); both private subscriptions deleted afterward. No Batch jobs, cost about US$0. Old shared subscription mshogi-pilot-completion is now unused and still exists; John may delete it.
+
+John approved deleting the unused shared subscription projects/mshogi/subscriptions/mshogi-pilot-completion; deleted 2026-12-02. Topic mshogi-batch-events stays (per-job subscriptions use it).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

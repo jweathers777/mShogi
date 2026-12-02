@@ -14,7 +14,7 @@ harmonization), MSH-298 and MSH-299 (comparisons).
 | `classic-benchmark-build-v1` (tag, `0af6ea5229cd16157b2dae62e1a99bdd924dc985`) | The build-fixed, rule-unchanged revision from MSH-294: the headless build, observation script, probe and Cloud Build config. No source file differs from the tag `legacy-cpp`. |
 | `classic-benchmark-interface-v1` (tag, `c1b851131dffd2b8d892a900801df783aa6cf383`) | The interface-ready, rule-unchanged revision from MSH-295: `benchmark/interface.cpp` and its checks. No source file differs from the tag `legacy-cpp`. |
 | `classic-benchmark-chu-v1` (tag, `e86df44957a7ef388c306f1a31a9d79faa35ac1e`) | The harmonized Chu revision from MSH-296: Chu plays the current profile `mshogi.chu.jcsa2019.v1` (see "Harmonized Chu rules" below). Tenjiku keeps its historical rules, apart from the shared Phoenix, Soaring Eagle and Horned Falcon fixes. |
-| `classic-benchmark-tenjiku-v1` (tag, `TAG-SHA`) | The verified Tenjiku harmonization of MSH-297, merged after `classic-benchmark-chu-v1`: Chu and Tenjiku play the current profiles (Tenjiku: Adams or Muller, selected with `new`). MSH-297 changes no search, evaluation, move ordering, quiescence or transposition-table code. |
+| `classic-benchmark-tenjiku-v1` (tag, `67b35de7bd60b8c2c96231353965d8e17b142441`) | The verified Tenjiku harmonization of MSH-297, merged after `classic-benchmark-chu-v1`: Chu and Tenjiku play the current profiles (Tenjiku: Adams or Muller, selected with `new`). MSH-297 changes no search, evaluation, move ordering, quiescence or transposition-table code. |
 | `classic-benchmark` (branch) | The tag plus build fixes, the headless build, the interface and the approved rule changes. Pushed to `origin`. |
 | `main` | Everything else: task claims and notes, this guide, harness code, adapters, reports. |
 
@@ -359,11 +359,21 @@ the Vertical Mover and Vertical Soldier squares changed. At the start, depth
 1 to 3 give these console values (move, interior nodes, quiescence nodes):
 Adams `6l-6k` 70/63, `9m-9d` 1,531/10,975, `6l-6k` 10,446/78,570; Muller
 `3l-3k` 74/63, `7m-7d+` 1,706/16,870, `3l-3k` 11,074/130,542 (Cloud Build
-`71bba4f3`). The historical values were `3n-2o` 74/2,405, 357/12,545,
-6,325/159,425 (66a9146). Adams has four root moves fewer: the Rook Generals'
-jump captures of the equal-ranked Rook Generals on 10d and 7d, with and
-without promotion. Most historical quiescence nodes were area captures
-through occupied squares. Chu values do not change.
+`71bba4f3`, and the same at the tag, Cloud Build `864f0c28`). The historical
+values were `3n-2o` 74/2,405, 357/12,545, 6,325/159,425 (66a9146). Adams has
+four root moves fewer: the Rook Generals' jump captures of the equal-ranked
+Rook Generals on 10d and 7d, with and without promotion. Most historical
+quiescence nodes were area captures through occupied squares. MSH-297 does
+not change the Chu values.
+
+At `classic-benchmark-tenjiku-v1` the Linux reference build (the
+`cloudbuild-interface.yaml` recipe) gives `mshogi-classic-engine` SHA-256
+`b1ac001d318c77a6675bd7816ff443428896296586ef41fe65af749d44179612`. The
+checks at the tag (Cloud Build `864f0c28`) found no difference: the Tenjiku
+fixtures, the depth-2 trees (4,961 Adams and 5,546 Muller leaves), 10,000
+random diagrams and 24 seeded games per profile, the Chu checks of MSH-296,
+and current-against-classic games in both colors for Chu and both Tenjiku
+profiles.
 
 ## Historical behavior that the benchmark must keep in mind
 

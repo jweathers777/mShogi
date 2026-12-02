@@ -1,7 +1,7 @@
 ---
 id: MSH-298
 title: Classic versus Current Chu Shogi Comparison
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:18:00Z'
@@ -28,11 +28,11 @@ Run a bounded benchmark pilot between the rules-harmonized classic Chu engine an
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Freeze both source revisions, rules profile, executable builds and settings; verify MSH-296 conformance evidence for the selected revisions. Identify the original tag, interface-ready classic reference and harmonized classic revision. Prefer the accepted current classical baseline or a clearly identified later classical revision; do not mix neural evaluation into this comparison.
-- [ ] #2 Use the shared strength tool and preselected balanced opening pairs, both colors, actual charged thinking time, clocks, hash settings, hardware, concurrency and limits. Use equal time, not equal nodes or depth. Do not filter openings to accommodate known rule incompatibilities or select games by result.
-- [ ] #3 Complete a small bounded pilot, preferably using the existing Chu clock calibration. Verify end-to-end replay, completion and cost feasibility; retain all scheduled outcomes and causes. A rules or synchronization mismatch is a defect: stop affected games, keep evidence, fix or create a blocking task and rerun affected comparisons under a fixed method. Do not score invalid games or silently replace moves.
-- [ ] #4 Report wins/draws/losses, paired scores and uncertainty where estimable, timing, terminal causes and other failures. Do not claim a public Elo rating. Explain that this compares rules-harmonized historical search/evaluation implementations at equal time, including implementation speed, not an exact replay of the untouched historical engine or an isolated algorithm ablation.
-- [ ] #5 Record commands, revisions, cost and evidence location under existing run-data rules. If a substantial campaign or formal strength qualification is justified, propose the time control, sample size, feasibility, cost and stopping rule for John's approval and create a follow-up task. Retain the verified classic revision as a reusable pinned opponent. The pilot does not reopen the accepted classical baseline or block learned evaluation.
+- [x] #1 Freeze both source revisions, rules profile, executable builds and settings; verify MSH-296 conformance evidence for the selected revisions. Identify the original tag, interface-ready classic reference and harmonized classic revision. Prefer the accepted current classical baseline or a clearly identified later classical revision; do not mix neural evaluation into this comparison.
+- [x] #2 Use the shared strength tool and preselected balanced opening pairs, both colors, actual charged thinking time, clocks, hash settings, hardware, concurrency and limits. Use equal time, not equal nodes or depth. Do not filter openings to accommodate known rule incompatibilities or select games by result.
+- [x] #3 Complete a small bounded pilot, preferably using the existing Chu clock calibration. Verify end-to-end replay, completion and cost feasibility; retain all scheduled outcomes and causes. A rules or synchronization mismatch is a defect: stop affected games, keep evidence, fix or create a blocking task and rerun affected comparisons under a fixed method. Do not score invalid games or silently replace moves.
+- [x] #4 Report wins/draws/losses, paired scores and uncertainty where estimable, timing, terminal causes and other failures. Do not claim a public Elo rating. Explain that this compares rules-harmonized historical search/evaluation implementations at equal time, including implementation speed, not an exact replay of the untouched historical engine or an isolated algorithm ablation.
+- [x] #5 Record commands, revisions, cost and evidence location under existing run-data rules. If a substantial campaign or formal strength qualification is justified, propose the time control, sample size, feasibility, cost and stopping rule for John's approval and create a follow-up task. Retain the verified classic revision as a reusable pinned opponent. The pilot does not reopen the accepted classical baseline or block learned evaluation.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -57,3 +57,12 @@ Interpretation: this compares the rules-harmonized historical search and evaluat
 Larger campaign: not proposed. At equal time the current engine won every scored game; more equal-time games would only narrow an interval that already excludes parity by a wide margin, and the comparison is opt-in and not a gate (roadmap). If John wants the size of the gap, the cheap next measurement would be time odds for the classic engine (for example 2x, 4x and 8x its clock, 16 pairs each, same method, below US$1); no task created without his approval. The pinned opponent for later use is classic-benchmark-chu-v1 + mshogi-classic-engine 87a33dcc (docs/m5/classic-benchmark.md).
 Cost: build VM US$0.017, pilot VMs US$0.107 (upper bounds), Cloud Build (base probe 0101bb03, worker image c0adbaf5) and storage below US$0.02; total below US$0.15. Task image and build staging deleted; no Batch jobs, VMs or disks remain. Evidence: gs://mshogi-experiments-216675633801/runs/msh-298/ (pilot/tasks/N/chu-F: game reports, summaries, logs; build/; inputs/; operator/operator-final.tar.gz with manifests, configs, receipts, prepare.py, analyze.py and analysis.txt).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Ran a bounded equal-time pilot between the rules-harmonized classic Chu engine (classic-benchmark-chu-v1 e86df44, mshogi-classic-engine 87a33dcc, MSH-296 conformance build fb9e553d) and the current classical Chu engine (main 6f135d3; the accepted e2658c7 speaks an older engine protocol, and 6f135d3 has the same evaluation weights and no learned evaluation).
+Method: shared strength tool, chu-openings-v1 seeds 1..32 in catalog order, both colors, 10 s + 0.1 s each (MSH-213 Chu control), 1000-step limit, 4 games per c3-standard-4, 8 VMs, no early stop and no filtering.
+Result: current engine 63 wins, 0 draws, 0 losses, 1 unscored (classic clock ran out after two late-game turns that overran small budgets by 0.35 and 0.52 s). 31 complete pairs all 2-0: score 1.0, 95% interval 0.952..1.0, Elo lower bound +517, upper unbounded. All 64 reports replayed; no classic divergence. Median completed depth 5 (current) vs 2 (classic) at similar charged time (1,058 s vs 1,116 s). This compares rules-harmonized historical and current implementations at equal time, including implementation speed; it is not the untouched historical engine, not an algorithm ablation and not a public rating.
+Cost below US$0.15; evidence gs://mshogi-experiments-216675633801/runs/msh-298/. Guide docs/m5/classic-benchmark.md gains the pinned-opponent rule, the method and the observed Chu stop latency. No larger campaign proposed (the result already excludes parity by a wide margin); optional classic time-odds measurement noted for John. Accepted baseline unchanged.
+<!-- SECTION:FINAL_SUMMARY:END -->

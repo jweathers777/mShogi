@@ -7,6 +7,7 @@
 //! classic_chu_check ENGINE games SEED COUNT PLIES
 //! classic_chu_check ENGINE diagrams SEED COUNT PLIES
 //! classic_chu_check ENGINE perft DEPTH
+//! classic_chu_check ENGINE record RECORD_JSON NODES
 //! ```
 //!
 //! At every compared position the set of classic legal move texts must equal
@@ -19,9 +20,15 @@
 //! and `diagrams` also search at depth 1 and 2: every move that the classic
 //! search makes (interior, quiescence and root ordering) must be allowed in
 //! its position, and the classic choice must be a current legal action with
-//! the same effect. The exit status is 1 if any check fails.
-use mshogi_core::chu::{
-    self, Action, Base, Game, LocalPosition, Piece, Position, RootMetadata, Side, Square,
+//! the same effect. `record` replays a recorded game from the standard start
+//! in one classic process and searches before each action with fixed work
+//! (`go depth 64 nodes NODES`), so that the transposition tables of earlier
+//! searches stay, as in a clocked game (MSH-302); the choice must have a
+//! current equal and the search must leave the classic state unchanged. The
+//! exit status is 1 if any check fails.
+use mshogi_core::{
+    chu::{self, Action, Base, Game, LocalPosition, Piece, Position, RootMetadata, Side, Square},
+    game::CanonicalRecord,
 };
 use mshogi_engine::game::Chu;
 use mshogi_runner::classic::{
@@ -254,13 +261,14 @@ fn play_both(
     Ok(true)
 }
 
-/// Search at a fixed depth; the choice must be a current legal action.
-fn search(engine: &mut Engine, game: &Game, depth: u32, tally: &mut Tally, at: &str) -> Result<()> {
+/// Search with fixed work ("depth 2"); the choice must be a current legal
+/// action.
+fn search(engine: &mut Engine, game: &Game, work: &str, tally: &mut Tally, at: &str) -> Result<()> {
     if game.conclusion().is_some() || game.legal_actions().is_empty() {
         return Ok(());
     }
     tally.searches += 1;
-    let reply = engine.ask(&format!("go depth {depth} verify 1"))?;
+    let reply = engine.ask(&format!("go {work} verify 1"))?;
     let words: Vec<_> = reply.split(' ').collect();
     let field = |key: &str| words.windows(2).find(|w| w[0] == key).map(|w| w[1]);
     match (
@@ -271,17 +279,15 @@ fn search(engine: &mut Engine, game: &Game, depth: u32, tally: &mut Tally, at: &
     ) {
         (Some(&"bestmove"), Some(text), Some(after), Some(errors)) => {
             if decode::<Chu>(game, text, after).is_none() {
-                tally.fail(format!(
-                    "{at}: depth {depth} chose {text} with no current equal"
-                ));
+                tally.fail(format!("{at}: {work} chose {text} with no current equal"));
             }
             if errors != "0" {
                 tally.fail(format!(
-                    "{at}: depth {depth} search made {errors} disallowed moves"
+                    "{at}: {work} search made {errors} disallowed moves"
                 ));
             }
         }
-        _ => tally.fail(format!("{at}: depth {depth} search: {reply}")),
+        _ => tally.fail(format!("{at}: {work} search: {reply}")),
     }
     Ok(())
 }
@@ -425,10 +431,10 @@ fn continue_game(
         }
         compare(engine, game, tally, &at)?;
         if ply % 25 == 0 {
-            search(engine, game, 2, tally, &at)?;
+            search(engine, game, "depth 2", tally, &at)?;
         }
     }
-    search(engine, game, 1, tally, &format!("{name} end"))
+    search(engine, game, "depth 1", tally, &format!("{name} end"))
 }
 
 fn games(
@@ -722,7 +728,7 @@ fn fixtures(program: &PathBuf, path: &str, tally: &mut Tally) -> Result<()> {
             continue;
         }
         compare(&mut engine, &game, tally, &format!("{id} root"))?;
-        search(&mut engine, &game, 2, tally, &format!("{id} root"))?;
+        search(&mut engine, &game, "depth 2", tally, &format!("{id} root"))?;
         let commands = given["commands"].as_array().cloned().unwrap_or_default();
         for (index, command) in commands.iter().enumerate() {
             if command["kind"] != "move" || game.conclusion().is_some() {
@@ -768,6 +774,33 @@ fn fixtures(program: &PathBuf, path: &str, tally: &mut Tally) -> Result<()> {
     Ok(())
 }
 
+/// Replay a recorded game in one classic process with a fixed-work search
+/// before each action (MSH-302).
+fn record(program: &PathBuf, path: &str, nodes: u64, tally: &mut Tally) -> Result<()> {
+    let CanonicalRecord::Chu(record) = CanonicalRecord::from_json(&std::fs::read_to_string(path)?)?
+    else {
+        return Err(format!("{path}: not a Chu record").into());
+    };
+    let recorded = record.to_game()?;
+    if recorded.position().root().kind() != chu::RootKind::Standard {
+        return Err(format!("{path}: the record does not start from the standard position").into());
+    }
+    let mut engine = Engine::start(program)?;
+    let mut game = Game::standard();
+    let work = format!("depth 64 nodes {nodes}");
+    for (index, action) in Chu::plays(&recorded).iter().enumerate() {
+        let at = format!("record ply {index}");
+        compare(&mut engine, &game, tally, &at)?;
+        search(&mut engine, &game, &work, tally, &at)?;
+        if !play_both(&mut engine, &mut game, action, tally, &at)? {
+            return Ok(());
+        }
+    }
+    compare(&mut engine, &game, tally, "record end")?;
+    search(&mut engine, &game, &work, tally, "record end")?;
+    compare(&mut engine, &game, tally, "record end after the search")
+}
+
 /// Leaves over distinct classic texts with the current local rules.
 fn current_perft(local: &mut LocalPosition, depth: u32, tally: &mut Tally) -> u64 {
     let actions = local.legal_actions();
@@ -801,7 +834,7 @@ fn perft(program: &PathBuf, depth: u32, tally: &mut Tally) -> Result<()> {
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let usage = "usage: classic_chu_check ENGINE (fixtures FILE | games SEED COUNT PLIES | diagrams SEED COUNT PLIES | perft DEPTH)";
+    let usage = "usage: classic_chu_check ENGINE (fixtures FILE | games SEED COUNT PLIES | diagrams SEED COUNT PLIES | perft DEPTH | record FILE NODES)";
     let program = PathBuf::from(args.first().ok_or(usage)?);
     let number = |i: usize| -> Result<u64> { Ok(args.get(i).ok_or(usage)?.parse()?) };
     let mut tally = Tally::default();
@@ -822,6 +855,7 @@ fn main() -> Result<()> {
             &mut tally,
         )?,
         Some("perft") => perft(&program, number(2)? as u32, &mut tally)?,
+        Some("record") => record(&program, args.get(2).ok_or(usage)?, number(3)?, &mut tally)?,
         _ => return Err(usage.into()),
     }
     println!(

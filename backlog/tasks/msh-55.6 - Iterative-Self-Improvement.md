@@ -4,6 +4,7 @@ title: Iterative Self-Improvement
 status: Ready
 assignee: []
 created_date: '2026-11-29T14:01:00Z'
+updated_date: '2026-12-02T19:34:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -33,3 +34,9 @@ The goal of the program is a system that keeps learning from its own engines. Th
 - [ ] #5 The iteration procedure (generate, train, qualify, promote, stop) is documented so that a later session can repeat it, with its stopping criteria.
 - [ ] #6 Reuse of earlier datasets and checkpoints and the cost of each generation are recorded.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+MSH-55.1 design handoff. Start from the first qualified learned engine, record which self-play population, search depth and outcome blend each candidate uses, and retain prior split assignments. Obtain approval for the next campaign. Measure against the first learned generation and frozen references and promote on the equal-time test.
+<!-- SECTION:NOTES:END -->

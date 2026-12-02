@@ -31,7 +31,7 @@ No file under `src/` changed. The sources compile as they are with g++ 13.3.0.
 | `benchmark/check_interface.py` | Fixed-depth equality of console and interface, move round trip, deadline timing. |
 | `benchmark/cloudbuild-interface.yaml` | Linux build of the interface and the checks on Cloud Build. |
 
-The interface links the unchanged engine library. It plays the historical
+The interface links the engine library. It plays the historical
 `iter-deep` search with its default settings. A class derived from
 `AlphaBetaMemory` reads the statistics of each iteration and tests the
 deadline and the node cap at the existing check point (every 300 interior
@@ -44,6 +44,20 @@ the second victim of a Lion double capture and skips the Lion-capture rules.
 Use one process for each game: the transposition tables are only empty in a
 fresh process, so `new` is refused after the first game. On Linux the
 interface stops when its parent process stops.
+
+## Chu rules (MSH-296)
+
+Chu plays the ratified profile `mshogi.chu.jcsa2019.v1` of the current
+rules; `new chu <profile>` refuses another profile and replies
+`rules mshogi.chu.jcsa2019.v1`. The rules code is `src/Engine/ChuShogi.*`,
+`ChuBoard.*` (side to move, Lion protection and counted pieces, with hash
+components whose low 32 bits are zero) and the shared Phoenix, Soaring Eagle
+and Horned Falcon fixes. Search, evaluation, ordering, quiescence and the
+transposition tables are unchanged, except one terminal test in
+`AlphaBetaMemory` (`Game::WonBeforeMove`, false for the other games). The
+interface commands `state`, `setup`, `perft` and `go ... verify 1` serve the
+rules checks on `main` (example `classic_chu_check`). The guide on `main`
+lists the corrected differences.
 
 ## Build
 

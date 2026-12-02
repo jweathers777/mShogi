@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:18:00Z'
-updated_date: '2026-12-02T07:53:00Z'
+updated_date: '2026-12-02T07:57:00Z'
 labels:
   - tenjiku
   - rules
@@ -65,4 +65,6 @@ Independent review (fresh subagent, given the classic and main diffs and the tas
 Checkpoint 3: guide updated on main (2e33cd4; tag SHA placeholder TAG-SHA until integration), classic README 2262a33. Linux run 2 submitted: Cloud Build 71bba4f3 (classic 2262a33, main 2e33cd4), adds a replay of the run-1 divergence and a Chu current-vs-classic probe (Chu still historical) to confirm the exact-text decode. Next: integrate (classic fast-forward + tag classic-benchmark-tenjiku-v1, main), finalize.
 
 Linux run 2 (Cloud Build 71bba4f3, classic 2262a33, main 2e33cd4): ALL CHECKS PASSED; Chu fixed depth unchanged; rules checks no difference (fixtures 0 failed, 15,000 random diagrams and 8 walks per profile); run-1 divergence replay decodes at depths 1-3; probes: Adams 4 match games (2 concluded, 1 step limit, 1 classic time loss at 180+3 under 10 concurrent games) and 2 self-play games, Muller 4 + 2, no divergence; Chu probe 4 games: 3 step limit, 1 historical Chu rules refusal (5e-3e, expected until MSH-296), no decode failure. Engine SHA-256 62cdd3a5... Fixed depth at the start now: Adams 6l-6k d1 70/63, d2 9m-9d 1531/10975, d3 6l-6k 10446/78570; Muller 3l-3k d1 74/63, d2 7m-7d+ 1706/16870, d3 3l-3k 11074/130542 (quiescence nodes fell from about 2,400 because the historical quiescence searched area captures through occupied squares). Timing: Tenjiku depth 1 is slower in mid-game (Linux up to about 4 s at ply 30; Mac 1.1 s against 0.7 s for the same position before the validity fix): without illegal area captures the root sort's quiescence cuts off less; 41bee12 makes the path test allocation-free (about 5 percent). Tree mode (exhaustive effects to depth 2 from the start): Adams 70 + 4,961 positions, no difference. Cost run 2 about US$1.3 (total about US$2.6).
+
+Checkpoint 4: MSH-296 classic is on origin (e86df44, tag classic-benchmark-chu-v1). Classic branch merged it (a7dc74d; overlaps resolved: interface.cpp one Rules(game, profile) returning the Tenjiku profile ids, state/setup dispatched by game, perft and effects both kept; check_interface.py Chu profile plus both Tenjiku profiles; README both sections; Engine.cpp registration kept, no conflict). f34d440: Tenjiku overrides MSH-296's Game::WonBeforeMove with GameWon for the side to move, so the search sees a mover's own royal loss or self-bareness at once (review finding 2). Local checks on the merged tree: Tenjiku fixtures, random and walks no difference, run-1 replay decodes; Chu and Muller perft 2 errors 0. Next: merge origin/main when MSH-296 pushes main, final Linux check with both games, integrate, tag.
 <!-- SECTION:NOTES:END -->

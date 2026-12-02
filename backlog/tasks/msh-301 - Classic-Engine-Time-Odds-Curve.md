@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T17:14:00Z'
-updated_date: '2026-12-02T19:25:00Z'
+updated_date: '2026-12-02T20:00:00Z'
 labels:
   - strength
   - chu
@@ -57,4 +57,12 @@ Run tenjiku2: strength-msh301-tenjiku2 (8 c3-standard-4, one bin of 4 pairs each
 Run tenjiku8: strength-msh301-tenjiku8 (8 c3-standard-4; job 7,293 s; VM bound US$3.254; cleanup verified absent). Classic view: Adams 6-0-25 + 1 unscored (seed 3, classic sente, 768-ply step limit), [10,0,4,0,1] over 15 pairs, pair score 0.200 (95% 0.040..0.360); Muller 9-0-23, [8,0,7,0,1], 0.281 (0.130..0.432). Conclusions all royal capture; no divergence, clock loss or failure. Timing (classic / current): Adams median 15.4/1.90 s per turn, depth 3/4, total 35,798/4,404 s (ratio 8.1), plies median 88 (max 411 concluded), game wall median 929 s, max 5,634 s (the step-limit game; wall limit 6,296 s); Muller 15.5/1.91 s, depth 3/4, total 37,661/4,624 s, plies median 111 (max 604), game wall max 4,499 s. Classic charged minus budget max 4.2/2.5 s; lowest classic clock 90.1/89.1 s. Run tenjiku4 submitted with prior US$5.55 (build 0.01 + chu 0.23 + tenjiku2 2.05 + tenjiku8 3.25) and reserve 3.58: 9.13 < 10.
 
 John raised the cap to US$15 on 2026-12-02 (relayed by the coordinator; the planned runs stay within US$10 by the controller bound).
+
+Run tenjiku4: strength-msh301-tenjiku4 (8 c3-standard-4; job 2,211 s; VM bound US$0.978; cleanup verified absent). Classic view: Adams 7-0-24 + 1 unscored, [8,0,7,0,0] over 15 pairs, pair score 0.233 (95% 0.099..0.368); Muller 9-0-23, [7,0,9,0,0], 0.281 (0.154..0.408). Unscored: Adams seed 5 (adams-x4-005 game-0005-second, classic as gote), ply 22, the classic engine ended with SIGSEGV without a reply to 'go depth 64 nodes 5000000 movetime 10528': an engine defect, kept as recorded, follow-up MSH-303 (Classic Tenjiku Engine Crash in Time-Odds Game). Other games: royal capture (one Adams bare-royal loss by the current engine); no divergence or clock loss. Timing (classic / current): Adams median 8.06/1.99 s per turn, depth 3/4, total 15,835/3,854 s, plies median 102, game wall max 1,532 s; Muller 8.39/2.05 s, depth 3/4, total 15,393/3,743 s, plies median 100, wall max 1,663 s. Classic lowest clock 46.6/44.7 s, charged minus budget max 3.3/5.8 s.
+Curve (classic view; 1x = pilots on seeds 1..16; game W-L, no draws; pair score with harness 95% interval):
+Chu: 1x 0-31 (pilot seeds 1..16, 1 unscored clock loss), 2x 0-32, 4x 0-32, 8x 0-31 (1 unscored divergence); pair score 0 at every factor (upper 95% 0.09-0.10). No classic win, so the 50% factor lies beyond 8x and the data give no estimate.
+Adams: 1x 4-28 (0.125, 0.001..0.249), 2x 2-30 (0.063, 0..0.175), 4x 7-24 (0.233, 0.099..0.368), 8x 6-25 (0.200, 0.040..0.360).
+Muller: 1x 4-26 (0.107, 0..0.269), 2x 6-26 (0.188, 0.058..0.317), 4x 9-23 (0.281, 0.154..0.408), 8x 9-23 (0.281, 0.130..0.432).
+50% factor: beyond 8x for every game and profile (each 8x interval excludes 0.5). Maximum-likelihood logistic fit of game score on log2(factor) (runs/msh-301/curve.py): Adams about +50 Elo per doubling, 50% near 190x, profile-likelihood 95% lower bound 16x, upper open; Muller about +56 Elo per doubling, 50% near 47x, lower bound 10x, upper open. These are extrapolations far outside the measured range, not measurements. The classic engine's charged time was 8.1-8.6 times the current engine's at 8x.
+Cost (VM upper bounds): chu 0.230 + tenjiku2 2.053 + tenjiku8 3.254 + tenjiku4 0.978 = US$6.52, plus Cloud Build 35 s and storage below US$0.02; total below US$6.55. All four jobs verified absent after cleanup.
 <!-- SECTION:NOTES:END -->

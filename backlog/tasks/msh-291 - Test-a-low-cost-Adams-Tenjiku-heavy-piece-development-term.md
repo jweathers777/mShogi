@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-28T23:55:00Z'
-updated_date: '2026-12-02T19:36:00Z'
+updated_date: '2026-12-02T19:44:00Z'
 labels:
   - tenjiku
   - strength
@@ -66,4 +66,6 @@ Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 233–296.
 Handoff on codex/msh-291-development: after reserving capacity for MSH-301, two c3-standard-4 workers became available. Submitted MSH-291 seeds 297–312 with eight pairs per worker and the same limits, maximum new compute $0.981. All VM insert/delete records through seed 296 give $4.426 total compute, $5.426 with the existing $1 allowance. See operator/through-296-vm-lifetimes.json under the task GCS prefix. Next: audit match-297, verify cleanup and continue in order if the SPRT and budget permit.
 
 Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 297–312. Cumulative 318W/0D/212L, 14 ply limits, 258 complete pairs, LLR 2.683 against 2.944, +66.8 Elo (95% interval +36.6 to +98.1). All 544 native reports, replay markers, openings, colors and binaries verified. Both VMs and disks and the Batch job are gone. Upper bound from individual VM lifetimes $0.272, cumulative estimate $5.698 including the $1 allowance. gs://mshogi-experiments-216675633801/runs/msh-291/match-297/. Handoff on codex/msh-291-development: resume at seed 313 under the remaining budget.
+
+Handoff on codex/msh-291-development: continue from seed 313 through 320. Available quota and the remaining task budget allow 1 c3-standard-4 workers, 8 pairs each, with the same 60+1.5 clock, 1024-ply and 5M-node limits. Prior estimate including the $1 allowance is $5.697. Maximum new compute is $0.490. Audit this block before continuing.
 <!-- SECTION:NOTES:END -->

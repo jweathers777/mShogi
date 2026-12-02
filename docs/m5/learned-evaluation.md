@@ -33,6 +33,132 @@ depend on knowledge from stronger external engines.
 - Shared infrastructure stays simple. Its abstractions come from actual
   requirements of Chess and then of the other games, not from prediction.
 
+## First Chess evaluator
+
+The first candidate is a sparse, two-perspective network. It estimates the
+side-to-move score in centipawns inside the existing alpha-beta search. The
+classical engine supplies its first games and labels.
+
+### Why this design
+
+- A move changes a few piece-square inputs. A network can add and subtract
+  the corresponding weight rows, then evaluate a small output layer. The
+  Stockfish authors describe both this approach and king-conditioned HalfKP.
+  A 768-input first layer keeps weights active across many examples and its
+  inputs also change locally on king moves. This suits a first corpus and
+  scalar Rust inference. HalfKP buys more explicit king-piece interactions
+  at greater memory and data cost. [Stockfish NNUE architecture and quantization](https://official-stockfish.github.io/docs/nnue-pytorch-wiki/docs/nnue.html)
+- A deeper search score gives a target for each sampled position. The
+  finished game gives a second, noisier observation of eventual performance.
+  Train on a blend and keep both original labels so later generations can
+  test their contributions. The Stockfish trainer implements this type of
+  blend. All mShogi labels come from mShogi search and rules.
+  [Stockfish training loss](https://github.com/official-stockfish/nnue-pytorch/blob/master/model/nnue.py)
+- Silver and colleagues used self-play by the strongest accepted player to
+  generate the next training data, then tested the candidate against that
+  player. Use that iteration with our alpha-beta player. Reverse colors for
+  each opening and use the project's paired sequential test to promote the
+  candidate. [Silver et al., *Mastering the game of Go without human knowledge*](https://discovery.ucl.ac.uk/id/eprint/10045895/1/agz_unformatted_nature.pdf) and [Fishtest paired-game statistics](https://official-stockfish.github.io/docs/fishtest-wiki/Fishtest-Mathematics.html)
+
+### Data and targets
+
+The [strength harness](strength-harness.md#self-play-tuning-and-deeper-judging)
+can produce seeded legal openings, run both engines, replay reports and split
+samples by opening family. Its Chess Texel export retains quiet boards and
+the White game result. It excludes any board with a legal capture, promotion
+or specialized ending. The shared [Texel fitter](../../crates/mshogi-search/src/texel.rs)
+fits integer classical weights. The richer [experiment projection](experiments.md#evidence-data-and-bounds)
+already binds a move to its full pre-move record, search observation and final
+result, when available. It can supply checked examples for the learning path.
+
+MSH-55.2 adds a batch Python binding to Rust. Rust admits and replays the
+game, searches through the existing Chess adapter, and encodes a batch of
+positions. Python gets sparse indices and typed labels. Keep the Chess index
+function in Rust where both this binding and the search position can call it.
+Test square orientation and feature IDs against hand-calculated positions,
+including Black to move. The existing tree has no training binding, neural
+trainer, model loader or neural inference. The Batch tool supports CPU C3
+instances and digest-pinned images. Its current strength command list needs
+learning operations for generation and training. [Batch configuration](../../tools/experiments/gcp.py) and [strength worker](../../tools/strength/batch.py)
+
+For the bootstrap, play from seeded legal training openings. Take one
+pre-move position from each two-ply interval with a seeded choice of offset.
+Keep positions with more than five pieces where the mover is outside check
+and the played move is a quiet board move. Rerun a higher-budget classical
+search on the **same root and history** before the move. Keep its finite
+centipawn score from the last completed iteration and the outcome of the
+replayed, concluded game. Count skipped positions, mate scores, missing
+scores and unfinished games separately. An interrupted iteration cannot
+supply its partial score. Record the limits, achieved depth and nodes for
+both searches. Use one fixed-work thread per game with a reproducible engine
+state policy.
+
+For a White win, draw and loss, set the White result to 1, 0.5 and 0.
+For Black to move, use one minus that result. Let `p(c) = 1/(1+10^(-0.95*c/400))`
+for a side-to-move score `c` in centipawns. This starts with the Chess Texel
+scale used in MSH-168. Minimize mean squared error between `p(network_cp)`
+and `0.75*p(search_cp) + 0.25*result_to_move`. Select the checkpoint by
+validation loss. Read the held-out loss after selecting it. These choices
+are starting values for Chess.
+
+Store the full game root and continuation once per game with the selected
+ply indices so the teacher can search with known history again. Keep the
+versioned row schema, original labels and source IDs independent of a set of
+network weights. Reserve qualification openings before generating training
+data. Exclude their opening families and matching reserved root inputs from
+the learning splits. Keep each opening family, including descendants and
+both colors, in one split. Extend the existing 80/10/10 family split to
+remove duplicate inputs across partitions using the actual ordered feature
+vectors. This also catches positions that differ only in fields the model
+omits. Preserve these partitions when combining generations.
+
+### Features, arithmetic and search
+
+- Each perspective sees 768 binary inputs. Number squares from a1 = 0 to
+  h8 = 63 by rank, then file within the rank. Reverse ranks for Black
+  (`square XOR 56`). Use pawn, knight, bishop, rook, queen and king numbered
+  0 through 5. The index is `(6*enemy + kind)*64 + relative_square`, with
+  `enemy` 0 for an own piece and 1 for an opponent. Include both kings.
+  Castling rights, en passant and history still enter rules and search.
+  The network derives its features from pieces and turn only.
+- Each perspective uses the same 768 × 64 weights and 64 biases. Sum the
+  active rows and bias, then clip each lane to [0,1] in the float reference.
+  Concatenate the mover's 64 lanes followed by the other 64. One linear
+  128-to-1 head produces centipawns. There are 49,345 parameters.
+- Train in PyTorch. Export the first-layer weights and biases as signed
+  16-bit integers scaled by 127. Sum in 32 bits and clip lanes to [0,127]
+  only at readout. Export head weights in signed 16 bits at 64 units per
+  centipawn and its bias in signed 32 bits at 8,128 units per centipawn.
+  Add the bias and integer dot product in 64 bits, divide by 8,128 and
+  round to nearest, with ties away from zero. Use the same rounding on
+  export. Constrain trainable weights to their representable ranges and
+  reject out-of-range or nonfinite exports. Bound static output to ±20,000
+  centipawns, safely within the search mate band. The weight and bias
+  payload occupies 98,692 bytes. Test the exported integer PyTorch
+  reference against Rust exactly, including rounding ties and clipping.
+- Start each root with two full sums. The Chess position's `put` and
+  `remove` operations give the changed squares for moves, undo and rollback
+  of illegal moves. Update both sums for these changes. Castling moves the
+  rook too, en passant removes a pawn off the destination, and promotion
+  changes the moving piece's kind. A null move swaps the readout order.
+  Compare full sums and scores after each move and undo, including these
+  cases and root reconstruction. Measure the incremental path on the
+  normal search benchmark.
+- `ChessEngine` selects the evaluator when it builds `ChessPosition` from
+  the rules game. Dispatch the static score at `SearchPosition::evaluate`.
+  Use the classical evaluator for positions with five or fewer pieces so
+  its specialized endings, including the KPK bitbase, remain available.
+  Root outcomes, claims, repetition and mate distances stay with their
+  present owners. Reset model-dependent search state, including the
+  transposition table, on a model change. [Chess position](../../crates/mshogi-search/src/chess_bitboard/mod.rs) and [Chess engine](../../crates/mshogi-search/src/chess_engine.rs)
+- Ship a qualified model as a bundled resource file. The loader checks a
+  versioned little-endian header with profile, feature encoding, dimensions,
+  scales and exact payload length, plus the expected SHA-256 of the entire
+  file from its manifest. Fail model selection explicitly on mismatch.
+  Pass the selected identity through UCI, console, desktop and experiment
+  configuration and results. The classical mode remains selectable. Small
+  synthetic weights exercise the loader and arithmetic before qualification.
+
 ## Tasks
 
 | Task | Content | Depends on |
@@ -41,7 +167,7 @@ depend on knowledge from stronger external engines.
 | MSH-55.1 | Learning Architecture: technique survey, selected design, first compute proposal | Classical baselines |
 | MSH-55.2 | Training Data Infrastructure | MSH-55.1 |
 | MSH-55.3 | Training and Model Lifecycle | MSH-55.2 |
-| MSH-55.4 | Chess Neural Evaluation: features, Rust inference, engine and product integration | MSH-55.1 |
+| MSH-55.4 | Chess Neural Evaluation: Rust inference, engine and product integration | MSH-55.3 |
 | MSH-55.5 | Classical Bootstrapping: first qualified generation | MSH-55.3, MSH-55.4 |
 | MSH-55.6 | Iterative Self-Improvement: a better later generation | MSH-55.5 |
 | MSH-55.7 | Learning Infrastructure Qualification: independent review | MSH-55.6 |
@@ -82,14 +208,28 @@ completed game-specific subtasks of MSH-135 that a study needs.
 
 ## Durable learning assets
 
-Datasets, checkpoints, exported models and generation records are expensive
-to make and are reused by later generations and games. They are not temporary
-run output.
+Use `gs://mshogi-experiments-216675633801/learning/<game>/<rules-profile>/`.
+For Chess the suffix is `chess/mshogi.chess.match.v1/`. The regional
+Standard bucket deletes objects aged 60 days under `runs/`. Its existing
+rule excludes `learning/`. Keep learning assets there without automatic
+expiration. Keep temporary logs, screenshots and full match reports in
+`runs/<task-id>/`. [Cloud Storage lifecycle prefix matching](https://docs.cloud.google.com/storage/docs/lifecycle)
 
-- Do not keep a learning asset only under the `runs/` prefix of the
-  experiment bucket. A lifecycle rule deletes that prefix after 60 days.
-- AGENTS.md requires durable storage outside `runs/` for these assets.
-  MSH-55.1 selects the location, layout and retention and records them on this
-  page; MSH-55.2 and MSH-55.3 implement them.
-- Logs, match records and reports of a campaign stay run output and follow
-  AGENTS.md.
+| Relative location | Contents |
+| --- | --- |
+| `datasets/<dataset-id>/` | Split manifest, opening catalogs, game records needed for regeneration and compressed sample shards. Record seeds, source revision, engine identity, search settings, schema, split and checksums. |
+| `checkpoints/<training-id>/<step>/` | Weights, optimizer state, random state, data cursor and configuration needed to resume the published checkpoint. |
+| `models/<model-sha256>/` | Exact exported weights and a manifest identifying their encoding, profile, source datasets and checkpoint. |
+| `generations/<generation-id>/` | Immutable records of baseline, candidate and qualification decisions with parent IDs, engine build, model, datasets, settings and a short match result. Preserve the frozen classical executable or its verified build artifact here too. |
+
+Identify datasets by the digest of a manifest listing its shard hashes,
+independent of its storage path. Write assets create-only, split large data
+into shards within the store's 128 MiB object limit, and publish the manifest
+after the shards. Verify hashes on retrieval. A retry can reuse a matching
+object. A different payload at an occupied key is an error. Publish later
+decisions as new entries linked to the candidate. Keep every published
+dataset, checkpoint, export and generation record, including the ancestry
+of qualified generations, until John explicitly retires it. The records
+contain enough information to identify and retrieve assets after diagnostic
+reports expire. MSH-55.2 exercises a dataset round trip and MSH-55.3 exercises
+checkpoint resumption and model retrieval. [Project object store](../../tools/experiments/gcp.py)

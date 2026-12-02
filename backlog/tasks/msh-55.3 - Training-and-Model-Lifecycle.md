@@ -4,6 +4,7 @@ title: Training and Model Lifecycle
 status: Ready
 assignee: []
 created_date: '2026-11-29T14:01:00Z'
+updated_date: '2026-12-02T19:34:00Z'
 labels:
   - model:medium
   - effort:high
@@ -27,9 +28,15 @@ Successive generations need exact knowledge of the data and parent that produced
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Python/PyTorch training is reproducible from recorded configuration, seeds, dataset identities and pinned dependencies.
-- [ ] #2 Validation on held-out data, checkpoints and resumption after interruption work and have tests.
+- [ ] #2 The validation set selects the checkpoint, the held-out test set measures it after selection, and resuming a saved checkpoint reproduces the next training step.
 - [ ] #3 Export writes the model format that the Rust inference reads, with a content-based model identity, feature-encoding version, rules profile and ancestry (datasets, parent model, training configuration).
-- [ ] #4 The Rust side rejects a model with a wrong identity, format or feature encoding with a clear error.
+- [ ] #4 The exporter produces a small synthetic model, an integer PyTorch reference and known-answer vectors for the Rust loader and inference checks in MSH-55.4.
 - [ ] #5 A generation record shows each model's ancestry and whether it is a baseline, a candidate or a qualified generation, and how to retrieve it. Models and checkpoints use the durable storage of MSH-55.2.
 - [ ] #6 Small training runs work locally for tests; campaigns run on Google Cloud Batch through the existing experiment tooling.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+MSH-55.1 design handoff. Own the trainer, integer export, reference output, checkpoint and generation records. MSH-55.4 owns native rejection. Demonstrate batched CPU training, restoration and digest-checked retrieval on a small fixture. Keep campaign sizing and qualification in MSH-55.5.
+<!-- SECTION:NOTES:END -->

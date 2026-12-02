@@ -4,6 +4,7 @@ title: Classical Bootstrapping
 status: Ready
 assignee: []
 created_date: '2026-11-29T14:01:00Z'
+updated_date: '2026-12-02T19:34:00Z'
 labels:
   - model:large
   - effort:high
@@ -34,3 +35,9 @@ Without external teachers, mShogi's classical Chess engine is the first source o
 - [ ] #5 The qualified generation and the classical baseline are kept and retrievable for regression measurement.
 - [ ] #6 The task notes record the commits compared, command, machine, result, cost and storage path of each run.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+MSH-55.1 contains the single proposed budget for bootstrap and formal qualification. Obtain John's decision before launch. Freeze the classical executable for both roles, use data from MSH-55.2, train/export via MSH-55.3, and test the MSH-55.4 engine at equal clocks. Keep samples, checkpoints, and verified match pairs so budget pauses resume at the next unused seed or training step.
+<!-- SECTION:NOTES:END -->

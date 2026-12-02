@@ -4,6 +4,7 @@ title: Learning Infrastructure Qualification
 status: Ready
 assignee: []
 created_date: '2026-11-29T14:01:00Z'
+updated_date: '2026-12-02T19:34:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -34,3 +35,9 @@ Before MSH-135 adapts the system to five more games, a fresh reviewer must confi
 - [ ] #6 Suitability for the other games is assessed, with the shared and Chess-specific parts listed as inputs for MSH-135.
 - [ ] #7 Material findings are fixed or tracked in new tasks, and the verdict is recorded in this task.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+MSH-55.1 design handoff. Independently retrieve a published dataset, checkpoint, model and generation record from learning/ without temporary run files. Trace a pre-move label through a Rust replay, exercise export-to-engine parity, and verify qualification, resumption and ancestry. Identify the shared parts and the Chess-specific parts a later game must supply.
+<!-- SECTION:NOTES:END -->

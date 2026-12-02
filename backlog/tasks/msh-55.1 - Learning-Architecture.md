@@ -1,10 +1,11 @@
 ---
 id: MSH-55.1
 title: Learning Architecture
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-11-29T14:12:00Z'
+updated_date: '2026-12-02T19:24:00Z'
 labels:
   - model:large
   - effort:xhigh

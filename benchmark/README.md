@@ -31,7 +31,7 @@ No file under `src/` changed. The sources compile as they are with g++ 13.3.0.
 | `benchmark/check_interface.py` | Fixed-depth equality of console and interface, move round trip, deadline timing. |
 | `benchmark/cloudbuild-interface.yaml` | Linux build of the interface and the checks on Cloud Build. |
 
-The interface links the unchanged engine library. It plays the historical
+The interface links the engine library. It plays the historical
 `iter-deep` search with its default settings. A class derived from
 `AlphaBetaMemory` reads the statistics of each iteration and tests the
 deadline and the node cap at the existing check point (every 300 interior
@@ -44,6 +44,19 @@ the second victim of a Lion double capture and skips the Lion-capture rules.
 Use one process for each game: the transposition tables are only empty in a
 fresh process, so `new` is refused after the first game. On Linux the
 interface stops when its parent process stops.
+
+## Tenjiku rules (MSH-297)
+
+Tenjiku plays the ratified profiles of the current rules: the game
+`tenjikushogi` is Adams 1999 Modern, `tenjikushogi-muller` is Muller
+completed (console `new <name>`). The interface selects the game from the
+profile of `new tenjiku <profile>` and replies `rules <profile>`. The rules
+code is `src/Engine/TenjikuShogi.*`, `TenjikuBoard.*`, `TenjikuProfile.hpp`
+and the Tenjiku piece types; search, evaluation, ordering, quiescence and the
+transposition tables are unchanged. The interface commands `setup`, `state`
+and `effects` serve the rules checks on `main` (example
+`classic_tenjiku_check`). The guide on `main` lists the corrected
+differences.
 
 ## Build
 

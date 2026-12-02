@@ -11,6 +11,7 @@
 
 // mShogi header files
 #include "ChuBoard.hpp"
+#include "ChuShogi.hpp"
 #include "Move.hpp"
 #include "Piece.hpp"
 #include "PieceType.hpp"
@@ -40,7 +41,7 @@ ChuBoard::ChuBoard(int width, int height, int zonerow, int piecetypes,
    : Board(width, height, zonerow, piecetypes),
      mLion(lion), mPawn(pawn), mLance(lance),
      mUnpromotedTypes(unpromotedTypes),
-     mSideToMove(BLACK), mProtectionOwner(-1)
+     mSideToMove(BLACK), mProtectionOwner(-1), mpVerifier(0), mVerifyErrors(0)
 {
    int size = GetSize();
    mSideKey = HighRandom();
@@ -136,6 +137,8 @@ bool ChuBoard::Defended(int side, int square)
 //--------------------------------------------------------------------------
 uint64 ChuBoard::MakeMove(Move* move)
 {
+   if (mpVerifier && !mpVerifier->VerifyMove(*move)) mVerifyErrors++;
+
    Undo undo;
    undo.protectionOwner = mProtectionOwner;
    undo.protectedSquares = mProtected;

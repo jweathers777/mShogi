@@ -1220,6 +1220,24 @@ bool ChuShogi::HistoryPermits(const Move& move, int side)
 
 //--------------------------------------------------------------------------
 //       Class:  ChuShogi
+//      Method:  VerifyMove
+// Description:  True if the side to move may make this move here (local
+//               rules, without the must-vary rule); read-only check
+//--------------------------------------------------------------------------
+bool ChuShogi::VerifyMove(const Move& move)
+{
+   int side = move.mpMover->mColor;
+   if (side != mpChuBoard->SideToMove()) return false;
+   vector<Move> moves;
+   GenerateLocal(moves, side, false);
+   for (size_t i = 0; i < moves.size(); i++) {
+      if (moves[i] == move && moves[i].mCaptures == move.mCaptures) return true;
+   }
+   return false;
+}
+
+//--------------------------------------------------------------------------
+//       Class:  ChuShogi
 //      Method:  Setup
 // Description:  Replaces the position by the given pieces with an empty
 //               history (for rule checks of the benchmark interface)

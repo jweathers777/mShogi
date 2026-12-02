@@ -100,6 +100,10 @@ public:
    // Number of active must-vary obligations.
    int Obligations() const { return (int)mObligations.back().size(); }
 
+   // True if the side to move may make this move in the position, without
+   // the must-vary rule (read-only check for the benchmark interface).
+   bool VerifyMove(const Move& move);
+
    // ======================================================================
    // Constants
    // ======================================================================

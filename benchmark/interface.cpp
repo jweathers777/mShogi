@@ -19,12 +19,16 @@
 //                                   for this game and profile; see Rules)
 //   play <move>                  -> ok <signature> | error ...
 //                                   (plays the legal move with this text)
-//   go depth <d> [movetime <ms>] [nodes <n>]
+//   go depth <d> [movetime <ms>] [nodes <n>] [verify 1]
 //                                -> info ... (one line for each iteration)
 //                                   bestmove <move> after <signature> depth <c>
 //                                   score <s> nodes <n> qnodes <q> status <st>
 //                                   elapsed_ms <t>
 //                                 | nomove depth <c> nodes <n> status <st>
+//                                   (Chu with verify 1: both replies end
+//                                   with "verify_errors <e>", the number of
+//                                   moves made in the search that the
+//                                   position does not allow)
 //   board                        -> board <side> <signature> <key> <status>
 //   moves                        -> moves <count> <move>...
 //   roundtrip                    -> roundtrip ok <count> | roundtrip fail ...
@@ -557,7 +561,7 @@ private:
 
    void Go(istringstream& in)
    {
-      long long depth = 0, movetime = -1, nodes = 0;
+      long long depth = 0, movetime = -1, nodes = 0, verify = 0;
       string key;
       while (in >> key) {
          long long value;
@@ -568,6 +572,7 @@ private:
          if (key == "depth") depth = value;
          else if (key == "movetime") movetime = value;
          else if (key == "nodes") nodes = value;
+         else if (key == "verify" && Chu()) verify = value;
          else {
             Error("malformed go");
             return;
@@ -583,7 +588,15 @@ private:
                     nodes);
       mEngine.SetSearchDepth((int)depth);
       int side = mSide;
+      if (verify) Chu()->GetChuBoard()->SetVerifier(Chu());
       Move* best = static_cast<Search*>(search)->GetBestMove(side);
+      string verified;
+      if (verify) {
+         ostringstream text;
+         text << " verify_errors " << Chu()->GetChuBoard()->VerifyErrors();
+         verified = text.str();
+         Chu()->GetChuBoard()->SetVerifier(0);
+      }
       double elapsed =
          chrono::duration<double, milli>(Clock::now() - start).count();
 
@@ -607,7 +620,7 @@ private:
       if (!best) {
          mOut << "nomove depth " << completed << " nodes "
               << search->TotalNodes() << " status "
-              << (stopped ? "stopped" : "complete") << endl;
+              << (stopped ? "stopped" : "complete") << verified << endl;
          return;
       }
       Move move(*best);
@@ -616,7 +629,7 @@ private:
            << " depth " << completed << " score " << score << " nodes "
            << search->TotalNodes() << " qnodes " << qnodes << " status "
            << (stopped ? "stopped" : "complete") << " elapsed_ms "
-           << (long long)elapsed << endl;
+           << (long long)elapsed << verified << endl;
    }
 
    void Board_()

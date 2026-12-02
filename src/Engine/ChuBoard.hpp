@@ -20,6 +20,7 @@
 // Forward declarations
 class Piece;
 class Move;
+class ChuShogi;
 
 class ChuBoard : public Board
 {
@@ -63,6 +64,13 @@ public:
    bool IsProtected(int side, int square) const;
    int Counted(int side) const { return mCounted[side]; }
 
+   // Read-only check of the benchmark interface: with a verifier, every
+   // move made on the board (game, search and quiescence) is checked
+   // against the moves that the position allows; VerifyErrors counts
+   // the moves that it does not allow.
+   void SetVerifier(ChuShogi* game) { mpVerifier = game; mVerifyErrors = 0; }
+   long VerifyErrors() const { return mVerifyErrors; }
+
 private:
    struct Undo
    {
@@ -89,6 +97,9 @@ private:
    int mCounted[2];                   // Live pieces for the material rule
 
    std::vector<Undo> mStack;
+
+   ChuShogi* mpVerifier;
+   long mVerifyErrors;
 };
 
 #endif // __ChuBoard_HPP__

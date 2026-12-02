@@ -1,11 +1,11 @@
 ---
 id: MSH-291
 title: Test a low-cost Adams Tenjiku heavy-piece development term
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-11-28T23:55:00Z'
-updated_date: '2026-12-02T21:18:00Z'
+updated_date: '2026-12-02T21:33:00Z'
 labels:
   - tenjiku
   - strength
@@ -30,8 +30,8 @@ MSH-284 found four independent early Adams positions at ordinary time where a qu
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Measure whether a general, inexpensive evaluation of heavy-piece development addresses the confirmed positions and separate ordinary-clock openings. Measure its search cost.
-- [ ] #2 Run the applicable blunder suite and frozen-predecessor fast SPRT. Keep a strength change only with a winning result. Report measured outcomes and retain the accepted engine if the evidence is insufficient.
+- [x] #1 Measure whether a general, inexpensive evaluation of heavy-piece development addresses the confirmed positions and separate ordinary-clock openings. Measure its search cost.
+- [x] #2 Run the applicable blunder suite and frozen-predecessor fast SPRT. Keep a strength change only with a winning result. Report measured outcomes and retain the accepted engine if the evidence is insufficient.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -81,3 +81,9 @@ Recommendation to John: authorize the single Adams expected node count update be
 
 John authorized changing only the expected Adams depth-two node count from 381 to 389, then rerunning the integration checks and merging and closing MSH-291 if they pass. Current main a81a4f0 is merged on codex/msh-291-development.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Retained the Adams-only heavy-piece development term. It found the reference pawn advance in three of four confirmed positions and increased heavy-piece mobility on seven of eight separate openings. At depth three it used 196k versus 136k nodes across the benchmark. The frozen 60+1.5 match finished at H1 with 397 wins, 275 losses and 16 ply limits, 328 complete pairs, +59.9 Elo (95% interval +33.0 to +87.6). All cloud workers and disks were removed. The compute bound was $5.868, or $6.868 with the ancillary allowance. John approved the one-value Adams node reference update. Both-profile search, perft and differential checks and the complete integration command passed, including 1,195 Rust and 578 frontend tests. The search and strength guides describe the term. No follow-up is required for this experiment.
+<!-- SECTION:FINAL_SUMMARY:END -->

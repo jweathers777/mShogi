@@ -13,6 +13,7 @@ harmonization), MSH-298 and MSH-299 (comparisons).
 | `legacy-cpp` (tag, `941cd4dc37e6e6210d4f993c96a553753e228b19`) | The untouched historical sources. Never move it. |
 | `classic-benchmark-build-v1` (tag, `0af6ea5229cd16157b2dae62e1a99bdd924dc985`) | The build-fixed, rule-unchanged revision from MSH-294: the headless build, observation script, probe and Cloud Build config. No source file differs from the tag `legacy-cpp`. |
 | `classic-benchmark-interface-v1` (tag, `c1b851131dffd2b8d892a900801df783aa6cf383`) | The interface-ready, rule-unchanged revision from MSH-295: `benchmark/interface.cpp` and its checks. No source file differs from the tag `legacy-cpp`. |
+| `classic-benchmark-tenjiku-v1` (tag, `TAG-SHA`) | The verified Tenjiku harmonization of MSH-297: Tenjiku plays the selected current profile (Adams or Muller). Search, evaluation, move ordering, quiescence and transposition tables are unchanged. |
 | `classic-benchmark` (branch) | The tag plus build fixes, the headless build, the interface and the approved rule changes. Pushed to `origin`. |
 | `main` | Everything else: task claims and notes, this guide, harness code, adapters, reports. |
 
@@ -89,6 +90,10 @@ old console. Two executables do the work:
   is in the file header: `new <chu|tenjiku> <profile>`, `play <move>`,
   `go depth <d> [movetime <ms>] [nodes <n>]`, `board`, `moves`, `roundtrip`,
   `quit`. It refuses a second `new`: use a fresh process for each game.
+  Tenjiku rules checks use three more commands (MSH-297): `setup` replaces
+  the start by a diagram before the first play or search, `state` reports
+  every square, and `effects` lists every legal move with its changed squares
+  and the game status after it.
 - `mshogi-classic` (`crates/mshogi-runner`, `src/classic.rs`) answers
   `internal-search` requests like `mshogi`, for Chu and Tenjiku only. It
   starts `mshogi-classic-engine` from its own directory.
@@ -102,8 +107,16 @@ fixed-work request, starts a new classic process.
 
 **Move encoding.** The classic grammar is the origin, at most one visited
 square and the final square, with `+` for promotion (`7j-7h`, `6g-5f-6g`).
-A route landing before the last one appears only when it captures. Tenjiku
-igui is `origin-target-origin`. The board signature has one character per
+A route landing before the last one appears only when it captures. A landing
+on the origin captures nothing: the origin is empty while the piece moves.
+Tenjiku igui is `origin-target-origin`. One Tenjiku exception (MSH-297): a
+route that lands in the promotion zone only on an empty square before its
+end, while its start and end are outside the zone, names that landing (a
+Lion route, or the step-and-return of a Lion, Horned Falcon or Soaring
+Eagle: `8f-7e-7f`, `8f-7e-8f`). Such a route offers promotion, and declining
+it uses the piece's first opportunity, so its effect differs from the direct
+route. Among equal routes the landing of lowest index names the move. The
+classic text therefore names one effect. The board signature has one character per
 square in classic index order (file 1 rank a first): `.`, `b`/`w` for an
 unpromoted piece of the first/second player, `B`/`W` for a promoted one.
 
@@ -114,8 +127,8 @@ the classic search itself could choose there (its generated moves after its
 Lion-capture checks), and plays that `Move` object as the engine plays its
 own moves. The engine parser is not used: it loses the second victim of a Lion
 double capture and skips the Lion-capture checks. The classic best move maps to the
-first current legal action with the same origin, final square and board
-after it. Such actions have the same effect. A refused action, a different
+first current legal action with the same classic text and board after it.
+Such actions have the same effect. A refused action, a different
 board, a route that the classic notation cannot express, or a classic move
 without an equal current action is a typed failure with the squares in the
 message (`classic divergence: ...`). The runner records it as an unscored
@@ -130,8 +143,9 @@ a move. The search returns the best move of the last completed iteration. The
 time budget is the `time_ms` of the request, as for the current engine, less
 the time that the adapter spent on the request (a restart and the history
 replay). The root move sort of each iteration has no check, and Tenjiku depth 1
-takes about 1.5 to 1.8 seconds on Cloud Build. So Tenjiku can overrun short
-budgets by up to about 1.7 seconds. The overrun counts against the classic
+takes about 1.2 to 1.5 seconds on Cloud Build with the harmonized rules
+(1.5 to 1.8 seconds with the historical rules). So Tenjiku can overrun short
+budgets by up to about 1.4 seconds. The overrun counts against the classic
 clock, so a time loss is possible at fast controls.
 
 **Telemetry.** The evaluator and search identities are
@@ -147,11 +161,15 @@ in classic material units, limited to the heuristic range; its sign depends on
 the iteration parity (see "Score sign" below). Use it only as a diagnostic. The principal
 variation is the chosen move only.
 
-**Profiles.** The adapter sends the current rules profile with `new`. At
-`classic-benchmark-interface-v1` the classic engine plays its historical rules
-for every profile (its reply says `rules historical`). MSH-296 and MSH-297
-change this. Until then, compare only positions where the classic and current
-rules agree; the synchronization checks stop a game where they do not.
+**Profiles.** The adapter sends the current rules profile with `new` and
+checks the `rules` word of the reply against `ClassicGame::rules`. Tenjiku
+plays the selected current profile from `classic-benchmark-tenjiku-v1`
+(MSH-297): the reply is `rules <profile id>`, and an unknown Tenjiku profile
+is an error. In the engine, the game `tenjikushogi` is Adams and
+`tenjikushogi-muller` is Muller; the console accepts both names. Chu replies
+`rules historical` until MSH-296 changes it; for Chu, compare only positions
+where the classic and current rules agree. The synchronization checks stop a
+game where they do not.
 
 ### Build and run
 
@@ -180,6 +198,90 @@ At `classic-benchmark-interface-v1` the Linux reference build (the
 `08726c2ef71187c321c6414e4eaa416afb3e637fbf32c5ba8a3bc1e9c26d5af2`. Tenjiku
 depth 1 takes 1.5 to 1.9 seconds there, so the classic engine loses on time
 in Tenjiku at fast controls such as 10 + 0.2 or 20 + 0.5 seconds.
+
+## Tenjiku rules (MSH-297)
+
+From `classic-benchmark-tenjiku-v1`, classic Tenjiku plays the two ratified
+[profiles](../m4/tenjiku/profile.md). The changes are in the Tenjiku rules
+code: `TenjikuShogi`, `TenjikuBoard`, `TenjikuProfile.hpp` and the Tenjiku
+piece types. Search, evaluation, move ordering, quiescence and the
+transposition tables are unchanged. The search sees the rules through move
+generation (`TenjikuShogi::PostProcess`), `GameWon`, `GameDrawn` and the
+board keys.
+
+The historical engine differed from the current rules as follows (both
+profiles unless a profile is named). Each item is corrected:
+
+- **Setup.** The Vertical Mover and Vertical Soldier types were swapped, so
+  each piece started on the other's squares and promoted wrongly.
+- **Ranked generals.** The Bishop General had rank 0 (now 1) and the Crown
+  Prince had no rank (now 4). A jump captured any enemy, also a King. Now a
+  jumped-to victim is never royal, and in Adams it must rank below the mover.
+- **Area moves.** The Fire Demon and the Vice General could not return to
+  their start; a returning Fire Demon burns. Only area moves with an empty
+  path are generated: the root's first best move and quiescence used
+  unchecked area moves.
+- **Heavenly Tetrarchs.** The sideways rule was miscoded. Muller adds
+  vertical lines that skip the adjacent square.
+- **Free Eagle (Muller).** No orthogonal jumps; one or two diagonal steps
+  with a capture on each landing, igui and the return to the start.
+- **Fire Demon effects.** A mover dies next to an enemy Fire Demon that the
+  move does not capture (a captured Demon still killed). In Muller a dying
+  moving Demon burns nothing.
+- **Promotion.** Mandatory for a Pawn, Lance or Iron General on the last rank
+  and a Knight on the last two ranks, unless the mover dies. Each piece has
+  the first-refusal right. Routes through the zone are separate moves (see
+  "Move encoding").
+- **Royals and endings.** The Crown Prince is royal. Capture of all enemy
+  royals wins, loss of both sides' royals draws, the bare-royal rule with an
+  immediate escape applies, and two bare royals draw. The old naked-kings and
+  third-repetition draws are gone.
+- **Repetition.** A move that recreates a known position (board and side to
+  move) is illegal and is not generated. The Tenjiku board has keys of its
+  own: original type and promotion on each square, side to move, and in the
+  search key the promotion rights. The historical keys used 16 piece types
+  for 46: they aliased, and on the last two squares they read past their
+  table.
+
+Historical search behavior that stays:
+
+- After a move the search asks only whether the mover won. A mover's own
+  loss (its last royal lost by its own move, a side that makes itself bare,
+  a bare side's move that does not escape) shows only at the opponent's next
+  move. Draws inside the tree are not scored: only the root uses `GameDrawn`.
+- The repetition score of the search is not reached, because repeating moves
+  are not generated. Transposition keys do not include the history.
+
+Check the rules with the example `classic_tenjiku_check` on `main`. It
+compares, per position, every legal move with its effect (changed squares
+with original piece, promotion and promotion right) and the status after
+it, and the successor state after each move. The interface `effects` command
+also compares the keys after each move with keys computed from scratch, and
+the position and keys after unmake with those before.
+
+```sh
+cargo build --release -p mshogi-runner --example classic_tenjiku_check
+T=target/release/examples/classic_tenjiku_check
+$T <classic>/build/mshogi-classic-engine adams fixtures docs/m4/tenjiku/fixtures.json
+$T <engine> muller random 5000 1001     # seeded random diagrams
+$T <engine> muller walk 6 300 2001      # seeded random games
+$T <engine> adams replay record.json 3  # a recorded game, then a classic search
+```
+
+`fixtures` checks the classic engine directly against the independent
+corpus (202 rows and 410 assertions per profile; the two profile-mixing rows
+concern records and do not apply). One corpus row rejects a Muller Free Eagle
+jump over a piece; the classic notation names its effect, which the legal
+two-diagonal-step route around that piece also has.
+
+Every Tenjiku position differs from `classic-benchmark-interface-v1`, because
+the Vertical Mover and Vertical Soldier squares changed. At the start, depth
+1 to 3 give these console values (move, interior nodes, quiescence nodes):
+Adams `2n-2o` 70/2,032, 1,157/16,857, 7,271/149,900; Muller `3n-2o`
+74/2,396, 350/12,065, 6,387/163,275 (Cloud Build `1e7d94c5`). The historical
+values were `3n-2o` 74/2,405, 357/12,545, 6,325/159,425 (66a9146). Adams has
+four root moves fewer: the Rook Generals' jump captures of the equal-ranked
+Rook Generals on 10d and 7d, with and without promotion.
 
 ## Historical behavior that the benchmark must keep in mind
 
@@ -230,11 +332,12 @@ behavior; design around it.
   played back. The interface writes moves from the `Move` object instead.
 - **No end of input handling.** The console prints `No command given.` for ever
   at end of input. A harness must end every session with `quit`.
-- **Game end.** The engine draws on a third repetition and when only two kings
-  remain. It does not implement the forced promotion of Tenjiku, and the Chu
-  depth-1 self-play from the start did not finish in 900 s (2,047 plies), while
-  the Tenjiku depth-1 self-play finished after 921 plies. MSH-296 and MSH-297
-  compare these rules with the current profiles.
+- **Game end.** With the historical rules the engine draws on a third
+  repetition and when only two kings remain. The Chu depth-1 self-play from
+  the start did not finish in 900 s (2,047 plies), while the historical
+  Tenjiku depth-1 self-play finished after 921 plies. Tenjiku follows the
+  current profiles from `classic-benchmark-tenjiku-v1` (see "Tenjiku rules").
+  MSH-296 compares the Chu rules with the current profile.
 - **Linux word size.** `uint32` is `unsigned long` (64 bits on Linux). The
   random number generator and the 64-bit hash keys give the same values as a
   32-bit build, so fixed-depth results do not depend on it.

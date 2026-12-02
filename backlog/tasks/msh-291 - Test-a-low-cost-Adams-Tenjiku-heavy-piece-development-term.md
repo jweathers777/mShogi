@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-28T23:55:00Z'
-updated_date: '2026-12-02T18:39:00Z'
+updated_date: '2026-12-02T19:36:00Z'
 labels:
   - tenjiku
   - strength
@@ -64,4 +64,6 @@ Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 169–232.
 Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 233–296. Cumulative 298W/0D/201L, 13 ply limits, 243 complete pairs, LLR 2.368, +63.6 Elo (95% interval +32.4 to +95.9). Checked all 512 reports against native scores, frozen binaries, openings, colors and replay results. All eight fourth-block VMs had completed delete events, and the Batch job, VMs and disks are absent. VM cost upper bound $1.173, total estimate $6.235 including $1 for other costs. gs://mshogi-experiments-216675633801/runs/msh-291/match-233/. Handoff on codex/msh-291-development: John authorized continuation within the $10 cap. Seven c3-standard-4 workers with eight pairs each use the same validated game and job limits for seeds 297–352. The maximum new VM allocation is $3.434, within the $3.765 remaining. Use the current private completion subscription and the frozen worker image.
 
 Handoff on codex/msh-291-development: after reserving capacity for MSH-301, two c3-standard-4 workers became available. Submitted MSH-291 seeds 297–312 with eight pairs per worker and the same limits, maximum new compute $0.981. All VM insert/delete records through seed 296 give $4.426 total compute, $5.426 with the existing $1 allowance. See operator/through-296-vm-lifetimes.json under the task GCS prefix. Next: audit match-297, verify cleanup and continue in order if the SPRT and budget permit.
+
+Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 297–312. Cumulative 318W/0D/212L, 14 ply limits, 258 complete pairs, LLR 2.683 against 2.944, +66.8 Elo (95% interval +36.6 to +98.1). All 544 native reports, replay markers, openings, colors and binaries verified. Both VMs and disks and the Batch job are gone. Upper bound from individual VM lifetimes $0.272, cumulative estimate $5.698 including the $1 allowance. gs://mshogi-experiments-216675633801/runs/msh-291/match-297/. Handoff on codex/msh-291-development: resume at seed 313 under the remaining budget.
 <!-- SECTION:NOTES:END -->

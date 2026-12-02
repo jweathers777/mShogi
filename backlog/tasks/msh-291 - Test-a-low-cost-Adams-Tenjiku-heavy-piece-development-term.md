@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-28T23:55:00Z'
-updated_date: '2026-12-02T19:44:00Z'
+updated_date: '2026-12-02T20:10:00Z'
 labels:
   - tenjiku
   - strength
@@ -68,4 +68,6 @@ Handoff on codex/msh-291-development: after reserving capacity for MSH-301, two 
 Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 297–312. Cumulative 318W/0D/212L, 14 ply limits, 258 complete pairs, LLR 2.683 against 2.944, +66.8 Elo (95% interval +36.6 to +98.1). All 544 native reports, replay markers, openings, colors and binaries verified. Both VMs and disks and the Batch job are gone. Upper bound from individual VM lifetimes $0.272, cumulative estimate $5.698 including the $1 allowance. gs://mshogi-experiments-216675633801/runs/msh-291/match-297/. Handoff on codex/msh-291-development: resume at seed 313 under the remaining budget.
 
 Handoff on codex/msh-291-development: continue from seed 313 through 320. Available quota and the remaining task budget allow 1 c3-standard-4 workers, 8 pairs each, with the same 60+1.5 clock, 1024-ply and 5M-node limits. Prior estimate including the $1 allowance is $5.697. Maximum new compute is $0.490. Audit this block before continuing.
+
+Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 313–320. All 16 games concluded. Cumulative 331W/0D/215L, 14 ply limits, 266 complete pairs, LLR 2.939604 below 2.944439, +71.5 Elo (95% interval +41.5 to +102.7). All 560 native reports, replay markers, openings, colors and binaries verified. Job, VM and disk are absent. VM cost $0.082 upper bound, cumulative estimate $5.779 with the $1 allowance. gs://mshogi-experiments-216675633801/runs/msh-291/match-313/. Handoff on codex/msh-291-development: no decision. Continue at seed 321 using available quota and budget.
 <!-- SECTION:NOTES:END -->

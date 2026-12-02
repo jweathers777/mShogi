@@ -461,9 +461,12 @@ Private analysis has these limits:
   pruning is disabled. An internal position with no move scores zero; a live
   game root without board actions remains an unscored error.
 - Both profiles share the classical Texel-fitted face values, four placement
-  coefficients and side-to-move tempo. Search maintains the material and
-  placement totals through moves and undo. Search margins use the 100-point
-  Pawn value. Captured pieces leave the board. Tactical ordering uses the full material gain and the value of the
+  coefficients and side-to-move tempo. Search maintains these material and
+  placement totals through moves and undo. Adams also rewards open space
+  ahead of each current Fire Demon, Great General and Vice General. On each
+  of the three forward rays, the evaluator counts up to three consecutive
+  empty squares at 32 points each. A piece or board edge ends the count.
+  Search margins use the 100-point Pawn value. Captured pieces leave the board. Tactical ordering uses the full material gain and the value of the
   moving piece. The gain includes all direct and burn victims, promotion
   and mover suicide.
   The exchange filter follows complete local recaptures of the last mover,

@@ -1,9 +1,11 @@
 ---
 id: MSH-299
 title: Classic versus Current Tenjiku Shogi Comparison
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-29T14:18:00Z'
+updated_date: '2026-12-02T12:47:00Z'
 labels:
   - tenjiku
   - strength

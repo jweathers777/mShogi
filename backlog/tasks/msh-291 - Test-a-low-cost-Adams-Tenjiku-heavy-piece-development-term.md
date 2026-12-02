@@ -5,13 +5,12 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-28T23:55:00Z'
-updated_date: '2026-12-02T21:15:00Z'
+updated_date: '2026-12-02T21:18:00Z'
 labels:
   - tenjiku
   - strength
   - model:large
   - effort:high
-  - needs-john
 milestone: m-5
 dependencies: []
 references:
@@ -79,4 +78,6 @@ Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 321–384.
 Integration handoff on codex/msh-291-development, docs checkpoint 86ea954. Current main 1dbe49a is merged. Both-profile release perft/differential/search tests passed (22, two manual benchmarks ignored). Shared checks passed formatting and Clippy; 794 workspace tests passed before fixed_search_matches_recorded_baseline stopped the suite. All seven moves and scores match; only Adams nodes changed from 381 to 389. The fixture at crates/mshogi-engine/tests/data/fixed-baseline.json remains intact pending John’s explicit permission after automatic approval review rejected the earlier edit. Once authorized, change that one number, rerun cargo test --locked -p mshogi-engine --test all_games_timing fixed_search_matches_recorded_baseline -- --exact and python3 tools/checks.py run --base origin/main. Finish integration and cleanup after checks pass. No more cloud games are required. The run archive, final score and VM costs are under gs://mshogi-experiments-216675633801/runs/msh-291/operator/final/.
 
 Recommendation to John: authorize the single Adams expected node count update because the winning evaluator changes static values in the search tree. The merged candidate preserved the recorded choice, score and other profiles. Before final integration, fetch and merge main again. Commit a81a4f0 adds the MSH-302 classic Chu check and fixture, benchmark documentation and task updates. The Tenjiku engine is unchanged there.
+
+John authorized changing only the expected Adams depth-two node count from 381 to 389, then rerunning the integration checks and merging and closing MSH-291 if they pass. Current main a81a4f0 is merged on codex/msh-291-development.
 <!-- SECTION:NOTES:END -->

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T17:14:00Z'
-updated_date: '2026-12-02T17:42:00Z'
+updated_date: '2026-12-02T18:59:00Z'
 labels:
   - strength
   - chu
@@ -51,4 +51,6 @@ Feasibility (before play). Limits from the harness configure() at 8x: Chu 10+0.1
 
 Controller: run with the controller venv (google-cloud-storage, google-cloud-pubsub); the first submission with the system python failed at import before any job or object existed (no cost). Plan change: tenjiku24 split into tenjiku2 and tenjiku4 jobs (same commands, one factor each) so that tenjiku2 can run beside tenjiku8 within the cap (prior 6.33 = tenjiku8 reserve + chu bound + build, + reserve 2.33 < 10); tenjiku4 after tenjiku8.
 Run chu: strength-msh301-chu (4 c3-standard-4, bins of 2x, 4x, 8x commands for seeds 1,5,9,13; job 1,064 s; VM bound US$0.230; cleanup verified absent). Command per bin and factor F: match --game chu --candidate ./mshogi-classic --baseline ./mshogi --candidate-time-factor F --runner ./mshogi-match --helper ./strength --openings chu-openings-v1.json --first-seed S --max-pairs 4 --min-pairs 30 --out chu-xF-S --base 10 --increment 0.1 --max-steps 1000. Classic view: 2x 0-0-32 (pentanomial [16,0,0,0,0], pair score 0, 95% 0..0.091); 4x 0-0-32 (same); 8x 0-0-31 + 1 unscored ([15,0,0,0,0] over 15 pairs, 0..0.097). All 95 concluded games are mates by the current engine. Unscored: seed 4 (chu-x8-001 game-0004-first, classic as sente), ply 109, stop 'classic divergence: no current action has the effect of classic move 5k-3i' (the adapter found no current legal action with the classic move's effect). This is a rules or synchronization mismatch: kept as recorded, evidence in gs://.../runs/msh-301/chu/tasks/0/chu-x8-001/; follow-up task to diagnose. Timing (classic / current): 2x median 0.30/0.14 s per turn, median depth 3/5, plies median 220; 4x 0.55/0.14 s, depth 3/4, plies 225; 8x 1.04/0.13 s, depth 3/4, plies 249, game wall max 289 s. Classic lowest clock 2.2/4.1/7.1 s; no clock loss at any factor (classic charged minus budget max 440 ms). Classic total charged time 1,226/2,695/5,731 s vs current 573/627/666 s, so at 8x the classic used 8.6 times the current engine's time.
+
+Run tenjiku2: strength-msh301-tenjiku2 (8 c3-standard-4, one bin of 4 pairs each; job 4,609 s; VM bound US$2.053; cleanup verified absent). Command as chu with --game tenjiku --profile P --openings tenjiku-P-openings-v1.json --base 60 --increment 1.5 --max-steps 768 --candidate-time-factor 2. Classic view: Adams 2-0-30, [14,0,2,0,0], pair score 0.0625 (95% 0..0.175); Muller 6-0-26, [10,0,6,0,0], 0.1875 (0.058..0.317). All 64 games concluded (royal capture; one Muller bare-royal loss by the current engine); no divergence, clock loss or failure. Timing (classic / current): Adams median 4.83/2.33 s per turn, depth 2 (late 3)/4, total 5,519/2,611 s, plies median 64, game wall max 445 s; Muller 4.18/2.05 s, depth 3/4, total 7,185/3,437 s, plies median 70 (max 756), game wall max 1,843 s. Classic charged minus budget max 4.0/6.4 s; lowest classic clock 31.9/20.6 s.
 <!-- SECTION:NOTES:END -->

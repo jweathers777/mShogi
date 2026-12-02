@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-28T23:55:00Z'
-updated_date: '2026-11-29T11:14:00Z'
+updated_date: '2026-12-02T17:23:00Z'
 labels:
   - tenjiku
   - strength
@@ -60,4 +60,6 @@ Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 41–104. 
 Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 105–168. Cumulative 145W/0D/106L, 5 unscored, 123 complete pairs, LLR 0.913, estimate +51.2 Elo. Native scores, hashes, replay and cloud cleanup verified. Batch VM bound $1.252, cumulative estimate including $1 allowance $3.72. gs://mshogi-experiments-216675633801/runs/msh-291/match-105/. Handoff on codex/msh-291-development: continue to the test or spending limit, then integrate the result.
 
 Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 169–232. Cumulative 229W/0D/147L, 8 unscored, 184 complete pairs, LLR 2.085, estimate +72.8 Elo. Native scores, hashes, replay and cloud cleanup verified. Batch VM bound $1.342, cumulative estimate including $1 allowance $5.06. gs://mshogi-experiments-216675633801/runs/msh-291/match-169/. Handoff on codex/msh-291-development: continue to the test or spending limit, then integrate the result.
+
+Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 233–296. Cumulative 298W/0D/201L, 13 ply limits, 243 complete pairs, LLR 2.368, +63.6 Elo (95% interval +32.4 to +95.9). Checked all 512 reports against native scores, frozen binaries, openings, colors and replay results. All eight fourth-block VMs had completed delete events, and the Batch job, VMs and disks are absent. VM cost upper bound $1.173, total estimate $6.235 including $1 for other costs. gs://mshogi-experiments-216675633801/runs/msh-291/match-233/. Handoff on codex/msh-291-development: John authorized continuation within the $10 cap. Seven c3-standard-4 workers with eight pairs each use the same validated game and job limits for seeds 297–352. The maximum new VM allocation is $3.434, within the $3.765 remaining. Use the current private completion subscription and the frozen worker image.
 <!-- SECTION:NOTES:END -->

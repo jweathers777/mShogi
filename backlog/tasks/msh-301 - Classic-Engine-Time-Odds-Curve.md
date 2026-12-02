@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T17:14:00Z'
-updated_date: '2026-12-02T17:15:00Z'
+updated_date: '2026-12-02T17:19:00Z'
 labels:
   - strength
   - chu
@@ -36,3 +36,16 @@ The equal-time pilots MSH-298 (Chu, current engine 63-0) and MSH-299 (Tenjiku, A
 - [ ] #4 Report, per game and profile, W/D/L, paired scores with uncertainty, and timing for each factor, with the equal-time pilot as the 1x point. Estimate the factor at which the classic engine would score 50%, or state that it lies beyond 8x. No pooled result and no public Elo claim
 - [ ] #5 Record commands, revisions, cost and the GCS path in the task. Add the result and method to docs/m5/classic-benchmark.md
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Reuse pinned pilot executables and inputs (GCS URIs and SHA-256 from the MSH-298/MSH-299 manifests). 2. Worker image from the pilot recipe (pilot images were deleted). 3. Swap roles so the harness time factor goes to the classic engine. 4. Feasibility, then three jobs: tenjiku8 and chu, then tenjiku24. 5. Analyze per game/profile/factor, estimate the 50% factor, update docs/m5/classic-benchmark.md, clean up.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Method freeze (claude, 2026-12-02). Executables and inputs: the pilot manifests unchanged (same GCS URIs and SHA-256). Chu (MSH-298): mshogi 5b4f3236 (main 6f135d3), mshogi-classic a6a68d4e, mshogi-match 8da19453, strength 342004b1, mshogi-classic-engine 87a33dcc (classic-benchmark-chu-v1), chu-openings-v1 a28c6bbd. Tenjiku (MSH-299): mshogi 0d5a7baf (747e7db), mshogi-classic d473b322, mshogi-match 211d7f09, strength f0e8c4b1 (main 7fba6a0), mshogi-classic-engine b1ac001d (classic-benchmark-tenjiku-v1), adams 8f016d09 and muller b3038522 catalogs. No rebuild of executables. Worker image: the pilot images (msh298-6f135d3, msh299-7fba6a0) were deleted after the pilots, so the same recipe (FROM worker@sha256:37596ae3 + tools/experiments + tools/strength) was built again from 02f22e2: worker:msh301-02f22e2 = sha256:edd85e649f313978a265011d3c20a677effda9b2a2f890771077e73515edac84 (Cloud Build bf6ec401, 35 s). Worker-side tools are equal to both pilot revisions: since 6f135d3 and 7fba6a0 only gcp.py (MSH-300 controller wait) and the removal of a --subscription controller option changed. Odds: --candidate-time-factor multiplies only the candidate's base and increment, and the runner config is otherwise symmetric in clock mode (both players 5,000,000-node and depth-64 safety caps, same executables and catalog). So the classic engine is the candidate and the current engine the baseline (--candidate ./mshogi-classic --baseline ./mshogi --candidate-time-factor F). No code change. Harness rows are then from the classic engine's view. Each pair still plays both colors of seeds 1..16 (catalog order, no filter); only which game of a pair is called first changes.
+Feasibility (before play). Limits from the harness configure() at 8x: Chu 10+0.1 gives classic 80+0.8, 1000 plies, default game wall 594 s (covers both clocks through 1000 plies), slot 834 s; Tenjiku 60+1.5 gives classic 480+12, 768 plies, game wall 6,296.4 s, slot 6,536 s. Runner clock limits hold (base x factor <= 3,600 s, increment x factor <= 60 s). Jobs (c3-standard-4, 4 games per VM, bins of 4 pairs = 2 waves): tenjiku8 = 8 bins (2 profiles x seeds 1,5,9,13), projected 13,164 s < Batch max run 21,600 s, deadline 13,584 s, tool reserve US$6.09. chu = 4 bins of 3 commands (2x, 4x, 8x), projected 3,801 s, reserve US$0.95. tenjiku24 = 8 bins of 2 commands (2x, 4x), projected 12,246 s, reserve US$5.68. Expected cost from pilot timing (Tenjiku 1x: about 85 s current + 92 s classic charged per game; classic time scales with F): Tenjiku 8x about 0.8-1.7 ks per game, about 1-1.5 h per VM, US$1.6-2.4; tenjiku24 about US$1.5-2; Chu below US$0.4. Expected total about US$4-5. Hard bound: the controller refuses a job when prior spending + its reserve exceeds US$10; tenjiku8 and chu run together with chu's prior set to tenjiku8's reserve (6.10 + 0.95 < 10); tenjiku24 runs after them with the measured prior (split it into 2x and 4x jobs if prior > US$4.3).
+<!-- SECTION:NOTES:END -->

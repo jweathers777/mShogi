@@ -52,9 +52,13 @@ public:
    virtual bool AllowDrops() { return false; }
 
    virtual void PostProcess(std::vector<Move>& movelist, int side) {};
+
+   // True if the rules have concluded the game for the given side, which
+   // is to move, before it moves. The historical games have no such case.
+   virtual bool WonBeforeMove(int side) { return false; }
    
-   void MakeMove(Move* move);
-   void UnmakeMove(Move* move);
+   virtual void MakeMove(Move* move);
+   virtual void UnmakeMove(Move* move);
 
    virtual int  GetPromotedType(int piecetype) = 0;
 

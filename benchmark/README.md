@@ -45,6 +45,20 @@ Use one process for each game: the transposition tables are only empty in a
 fresh process, so `new` is refused after the first game. On Linux the
 interface stops when its parent process stops.
 
+## Chu rules (MSH-296)
+
+Chu plays the ratified profile `mshogi.chu.jcsa2019.v1` of the current
+rules; `new chu <profile>` refuses another profile and replies
+`rules mshogi.chu.jcsa2019.v1`. The rules code is `src/Engine/ChuShogi.*`,
+`ChuBoard.*` (side to move, Lion protection and counted pieces, with hash
+components whose low 32 bits are zero) and the shared Phoenix, Soaring Eagle
+and Horned Falcon fixes. Search, evaluation, ordering, quiescence and the
+transposition tables are unchanged, except one terminal test in
+`AlphaBetaMemory` (`Game::WonBeforeMove`, false for the other games). The
+interface commands `state`, `setup`, `perft` and `go ... verify 1` serve the
+rules checks on `main` (example `classic_chu_check`). The guide on `main`
+lists the corrected differences.
+
 ## Tenjiku rules (MSH-297)
 
 Tenjiku plays the ratified profiles of the current rules: the game

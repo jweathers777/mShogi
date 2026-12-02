@@ -26,7 +26,7 @@ import time
 CONSOLE, INTERFACE = sys.argv[1], sys.argv[2]
 NAMES = {'chu': 'chushogi', 'tenjiku': 'tenjikushogi', 'tenjiku-muller': 'tenjikushogi-muller'}
 # Protocol game and rules profile of each game
-PROTOCOL = {'chu': ('chu', 'historical-check'),
+PROTOCOL = {'chu': ('chu', 'mshogi.chu.jcsa2019.v1'),
             'tenjiku': ('tenjiku', 'mshogi.tenjiku.adams1999-modern.v1'),
             'tenjiku-muller': ('tenjiku', 'mshogi.tenjiku.muller-completed.v1')}
 

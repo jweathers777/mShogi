@@ -33,4 +33,6 @@ In MSH-301 (Classic Engine Time-Odds Curve), the pinned classic Tenjiku engine (
 
 <!-- SECTION:NOTES:BEGIN -->
 John deferred this task on 2026-12-02. It stays To Do until he approves it.
+
+From MSH-302 (claude, 2026-12-02): TenjikuShogi::CreateMove has the same unvalidated transposition-table mover as the Chu defect fixed in MSH-302 (classic-benchmark-chu-v2): the record names the mover by its Piece pointer, the key identifies pieces only by side and type, so a hash move of a captured or displaced equal piece corrupts mSquares (ghost piece). This is a candidate cause of the SIGSEGV; the Chu fix (refuse the record when the piece is captured or not on mSquares[mSource]) applies unchanged. Check with a one-process replay of the record (classic_chu_check record is the Chu model).
 <!-- SECTION:NOTES:END -->

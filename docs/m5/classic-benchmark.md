@@ -4,7 +4,8 @@ The classic benchmark compares the historical C++ engine (the `legacy-cpp` tag)
 with the current Rust engine for Chu Shogi and Tenjiku Shogi. It is a
 measurement tool. It is not a second product. The tasks that use it are
 MSH-294 (build), MSH-295 (interface), MSH-296 and MSH-297 (rules
-harmonization), MSH-298 and MSH-299 (comparisons).
+harmonization), MSH-298 and MSH-299 (comparisons), MSH-301 (time odds) and
+MSH-302 (a Chu hash-move defect).
 
 ## Branches and workflow
 
@@ -15,6 +16,7 @@ harmonization), MSH-298 and MSH-299 (comparisons).
 | `classic-benchmark-interface-v1` (tag, `c1b851131dffd2b8d892a900801df783aa6cf383`) | The interface-ready, rule-unchanged revision from MSH-295: `benchmark/interface.cpp` and its checks. No source file differs from the tag `legacy-cpp`. |
 | `classic-benchmark-chu-v1` (tag, `e86df44957a7ef388c306f1a31a9d79faa35ac1e`) | The harmonized Chu revision from MSH-296: Chu plays the current profile `mshogi.chu.jcsa2019.v1` (see "Harmonized Chu rules" below). Tenjiku keeps its historical rules, apart from the shared Phoenix, Soaring Eagle and Horned Falcon fixes. |
 | `classic-benchmark-tenjiku-v1` (tag, `67b35de7bd60b8c2c96231353965d8e17b142441`) | The verified Tenjiku harmonization of MSH-297, merged after `classic-benchmark-chu-v1`: Chu and Tenjiku play the current profiles (Tenjiku: Adams or Muller, selected with `new`). MSH-297 changes no search, evaluation, move ordering, quiescence or transposition-table code. |
+| `classic-benchmark-chu-v2` (tag, `f6d368d0f7a7181fccf8c613dfd08122bf8b3cdb`) | `classic-benchmark-tenjiku-v1` plus the Chu hash-move fix of MSH-302 (see "Chu hash-move defect" below). Use it for new Chu comparisons. Tenjiku is unchanged. |
 | `classic-benchmark` (branch) | The tag plus build fixes, the headless build, the interface and the approved rule changes. Pushed to `origin`. |
 | `main` | Everything else: task claims and notes, this guide, harness code, adapters, reports. |
 
@@ -43,9 +45,11 @@ quiescence or board representations. Allowed changes:
 2. Interface and timing plumbing that MSH-295 approves.
 3. Rule changes that MSH-296 and MSH-297 approve.
 4. Read-only instrumentation (a separate commit, and only if needed).
+5. Defect fixes that a benchmark task approves: MSH-302 (a transposition-table
+   move of a piece that is not on its source square).
 
-Any other change to search or evaluation needs John's approval. Keep the three
-kinds of change in separate commits so that each revision stays addressable.
+Any other change to search or evaluation needs John's approval. Keep each
+kind of change in its own commit so that each revision stays addressable.
 
 ## Build and run
 
@@ -265,17 +269,54 @@ $C perft 4                                # 36, 1296, 48315, 1801639 effect clas
 $C fixtures docs/m4/chu/fixtures.json
 $C diagrams SEED COUNT PLIES              # random positions, Lion fights, endgames
 $C games SEED COUNT PLIES                 # seeded games from the start
+$C record FILE NODES                      # a recorded game, one process
 ```
 
 At each position the set of classic move texts must equal the texts of the
 current legal actions (one text is one effect), the classic `state` must
 equal the current state, and a played action must give the same board.
 Searches at depth 1 and 2 use `verify 1`: every move that the search makes
-must be allowed in its position. MSH-296 records the results.
+must be allowed in its position. MSH-296 records the results. `record`
+replays a Chu game record from the standard start in one classic process and
+searches before each action with `go depth 64 nodes NODES verify 1`, so the
+transposition tables of earlier searches stay, as in a clocked game; the
+classic choice and the classic state after each search are compared as in
+`games`. A board corruption is found when it becomes visible in the state. The fixture
+`crates/mshogi-runner/tests/fixtures/classic/chu-msh302-record.json` with
+50,000 nodes fails at `classic-benchmark-chu-v1` (MSH-302).
 
 At `classic-benchmark-chu-v1` the Linux reference build (the
 `cloudbuild-interface.yaml` recipe) gives `mshogi-classic-engine` SHA-256
 `87a33dccb1753c2d317fc8ce210d61db10af00a3f4c5ce390aa9014ecf2f65a3`.
+
+## Chu hash-move defect (MSH-302)
+
+A transposition-table entry names the best move's piece by its piece object,
+but the position key identifies pieces only by side and type. In a position
+with the same key, an equal piece (for example the other Blind Tiger) can
+stand on the source square while the recorded piece stands elsewhere or is
+captured. `ChuShogi::CreateMove` generated the moves of the recorded piece
+from its stale square and returned the matching move. Make and unmake of that
+move left the recorded piece on the board as a ghost: the board kept its
+signature at first, and a later search showed a piece that the game does not
+have. The defect is historical (the tag `legacy-cpp` has it). It needs
+deep searches with transposition tables that survive between them, so the
+rare depth-2 searches of the MSH-296 checks did not meet it; in MSH-301 one Chu game at 8x stopped with "classic
+divergence: no current action has the effect of classic move 5k-3i" (the
+reported board after the move had an extra gote Blind Tiger on 8f).
+
+From `classic-benchmark-chu-v2`, `CreateMove` gives no hash move when the
+recorded piece is captured or is not on the source square. Search, ordering
+and the tables are otherwise unchanged. The adapter compares the complete Chu
+state after every history action and maps every classic choice to a current
+action with the same effect, so the defect could not change a rules outcome.
+But the `state` reply shows only side, type and promotion on each square, so
+the swap of two equal pieces is not visible until one of them moves. A game
+with `classic-benchmark-chu-v1` can therefore have continued, or ended, with
+the classic engine searching a wrong board, and only the game that diverged
+shows it. This can affect the classic engine's play in some MSH-298 and
+MSH-301 Chu games; it does not affect their legality. `TenjikuShogi::CreateMove` has the same
+code (see MSH-303).
 
 ## Tenjiku rules (MSH-297)
 
@@ -378,11 +419,13 @@ profiles.
 
 ## Chu comparison at equal time (MSH-298)
 
-The pinned Chu opponent is `classic-benchmark-chu-v1` with the
-`mshogi-classic-engine` above (SHA-256 `87a33dcc...`), played through
-`mshogi-classic` from `main`. A later classic revision is a different
-opponent: use it only after the Chu checks of MSH-296 pass for it, and record
-it. A rebuild with another SHA-256 needs the same checks.
+The pinned Chu opponent of MSH-298 and MSH-301 is `classic-benchmark-chu-v1`
+with the `mshogi-classic-engine` above (SHA-256 `87a33dcc...`), played through
+`mshogi-classic` from `main`. New Chu comparisons use
+`classic-benchmark-chu-v2` (SHA-256 `4e360c66...`, MSH-302). A later classic
+revision is a different opponent: use it only after the Chu checks of MSH-296
+pass for it, and record it. A rebuild with another SHA-256 needs the same
+checks.
 
 What the comparison measures: two rules-harmonized implementations, each
 with its own search, evaluation and speed, at the same clock. The classic

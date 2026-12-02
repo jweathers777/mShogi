@@ -10,11 +10,12 @@ reports.
 
 Competent play with no obvious blunders, as far as classical (non-neural)
 techniques reach with bounded effort. The result is the classical baseline for
-later learned evaluation (MSH-55, MSH-135). Beating the strongest engines is
+later learned evaluation (MSH-55, MSH-135; see the
+[learned-evaluation program](learned-evaluation.md)). Beating the strongest engines is
 not a goal. Do not spend large time or money for small gains. Prefer
 techniques that transfer between games; do not build heavy game-specific
-machinery (for example Shogi piece-pair tables). Neural-network evaluation is
-out of scope until John approves it.
+machinery (for example Shogi piece-pair tables). Neural-network evaluation
+belongs to the learned-evaluation program, not to this classical program.
 
 ## Steps for one game
 
@@ -102,7 +103,10 @@ John, 2026-11-19. Report three measures separately:
 The evidence is frozen-predecessor tests, tactical suites, a scaling curve
 (strength against depth or time) and blunder rates judged by a much deeper
 mShogi search. A same-family judge is weaker evidence; say so in the task.
-Steps 5 and 6 change accordingly.
+Steps 5 and 6 change accordingly. One exception: the historical C++ mShogi
+engine of the [classic benchmark](classic-benchmark.md) is an opt-in
+historical comparison for Chu and Tenjiku (MSH-298, MSH-299). It is not an
+independent opponent, a reference anchor or an acceptance gate.
 
 ## Status by game
 

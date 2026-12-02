@@ -116,7 +116,6 @@ def options(sub):
     submit = sub.add_parser('cloud-submit', help='submit one digest-pinned bounded batch and verify cleanup')
     for field in ('manifest', 'config', 'image', 'job', 'out'):
         submit.add_argument('--' + field, required=True)
-    submit.add_argument('--subscription', default='projects/mshogi/subscriptions/mshogi-pilot-completion')
     submit.set_defaults(func=lambda args: controller.run(args, policy=POLICY, manifest_validator=validate,
                                                         project_runtime=projected_runtime))
     work = sub.add_parser('cloud-worker', help='execute a claimed manifest bin on Batch')

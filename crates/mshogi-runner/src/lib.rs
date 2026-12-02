@@ -1,4 +1,6 @@
 //! Reproducible UCI experiments over the authoritative chess match API.
+/// Opt-in historical C++ opponent for Chu and Tenjiku (classic benchmark).
+pub mod classic;
 mod clocked;
 mod common;
 pub use common::{FailureKind, FischerClock};

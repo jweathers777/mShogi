@@ -4,7 +4,7 @@ title: Independently verify strength and learned evaluation delivery and close M
 status: To Do
 assignee: []
 created_date: '2026-10-25T15:39:00Z'
-updated_date: '2026-11-25T09:15:00Z'
+updated_date: '2026-11-29T14:02:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -24,6 +24,7 @@ documentation:
   - docs/design.md
   - docs/m5/opening-knowledge.md
   - docs/m5/strength-roadmap.md
+  - docs/m5/learned-evaluation.md
 ordinal: 181000
 ---
 
@@ -36,7 +37,7 @@ M5 must account for every promised game-specific strength obligation and the ini
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 M4 is closed at MSH-47, shared infrastructure MSH-48 is complete, and all six game strength tasks MSH-49 through MSH-54 reached the classical baseline that John accepted, with the evidence recorded. No game disappears from the strength scope for lack of an easy opponent.
-- [ ] #2 MSH-55 demonstrates the required initial learned-evaluator lifecycle, native integration and reproducible improvement. It does not imply that all six games require the same model or that optional policy/value research succeeded.
+- [ ] #2 MSH-55 (Iterative Learned Evaluation) is Done: in Chess, the learning lifecycle is natively integrated, a first learned generation improves on the classical engine, and at least one later self-improved generation improves on the first, at equal thinking time. This does not imply that all six games need the same model or that optional policy/value research (MSH-59) succeeded. MSH-135 and the two learning research tasks are not M5 closure obligations.
 - [ ] #3 Independent review checks integrated product behavior, reproducibility, uncertainty and correctness/strength separation, resolves material findings, and records the M5 verdict with exact revisions and remaining M6 work. Incomplete required delivery cannot be waived by task-count percentage or moved into optional research.
 - [ ] #4 The required MSH-104 per-game opening-knowledge experiment is complete with independently reviewed reproducible evidence and recommendations. Adoption/shipping of a book or learned opening policy is not mandatory; an evidence-supported no-special-opening conclusion is valid. Original six-game strength targets and MSH-55 learned-evaluator improvement remain required and separate.
 <!-- AC:END -->
@@ -57,4 +58,6 @@ Owner-approved roadmap addition2026-10-27: MSH104 next availableID is future sco
 Owner strength strategy2026-11-08 changes engineering/measurement sequencing, not original M5 closure scope: six conventional game-strength obligations, initialChesslearned improvement and all-game opening-knowledge research remain required. Dependencies unchanged. MSH-135 is a separately tracked later learned-extension direction, not an additional hiddenM5gate. Majorengine/evaluation studiesrequireownerapproval; smallengineeringincrements do not triggerformalstudies.
 
 2026-11-25 (John): criterion 1 now requires the baseline that John accepted for each game, not the October release targets. MSH-55 (learned evaluator) and MSH-104 (opening knowledge) stay required for M5.
+
+2026-11-29 (John): criterion 2 now names the expanded MSH-55 (first learned generation and iterative self-improvement in Chess). MSH-55 stays the only learned-evaluation M5 obligation; no closure obligation is added. Dependencies unchanged.
 <!-- SECTION:NOTES:END -->

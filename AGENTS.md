@@ -127,6 +127,11 @@ while a required check is unresolved.
   later diagnosis to `gs://mshogi-experiments-216675633801/runs/<task-id>/`.
   A lifecycle rule deletes objects under `runs/` after 60 days. Delete local
   run data when the task is integrated.
+- Learning assets (training datasets, model checkpoints, exported models and
+  generation records) are not run output. Keep them in durable storage outside
+  `runs/`, at the location and with the retention that
+  `docs/m5/learned-evaluation.md` gives. Never keep a learning asset only under
+  `runs/`.
 - In the task notes, record a short result: the commits compared, the command,
   the machine, the result (for example SPRT wins/losses/draws and Elo
   estimate), the cost and the GCS path.
@@ -177,6 +182,15 @@ task In Progress.
 
 ## Tasks
 
+- Use the Backlog CLI for Backlog changes. Exception: when John explicitly
+  permits an agent to add or change tickets, and the agent cannot run the CLI
+  (for example a web chat with repository access), it edits the Backlog
+  markdown files directly. It copies the format of a current task file in
+  `backlog/tasks/`: file name `msh-<id> - <Title-With-Dashes>.md`, the
+  frontmatter fields, and the section markers. A new ID is one more than the
+  highest ID in `backlog/tasks/`, `backlog/archive/` and `backlog/drafts/`. A
+  subtask ID is `<parent>.<n>`. The next agent with CLI access runs
+  `backlog doctor` and corrects what it reports.
 - A new task has a title, a goal of one to three sentences, and acceptance
   criteria that say when it is done. Add notes only when they help the next
   session.
@@ -260,8 +274,10 @@ evaluation round, reference-ladder anchor, blunder screen, then a stop
 decision. The target is competent play without obvious blunders, from
 classical techniques, as a baseline for later learned evaluation. See
 `docs/m5/strength-roadmap.md`. Games after Xiangqi use no external opponents.
-Texel tuning of evaluation weights is allowed. Neural-network evaluation is
-future work and is out of scope now. Do not start it without John's approval.
+Texel tuning of evaluation weights is allowed. Learned (neural-network)
+evaluation follows the learned-evaluation program in
+`docs/m5/learned-evaluation.md`, Chess first (MSH-55). A substantial training
+campaign or formal strength qualification needs a proposal that John approves.
 
 ## Code defaults
 
@@ -293,7 +309,7 @@ Before task lifecycle actions, read the matching detailed guide:
 
 Use `backlog <command> --help` before running unfamiliar commands. Help shows options, fields, and examples.
 
-Do not edit Backlog task, draft, document, decision, or milestone markdown files directly. Use the `backlog` CLI so metadata, relationships, and history stay consistent.
+Do not edit Backlog task, draft, document, decision, or milestone markdown files directly. Use the `backlog` CLI so metadata, relationships, and history stay consistent. The only exception is in "Tasks" above: an agent without CLI access that John explicitly permits to add or change tickets.
 
 </CRITICAL_INSTRUCTION>
 <!-- BACKLOG.MD GUIDELINES END -->

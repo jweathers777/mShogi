@@ -1,12 +1,10 @@
 ---
 id: MSH-55
-title: >-
-  Deliver an initial learned evaluator with reproducible training and native
-  inference
-status: To Do
+title: Iterative Learned Evaluation
+status: Ready
 assignee: []
 created_date: '2026-10-25T15:39:00Z'
-updated_date: '2026-11-25T09:15:00Z'
+updated_date: '2026-11-29T14:01:00Z'
 labels:
   - model:large
   - effort:max
@@ -20,26 +18,35 @@ dependencies:
   - MSH-52
   - MSH-53
   - MSH-54
+  - MSH-55.7
 documentation:
   - docs/design.md
   - docs/m5/strength-roadmap.md
+  - docs/m5/learned-evaluation.md
+priority: high
 ordinal: 180000
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Owner sequence2026-11-08 selects Chess first for the initial learned evaluator, after conventional development across all six games. Research NNUE-style efficiently updated evaluation as a candidate against the mature conventional Chess engine; select features/model/native representation from real requirements rather than prescribing one architecture for every game. Preserve the required reproducible Python/PyTorch training, export, Rust inference, actual product integration and independently demonstrated strength improvement. MSH-135 tracks subsequent other-game adaptation; it is separate from this initial M5 deliverable.
+John's direction (2026-11-29): mShogi must have a system that learns increasingly strong play from its own engines. It must not depend on knowledge from stronger external engines. Chess is the first game. The classical Chess engine (MSH-49) bootstraps the first learned evaluator. Deeper mShogi search, actual game outcomes and iterative self-play are the candidate sources of progressively better training knowledge.
 
-Routine correctness/tactical tests and bounded profiling accompany coherent increments. Game tests follow "Game tests in this direction" in docs/m5/strength-roadmap.md; the earlier 15-minute match allowance no longer applies (revised 2026-11-15). Formal studies require owner approval at a substantially complete conventional-engine or new-evaluation milestone. Routine algorithm and implementation choices are autonomous. See AGENTS.md and docs/m5/strength-roadmap.md.
+NNUE-style evaluation is the first candidate. No network architecture is mandatory. Training stays reproducible in Python/PyTorch; the product uses native Rust inference. External engines can measure or diagnose, but no step may need one as a training teacher. Shared infrastructure stays simple; its abstractions come from actual requirements.
+
+This parent task closes only after its subtasks MSH-55.1 to MSH-55.7. A first neural evaluator that beats the classical engine is not sufficient; iterative self-improvement is also required. MSH-135 (Six-Game Learned Evaluation) extends the result to the other games. Program, qualification, approval and storage rules: docs/m5/learned-evaluation.md.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Chess is the selected initial learned-evaluation game, after all six conventional engines are established. Its completed conventional rules/search/strength baseline, data provenance, substantial training budget and formal comparison criteria are documented before training/studies. Routine feature/model implementation choices are researched by the implementer; material compute/data/product decisions remain explicit.
-- [ ] #2 Reproducible data preparation, Python/PyTorch training, validation, export and Rust/native inference preserve matching rules profile, feature encoding and model identity. Agreement and model compatibility/error handling have independent expected checks; product inference does not require shipping Python.
-- [ ] #3 The candidate evaluator is integrated into the native mShogi engine and the actual supported product execution path, with clear model identity/configuration and reproducible comparisons against the transparent baseline. Required rules/search/cancellation and record compatibility remain intact.
-- [ ] #4 Controlled recorded matches demonstrate reproducible playing-strength improvement under agreed conditions and uncertainty criteria; training loss, inference speed or self-consistency alone is insufficient. Results, budgets and limitations receive independent review; failure to improve remains unfinished M5 work, not a fabricated research success.
+- [ ] #1 Chess is the initial learned-evaluation game, after all six classical engines are established. Its classical baseline (MSH-49), data provenance and an owner-approved proposal (estimated cost, feasibility, expected benefit, stopping criteria) for each substantial training campaign and formal strength qualification are recorded before that campaign starts. Routine feature, model, loss, dataset-size and method choices are made by the implementer.
+- [ ] #2 Reproducible data generation, Python/PyTorch training, validation, export and native Rust inference preserve the same rules profile, feature encoding and model identity. Training/inference agreement and model compatibility and error handling have independent expected checks. Product inference does not need Python.
+- [ ] #3 The learned evaluator is integrated into the native mShogi engine and the supported product execution paths, with clear model identity and configuration. Rules, search, cancellation and record behavior stay correct, and the classical evaluator stays available as a baseline.
+- [ ] #4 The first qualified learned generation, trained from knowledge of mShogi's classical Chess engine, shows a statistically supported playing-strength improvement over the classical engine at equal thinking time (MSH-55.5).
+- [ ] #5 At least one later generation, trained with knowledge generated by the learned engine, shows a statistically supported improvement over the first qualified learned generation at equal thinking time (MSH-55.6). The classical baseline and the earlier generations stay retrievable for regression measurement.
+- [ ] #6 No training step needs an external engine as a teacher. External engines are used only for independent measurement or diagnosis.
+- [ ] #7 Equal-thinking-time playing strength is the qualification criterion. Equal-node comparisons, tactical results, inference speed, training loss and resource use are supporting diagnostics only. No Elo target is set. A failure to improve stays unfinished work, not a research success.
+- [ ] #8 The independent qualification MSH-55.7 is complete and its material findings are resolved.
 <!-- AC:END -->
 
 ## Definition of Done
@@ -54,4 +61,6 @@ Routine correctness/tactical tests and bounded profiling accompany coherent incr
 
 <!-- SECTION:NOTES:BEGIN -->
 Owner refinement2026-11-08: deeper Chess strength analysis returns during learned-evaluation research, after initialconventionaldiagnostic49.2 andconventionaldevelopment acrossgames. Do not repeatedlybenchmark small Chess improvements beforeShogi/Xiangqi. Any later substantial training/strengthstudy stillneeds explicitmaterialresourceapproval; this note authorizes no training, compute or implementation in49.2.
+
+2026-11-29 (John): revised from 'Deliver an initial learned evaluator' into the parent of MSH-55.1 to MSH-55.7. Earlier criteria 1-4 are kept in criteria 1-4; criteria 5-8 add iterative self-improvement, no external teachers, equal-time qualification and independent qualification. Work is done in the subtasks; this task depends on MSH-55.7 so that it cannot be selected before them.
 <!-- SECTION:NOTES:END -->

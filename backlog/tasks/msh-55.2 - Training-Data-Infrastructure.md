@@ -1,0 +1,35 @@
+---
+id: MSH-55.2
+title: Training Data Infrastructure
+status: Ready
+assignee: []
+created_date: '2026-11-29T14:01:00Z'
+labels:
+  - model:large
+  - effort:high
+milestone: m-5
+dependencies:
+  - MSH-55.1
+documentation:
+  - docs/m5/learned-evaluation.md
+  - docs/m5/strength-roadmap.md
+parent_task_id: MSH-55
+priority: high
+ordinal: 270000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Every learned generation and every later game needs positions labeled by mShogi engines. This data is expensive to make, so it must be reproducible, traceable and reusable. The generation path is game-agnostic where the requirement is shared; game-specific position encoders are allowed. Chess is the first consumer.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 mShogi engines generate training positions through one game-agnostic path, with labels from search evaluations at recorded limits, actual game outcomes, or both. Positions and legality come from the Rust rules implementation.
+- [ ] #2 Each dataset records its provenance: engine revision, evaluator or model identity, rules profile, generation settings, seeds, opening source and the parent dataset or model generation, if any.
+- [ ] #3 Generation from the same inputs gives the same data, or the known nondeterminism (for example time-limited or multi-thread search) is documented and its effect is bounded.
+- [ ] #4 Training, validation and test data are separated (for example by game or opening) with no position leakage, and the openings of the strength-qualification matches are not used for training.
+- [ ] #5 Datasets have a versioned format with integrity checks and are kept in durable storage that the runs/ lifecycle does not delete. A later generation or game can reuse an existing dataset without regeneration.
+- [ ] #6 Tests with independently expected results cover encoding, labels, provenance and splits. No game other than Chess must change to start using the path.
+<!-- AC:END -->

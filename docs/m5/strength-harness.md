@@ -223,3 +223,24 @@ rate, up to eight concurrent workers and zero retries. The controller reserves
 the remaining maximum compute against the US$10 cap, waits for completion and
 verifies that the job, VMs and disks are gone. It retains the manifests, output
 and receipts. Record costs and the GCS prefix in the Backlog task.
+
+## Historical C++ engine (Chu and Tenjiku only)
+
+The [classic benchmark](classic-benchmark.md) describes the historical
+`classic-benchmark` branch, its build and the facts that a comparison must
+respect. It is an opt-in historical comparison, not an independent opponent
+program (see the roadmap). Build `mshogi-classic` and put the Linux
+`mshogi-classic-engine` from the classic branch beside it. Then pass
+`mshogi-classic` as `--candidate`, `--baseline` or `--engine` of `match`
+and `selfplay`, with clocks or a fixed depth:
+
+```sh
+cargo build --release --locked -p mshogi-runner --bin mshogi-classic
+python3 -m tools.strength.cli match --game tenjiku --profile adams --candidate ENGINE --baseline target/release/mshogi-classic --openings tools/strength/data/tenjiku-adams-openings-v1.json --base 60 --increment 1.5 --out runs/TASK/classic
+```
+
+The runner treats the classic engine like any participant: same clocks,
+replay and reports. A rules divergence stops the game as an unscored failure
+with the squares in its message. The manifest records the classic executable.
+Since MSH-296 and MSH-297 the classic engine plays Chu and Tenjiku by
+the current profiles.

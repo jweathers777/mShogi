@@ -237,7 +237,11 @@ feature encoding and model identity. Start with separate game-specific
 evaluators and shared experiment infrastructure; architectures, features,
 quantization and compute budgets are empirical decisions. Python stays outside
 the shipped application unless a later requirement justifies it; bindings and
-data generation reuse the product rules.
+data generation reuse the product rules. mShogi learns from its own engines:
+the classical engines bootstrap the first evaluator, and later generations
+learn from knowledge that the learned engines generate. External engines are
+measurement tools, not training teachers. See the
+[learned-evaluation program](m5/learned-evaluation.md).
 
 ### A-09. Pre-release internal compatibility
 
@@ -329,7 +333,7 @@ completion for both geometries.
 | --- | --- | --- |
 | M0–M3 | Bootstrap; Chess rules kernel and console; search and match baseline with UCI; desktop vertical slice | Done |
 | M4 | All six games with sourced profiles, conformance, mShogi engines, records and desktop integration (MSH-41–46, closure MSH-47) | Done |
-| M5 | Per-game classical engine strength (MSH-48–54), initial learned evaluator (MSH-55), per-game opening-knowledge experiment (MSH-104); closure MSH-56 | In progress ([roadmap](m5/strength-roadmap.md)) |
+| M5 | Per-game classical engine strength (MSH-48–54), iterative learned evaluation in Chess (MSH-55), per-game opening-knowledge experiment (MSH-104); closure MSH-56 | In progress ([roadmap](m5/strength-roadmap.md)) |
 | M6 | Required: analysis, accessibility and product polish (MSH-57), release policy and three-platform distribution (MSH-58); closure MSH-60. Optional: policy/value search and learning research (MSH-59) | Not started |
 
 A milestone closes only when its complete promised scope, required task
@@ -403,7 +407,7 @@ platform verification.
 | D-06 | Done | M0/M1 sequencing. |
 | D-07 | Open per game | Disputed historical rules, versioned conventions and full conformance criteria are resolved per game before affected behavior is implemented or conformance is claimed. |
 | D-08 | Implementer choice | Public API/ABI, board and action encodings, trait hierarchy and wire/save schemas: implement only the needed stable semantic contracts. |
-| D-09 | Accepted, 2026-11-18 | Engine strength follows the per-game classical [strength program](m5/strength-roadmap.md), then learned evaluation (MSH-55, MSH-135). Fast predecessor game tests have standing authorization; long campaigns and rating studies need approval. |
+| D-09 | Accepted, 2026-11-18 | Engine strength follows the per-game classical [strength program](m5/strength-roadmap.md), then the [learned-evaluation program](m5/learned-evaluation.md) (MSH-55, MSH-135). Fast predecessor game tests have standing authorization; long campaigns and rating studies need approval. |
 | D-10 | Deferred | Release licensing, redistribution, minimum OS policy, signing and updates (MSH-58). Preserve existing notices; resolve before copying restricted dependencies or distributing releases. |
 | D-11 | Accepted, 2026-10-24 | Chess match semantics: optional core claims with a recorded unattended auto-claim policy, FEN-limited known history, explicit unscored mating uncertainty, untimed and increment clocks, ordered replayable match events, evaluation adjudication disabled. See [match v1](rules/chess-match-v1.md). |
 | D-12 | Done | Standard Shogi first, then Xiangqi, Tori, Chu and Tenjiku. |
@@ -417,6 +421,7 @@ platform verification.
 | D-20 | Accepted, 2026-11-02 | Chu profile `mshogi.chu.jcsa2019.v1` (modern JCSA): capture-based movement and finite immediate-threat mate; the responsible side must vary before the fourth repetition; narrow sourced material exhaustion, immediate response and agreement-based draw. No automatic forfeit, automatic draw or quiet-immobility loss. See [decisions](m4/chu/decisions.md). |
 | D-21 | Accepted, 2026-11-04 | Tenjiku offers two immutable whole profiles, Adams 1999 Modern and Muller, chosen at New Game and preserved by records, replay and search. No independent rule toggles or in-place reinterpretation of a game. See [decisions](m4/tenjiku/decisions.md). |
 | D-22 | Deferred direction, 2026-11-05 | Larger historical variants (section 6); nothing approved beyond recording the direction. |
+| D-23 | Accepted, 2026-11-29 | Iterative learned evaluation from mShogi's own engines, Chess first (MSH-55), then the other games (MSH-135); NNUE-style evaluation first, no mandatory architecture; equal-thinking-time strength qualifies a generation; no external training teachers. Transfer (MSH-292) and multi-game pretraining (MSH-293) are research, not closure or release prerequisites. See [program](m5/learned-evaluation.md). |
 
 Deferred questions block only the work that depends on them. A routine choice
 within accepted requirements needs no new approval.

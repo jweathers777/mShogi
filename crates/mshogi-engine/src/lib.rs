@@ -6,7 +6,10 @@
 
 mod adapter;
 mod analysis;
-pub use adapter::{EngineGame, EngineResult, EngineTelemetry, NoPending, Pending};
+pub use adapter::{
+    CLASSIC_EVALUATOR_ID, CLASSIC_SEARCH_ID, EngineGame, EngineResult, EngineTelemetry, NoPending,
+    Pending,
+};
 pub use analysis::*;
 mod bridge;
 pub mod game;
@@ -245,7 +248,8 @@ pub enum ChessResult {
     },
 }
 impl EngineFailure {
-    pub(crate) fn new(kind: FailureKind, message: impl ToString) -> Self {
+    /// Failure with a message truncated to the retained bound.
+    pub fn new(kind: FailureKind, message: impl ToString) -> Self {
         let mut message = message.to_string();
         if message.len() > MAX_STDERR_BYTES {
             let mut end = MAX_STDERR_BYTES;

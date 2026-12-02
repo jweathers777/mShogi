@@ -1,11 +1,14 @@
 """MSH-163 harness tests: statistics properties, data files and report parsing."""
+import hashlib
 import json
 import math
 import random
+import tempfile
 import unittest
 from pathlib import Path
 
 from tools.strength import stats
+from tools.strength.common import engine_identity
 
 DATA = Path(__file__).resolve().parents[1] / 'data'
 
@@ -134,3 +137,15 @@ class DataTests(unittest.TestCase):
         self.assertEqual(len({p['id'] for p in data['positions']}), len(data['positions']))
         for p in data['positions']:
             self.assertTrue(1 <= p['depth'] <= 40)
+
+
+class IdentityTests(unittest.TestCase):
+    def test_classic_adapter_records_the_engine_beside_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            adapter = Path(tmp) / 'mshogi-classic'
+            adapter.write_bytes(b'adapter')
+            self.assertNotIn('classic_engine', engine_identity(adapter))
+            (Path(tmp) / 'mshogi-classic-engine').write_bytes(b'engine')
+            identity = engine_identity(adapter)
+            self.assertEqual(identity['classic_engine']['sha256'], hashlib.sha256(b'engine').hexdigest())
+            self.assertTrue(identity['classic_engine']['path'].endswith('mshogi-classic-engine'))

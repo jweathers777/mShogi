@@ -11,10 +11,12 @@ Application Default Credentials; this module never reads or prints credential fi
 from __future__ import annotations
 
 import concurrent.futures
+import datetime
 import json
 import math
 import re
 import subprocess
+import sys
 import threading
 from urllib.parse import urlsplit
 
@@ -292,19 +294,30 @@ def _matches_job_resource(value, project, region, job_id):
     return re.fullmatch(pattern, value) is not None
 
 
-def wait_for_completion(job_id, config, subscription, client=None):
-    """Wait on a pre-existing Pub/Sub subscription, without a polling loop.
+def _completion_subscription(config, job_id, uid):
+    """Name of the private subscription that one controller creates for one job."""
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,100}', uid):
+        raise ValueError('Unsupported Batch job UID: ' + uid)
+    return _pubsub_name(f"projects/{config['project']}/subscriptions/wait-{job_id}-{uid}",
+                        config['project'], 'subscriptions')
+
+
+def wait_for_completion(job_id, config, client=None):
+    """Wait for one Batch job to end on a private Pub/Sub subscription, without polling.
 
     Caller wraps this long-lived local process with the computation exit notifier.
-    Keep one dedicated subscription per completion consumer; unrelated messages
-    on that subscription are acknowledged. The subscription must already exist
-    before Batch submission, retaining events during local process restarts.
+    The controller creates a subscription on the configured topic that filters
+    on the job UID, so it receives only its own job's events and never
+    acknowledges another job's. Concurrent controllers are therefore safe. The
+    subscription is deleted on exit; a leaked one expires after one day. If a
+    subscription with this name exists (a restarted controller), it is reused.
 
     One initial Batch lookup handles a job already complete at attachment. A
-    matching terminal notification causes one authoritative lookup. Event UID
-    matching prevents an old job with a recycled name from completing this wait.
-    The subscription and topic must belong to the configured owner project.
-    No resources or IAM are created or changed here.
+    second lookup after the subscription exists closes the gap before the
+    subscription existed. A matching terminal notification causes one
+    authoritative lookup. Event UID matching prevents an old job with a recycled
+    name from completing this wait. The topic must belong to the configured
+    owner project. Only this subscription is created; no IAM is changed.
 
     Sources, verified 2026-11-11:
     https://docs.cloud.google.com/batch/docs/enable-notifications
@@ -315,7 +328,6 @@ def wait_for_completion(job_id, config, subscription, client=None):
     topic = config.get('notification_topic')
     if not topic:
         raise ValueError('notification_topic must be configured before submission')
-    _pubsub_name(subscription, config['project'], 'subscriptions')
     _scope(config['project'], config['region'], job_id)
     initial = status_job(job_id, config['project'], config['region'])
     name = initial.get('name')
@@ -326,6 +338,7 @@ def wait_for_completion(job_id, config, subscription, client=None):
     if (not _matches_job_resource(name, config['project'], config['region'], job_id)
             or not isinstance(uid, str) or not uid):
         raise ValueError('Batch response lacks job identity: ' + expected_name)
+    subscription = _completion_subscription(config, job_id, uid)
     # Deletion/cancellation in progress ends this completion consumer as failure;
     # it does not establish that cloud resource cleanup has finished.
     terminal = {'SUCCEEDED', 'FAILED', 'CANCELLED', 'DELETION_IN_PROGRESS', 'CANCELLATION_IN_PROGRESS'}
@@ -339,26 +352,45 @@ def wait_for_completion(job_id, config, subscription, client=None):
             raise BatchJobFailed(result)
         return result
 
+    def publishes_all_changes(job):
+        return any(
+            entry.get('pubsubTopic') == topic and
+            entry.get('message', {}).get('type') == 'JOB_STATE_CHANGED' and
+            not entry.get('message', {}).get('newJobState')
+            for entry in job.get('notifications', []))
+
     if initial.get('status', {}).get('state') in terminal:
         return finish(initial, None, 'initial-status')
-    required_notification = any(
-        entry.get('pubsubTopic') == topic and
-        entry.get('message', {}).get('type') == 'JOB_STATE_CHANGED' and
-        not entry.get('message', {}).get('newJobState')
-        for entry in initial.get('notifications', []))
-    if not required_notification:
+    if not publishes_all_changes(initial):
         raise ValueError('Existing Batch job does not publish all job state changes to configured topic')
     owned_client = client is None
     if client is None:
         from google.cloud import pubsub_v1
         client = pubsub_v1.SubscriberClient()
     stream = None
+    exists = False
     completion = concurrent.futures.Future()
     lock = threading.Lock()
     try:
-        description = client.get_subscription(request={'subscription': subscription}, timeout=60)
-        if description.topic != topic or getattr(description, 'detached', False):
-            raise ValueError('Subscription is detached or points to a different topic')
+        try:
+            client.create_subscription(request={
+                'name': subscription, 'topic': topic, 'filter': f'attributes.JobUID = "{uid}"',
+                'ack_deadline_seconds': 60,
+                'message_retention_duration': datetime.timedelta(days=1),
+                'expiration_policy': {'ttl': datetime.timedelta(days=1)}}, timeout=60)
+            exists = True
+        except Exception:
+            # A restarted controller finds the subscription that it made earlier.
+            description = client.get_subscription(request={'subscription': subscription}, timeout=60)
+            if description.topic != topic or getattr(description, 'detached', False):
+                raise ValueError('Subscription is detached or points to a different topic')
+            exists = True
+        # Events before the subscription existed are not delivered: look again.
+        latest = status_job(job_id, config['project'], config['region'])
+        if latest.get('uid') != uid:
+            raise ValueError('Batch identity changed while awaiting completion')
+        if latest.get('status', {}).get('state') in terminal:
+            return finish(latest, None, 'initial-status')
 
         def callback(message):
             attributes = dict(message.attributes)
@@ -416,5 +448,10 @@ def wait_for_completion(job_id, config, subscription, client=None):
                 stream.result(timeout=30)
             except Exception:
                 pass
+        if exists:
+            try:
+                client.delete_subscription(request={'subscription': subscription}, timeout=60)
+            except Exception as exc:
+                print('Could not delete subscription ' + subscription + ': ' + repr(exc), file=sys.stderr)
         if owned_client:
             client.close()

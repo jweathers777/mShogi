@@ -71,7 +71,7 @@ fits integer classical weights. The richer [experiment projection](experiments.m
 already binds a move to its full pre-move record, search observation and final
 result, when available. It can supply checked examples for the learning path.
 
-MSH-55.2 adds a batch Python binding to Rust. Rust admits and replays the
+MSH-55.2 adds a training-only PyO3 module with a batch interface to Rust. Rust admits and replays the
 game, searches through the existing Chess adapter, and encodes a batch of
 positions. Python gets sparse indices and typed labels. Keep the Chess index
 function in Rust where both this binding and the search position can call it.
@@ -102,14 +102,15 @@ validation loss. Read the held-out loss after selecting it. These choices
 are starting values for Chess.
 
 Store the full game root and continuation once per game with the selected
-ply indices so the teacher can search with known history again. Keep the
-versioned row schema, original labels and source IDs independent of a set of
-network weights. Reserve qualification openings before generating training
+ply indices so the teacher can search with known history again. Use gzipped
+UTF-8 JSON Lines shards and a JSON manifest for the first dataset. Each
+sample identifies its game, ply, side to move, teacher score and outcome.
+Keep these original labels and source IDs independent of network weights. Reserve qualification openings before generating training
 data. Exclude their opening families and matching reserved root inputs from
 the learning splits. Keep each opening family, including descendants and
 both colors, in one split. Extend the existing 80/10/10 family split to
 remove duplicate inputs across partitions using the actual ordered feature
-vectors. This also catches positions that differ only in fields the model
+vectors (sorted active indices within each perspective). This catches positions that differ only in fields the model
 omits. Preserve these partitions when combining generations.
 
 ### Features, arithmetic and search
@@ -154,7 +155,9 @@ omits. Preserve these partitions when combining generations.
 - Ship a qualified model as a bundled resource file. The loader checks a
   versioned little-endian header with profile, feature encoding, dimensions,
   scales and exact payload length, plus the expected SHA-256 of the entire
-  file from its manifest. Fail model selection explicitly on mismatch.
+  file from its manifest. Store first-layer rows in feature-index order,
+  then bias lanes, mover-first head weights and head bias. Fail model
+  selection explicitly on mismatch.
   Pass the selected identity through UCI, console, desktop and experiment
   configuration and results. The classical mode remains selectable. Small
   synthetic weights exercise the loader and arithmetic before qualification.

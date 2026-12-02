@@ -455,9 +455,6 @@ differences):
   of 7.4 seconds; in the 64-game pilot two Muller games ended on a classic
   time loss (unscored). The current engine stayed within 24 ms of its budget.
   Calibrate again on another machine type or concurrency.
-- Run one Batch controller at a time. The controllers share one completion
-  subscription and acknowledge each other's events, so two controllers at the
-  same time both wait until their campaign deadline.
 
 ## Historical behavior that the benchmark must keep in mind
 

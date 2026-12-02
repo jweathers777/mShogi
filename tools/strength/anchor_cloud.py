@@ -1,7 +1,7 @@
 """Cost-bounded single-batch controller and worker helpers on the GCP transport.
 
 No match selection or game rules live here. Run one reviewed manifest, wait on
-its existing Pub/Sub completion subscription, preserve all evidence, then delete
+a private Pub/Sub completion subscription, preserve all evidence, then delete
 the job and verify its VMs are absent. No retries or automatic next batch.
 """
 import concurrent.futures
@@ -177,7 +177,6 @@ def run(args, *, policy, manifest_validator, project_runtime=None):
         raise ValueError('Use a new ' + policy.prefix + '- job ID')
     if config['region'] != 'us-central1' or not config.get('notification_topic'):
         raise ValueError('Approved region and existing notification topic required')
-    gcp._pubsub_name(args.subscription, config['project'], 'subscriptions')
     start = time.time()
     workers = min(len(manifest['bins']), config['parallelism'])
     if policy.seconds is None:
@@ -251,7 +250,7 @@ def run(args, *, policy, manifest_validator, project_runtime=None):
         result = queue.Queue()
         def wait():
             try:
-                result.put((True, gcp.wait_for_completion(args.job, config, args.subscription)))
+                result.put((True, gcp.wait_for_completion(args.job, config)))
             except BaseException as exc:
                 result.put((False, getattr(exc, 'result', {'error': repr(exc)})))
         threading.Thread(target=wait, daemon=True).start()

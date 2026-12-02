@@ -229,20 +229,21 @@ Static IP addresses, a load balancer, a website and a public server are not nece
 These notifications send an update to the owning Codex chat when a job ends.
 Codex does not need to check the job repeatedly.
 
-Create the topic and subscription. Give the worker permission to send notifications:
+Create the topic. Give the worker permission to send notifications:
 
 ```sh
 gcloud pubsub topics create mshogi-batch-events --project=mshogi
-gcloud pubsub subscriptions create mshogi-pilot-completion --topic=mshogi-batch-events --ack-deadline=60 --message-retention-duration=7d --project=mshogi
 gcloud pubsub topics add-iam-policy-binding mshogi-batch-events --project=mshogi --member='serviceAccount:mshogi-batch-worker@mshogi.iam.gserviceaccount.com' --role='roles/pubsub.publisher'
 ```
 
 A topic receives messages. A subscription holds messages for the software that reads them.
-Use this subscription for only one completion listener at a time.
+Each local listener creates its own subscription on the topic for one job. The
+subscription only passes the events of that job, and the listener deletes it when
+the job ends. A subscription that is left over expires after one day. Several
+listeners can run at the same time. Your account needs the Pub/Sub Editor role for this.
 Codex will start the local listener before it leaves a submitted job unattended.
 
-Create the topic and subscription **before** job submission.
-Messages then remain available if the listener restarts.
+Create the topic **before** job submission.
 You do not need an HTTP endpoint or incoming internet access to your Mac.
 
 ## 11. Give the local tools access

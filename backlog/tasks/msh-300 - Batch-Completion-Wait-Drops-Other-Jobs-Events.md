@@ -1,11 +1,11 @@
 ---
 id: MSH-300
 title: Batch Completion Wait Drops Other Jobs' Events
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-02T14:28:00Z'
-updated_date: '2026-12-02T14:37:00Z'
+updated_date: '2026-12-02T14:46:00Z'
 labels:
   - tooling
   - experiments
@@ -25,7 +25,19 @@ tools/experiments/gcp.py wait_for_completion acknowledges every event on the sha
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Two concurrent cloud controllers each receive their own job's terminal event and finish when their job finishes; a test covers interleaved events for two jobs
-- [ ] #2 A controller never acknowledges a completion event that belongs to another job, and the fix adds no status polling loop
-- [ ] #3 The 'Run one Batch controller at a time' rule is removed from docs/m5/classic-benchmark.md, and any other guide that describes the subscription is correct
+- [x] #1 Two concurrent cloud controllers each receive their own job's terminal event and finish when their job finishes; a test covers interleaved events for two jobs
+- [x] #2 A controller never acknowledges a completion event that belongs to another job, and the fix adds no status polling loop
+- [x] #3 The 'Run one Batch controller at a time' rule is removed from docs/m5/classic-benchmark.md, and any other guide that describes the subscription is correct
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Live check: real Pub/Sub, two wait_for_completion threads on topic mshogi-batch-events (status faked, events published by hand, job b then a): each finished on its own event (19.0 s, 21.3 s); both private subscriptions deleted afterward. No Batch jobs, cost about US$0. Old shared subscription mshogi-pilot-completion is now unused and still exists; John may delete it.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+wait_for_completion now creates a private subscription per job on the notification topic, filtered on attributes.JobUID, and deletes it on exit (1 day expiry if leaked; reused on controller restart). Another job's event is never delivered, so never acknowledged; no polling added. A second status lookup after the subscription exists closes the gap before creation. The --subscription arguments were removed from batch.py, cloud_build.py and anchor_cloud. Docs updated (classic-benchmark rule removed, gcp-novice-setup, chess-anchor-method). Tests: new interleaved two-job test plus filter, restart and race tests; experiments and strength suites and tools/checks.py pass. Live Pub/Sub check passed. Follow-up for John: delete the unused subscription mshogi-pilot-completion if wanted.
+<!-- SECTION:FINAL_SUMMARY:END -->

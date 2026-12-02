@@ -91,7 +91,7 @@ The original campaign clock starts at the first cloud match submission, includin
 smoke work. It never resets between rounds, failures or reruns. Hard limits are
 six hours of wall time and US$15 estimated compute. Reserve time for termination
 and deletion. Workers enforce the same absolute deadline; the local controller
-waits on the existing Pub/Sub subscription and deletes its job on failure or
+waits on its own private Pub/Sub subscription and deletes its job on failure or
 near the deadline. No automatic retry. A conservative cap check reserves eight
 VMs for all remaining campaign time. This maximum is about US$9.68 for six hours
 at US$0.201608 per VM-hour; actual VM lifecycle records refine the final cost.

@@ -31,8 +31,7 @@ class CloudControllerTests(unittest.TestCase):
             (root/name).write_text(json.dumps(data))
         return SimpleNamespace(manifest=str(root/'manifest'), config=str(root/'config'),
                                job='test-run-job', out=str(root/'out'),
-                               image='registry/image@sha256:' + 'a'*64,
-                               subscription='projects/mshogi/subscriptions/completion')
+                               image='registry/image@sha256:' + 'a'*64)
 
     def run_fake(self, args, store, submit_failure=False, cleanup_failure=False, **options):
         events = []

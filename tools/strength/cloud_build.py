@@ -194,7 +194,6 @@ def main():
     s = sub.add_parser('submit')
     for name in ('manifest', 'config', 'image', 'job', 'out'):
         s.add_argument('--' + name, required=True)
-    s.add_argument('--subscription', default='projects/mshogi/subscriptions/mshogi-pilot-completion')
     f = sub.add_parser('fetch')
     f.add_argument('--store', required=True)
     f.add_argument('--dir', required=True)

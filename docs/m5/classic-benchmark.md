@@ -142,11 +142,13 @@ tested only after the first completed iteration, so a timed search always has
 a move. The search returns the best move of the last completed iteration. The
 time budget is the `time_ms` of the request, as for the current engine, less
 the time that the adapter spent on the request (a restart and the history
-replay). The root move sort of each iteration has no check, and Tenjiku depth 1
-takes about 1.2 to 1.5 seconds on Cloud Build with the harmonized rules
-(1.5 to 1.8 seconds with the historical rules). So Tenjiku can overrun short
-budgets by up to about 1.4 seconds. The overrun counts against the classic
-clock, so a time loss is possible at fast controls.
+replay). The root move sort of each iteration has no check. With the
+harmonized rules, Tenjiku depth 1 takes about 1.7 seconds at the start and up
+to about 4 seconds in the middle game on Cloud Build (historical rules: 1.5 to
+1.9 seconds; their quiescence searched illegal area captures, which also cut
+it short). So Tenjiku can overrun short budgets by up to about 4 seconds. The
+overrun counts against the classic clock, so a time loss is possible even at
+180 + 3 seconds on a loaded machine.
 
 **Telemetry.** The evaluator and search identities are
 `mshogi.classic-2005.material` and `mshogi.classic-2005.iter-deep`. The engine
@@ -266,6 +268,7 @@ $T <classic>/build/mshogi-classic-engine adams fixtures docs/m4/tenjiku/fixtures
 $T <engine> muller random 5000 1001     # seeded random diagrams
 $T <engine> muller walk 6 300 2001      # seeded random games
 $T <engine> adams replay record.json 3  # a recorded game, then a classic search
+$T <engine> adams tree 2                # every position to depth 2 (effect perft)
 ```
 
 `fixtures` checks the classic engine directly against the independent
@@ -277,11 +280,13 @@ two-diagonal-step route around that piece also has.
 Every Tenjiku position differs from `classic-benchmark-interface-v1`, because
 the Vertical Mover and Vertical Soldier squares changed. At the start, depth
 1 to 3 give these console values (move, interior nodes, quiescence nodes):
-Adams `2n-2o` 70/2,032, 1,157/16,857, 7,271/149,900; Muller `3n-2o`
-74/2,396, 350/12,065, 6,387/163,275 (Cloud Build `1e7d94c5`). The historical
-values were `3n-2o` 74/2,405, 357/12,545, 6,325/159,425 (66a9146). Adams has
-four root moves fewer: the Rook Generals' jump captures of the equal-ranked
-Rook Generals on 10d and 7d, with and without promotion.
+Adams `6l-6k` 70/63, `9m-9d` 1,531/10,975, `6l-6k` 10,446/78,570; Muller
+`3l-3k` 74/63, `7m-7d+` 1,706/16,870, `3l-3k` 11,074/130,542 (Cloud Build
+`71bba4f3`). The historical values were `3n-2o` 74/2,405, 357/12,545,
+6,325/159,425 (66a9146). Adams has four root moves fewer: the Rook Generals'
+jump captures of the equal-ranked Rook Generals on 10d and 7d, with and
+without promotion. Most historical quiescence nodes were area captures
+through occupied squares. Chu values do not change.
 
 ## Historical behavior that the benchmark must keep in mind
 

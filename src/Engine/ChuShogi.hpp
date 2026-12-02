@@ -13,8 +13,15 @@
 #ifndef __ChuShogi_HPP__
 #define __ChuShogi_HPP__
 
+// STL header files
+#include <string>
+#include <utility>
+#include <vector>
+
 // Local header files
 #include "Game.hpp"
+
+class ChuBoard;
 
 class ChuShogi : public Game
 {
@@ -53,17 +60,49 @@ public:
    Move* CreateMove(const MoveRec& moverec);
    void GetSecondSquares(int start, int middle, std::vector<int>& squares);
 
-private:
+   // ======================================================================
+   // Rules of the profile mshogi.chu.jcsa2019.v1 (MSH-296)
+   // ======================================================================
+   // Game moves keep the history for the must-vary rule (C07).
+   void MakeMove(Move* move);
+   void UnmakeMove(Move* move);
+
+   // Removes the moves that the rules do not allow: promotions (C04), Lion
+   // captures (C05) and, in the game position, moves that the must-vary
+   // rule forbids (C07).
+   void PostProcess(std::vector<Move>& movelist, int side);
+
+   // True if the side to move has won before it moves (C08 material award
+   // after the opponent's move).
+   bool WonBeforeMove(int side);
+
+   // One placed piece for Setup.
+   struct Placement
+   {
+      int square;
+      int color;
+      int type;       // Unpromoted type value
+      bool promoted;
+   };
+   // Replaces the position by the given pieces with an empty history.
+   // Returns false if the pieces do not fit the piece slots.
+   bool Setup(const std::vector<Placement>& pieces, int sideToMove);
+
+   // Unpromoted type of a piece (King for the Jewel).
+   int BaseType(const Piece* piece) const;
+   bool IsRoyal(const Piece* piece) const;
+
+   ChuBoard* GetChuBoard() { return mpChuBoard; }
+
+   // Exact repetition identity of the current position (C07).
+   std::string RepetitionKey();
+
+   // Number of active must-vary obligations.
+   int Obligations() const { return (int)mObligations.back().size(); }
+
    // ======================================================================
    // Constants
    // ======================================================================
-   static const int WIDTH = 12;
-   static const int HEIGHT = 12;
-   static const int SIZE = 144;
-   static const int PIECE_COUNT = 46;
-   static const int PIECE_TYPES = 31;
-   static const int UNPROMOTED_PIECE_TYPES = 22;
-   
    enum {
       PAWN=0, GO_BETWEEN,
       COPPER_GENERAL, SILVER_GENERAL, 
@@ -81,7 +120,19 @@ private:
       FREE_BOAR, FLYING_OX, 
       HORNED_FALCON, SOARING_EAGLE, NO_PROMOTION
    };
-   
+
+private:
+   // ======================================================================
+   // Constants
+   // ======================================================================
+   static const int WIDTH = 12;
+   static const int HEIGHT = 12;
+   static const int SIZE = 144;
+   static const int PIECE_COUNT = 46;
+   static const int PIECE_TYPES = 31;
+   static const int UNPROMOTED_PIECE_TYPES = 22;
+
+
    static const int mStartingPattern[SIZE];
    static const int mPromotionMap[UNPROMOTED_PIECE_TYPES];
    
@@ -90,6 +141,54 @@ private:
    // ======================================================================
    Piece* mpKings[2];        // Pointers to the kings
    Piece* mpCrownPrinces[2]; // Pointer to the crown princes
+
+   // ======================================================================
+   // Rules of the profile mshogi.chu.jcsa2019.v1 (MSH-296)
+   // ======================================================================
+   // One complete board action of the game history (C07).
+   struct Ply
+   {
+      int actor;
+      bool quietReturn;
+      bool check;
+      bool attack;
+   };
+   // Two matching completed cycles and a prohibited third (C07).
+   struct Obligation
+   {
+      int occurrences[3];
+      int progress;
+      std::vector<int> responsible;
+      int category;
+      int closingMover;
+      bool operator==(const Obligation& o) const;
+   };
+
+   void RestartHistory();
+   void GenerateLocal(std::vector<Move>& movelist, int side, bool captures);
+   void LocalFilter(std::vector<Move>& movelist, int side, bool history);
+   bool PromotionAllowed(const Move& move, int side);
+   bool LionLawAllows(const Move& move);
+   bool DefendedAfter(const Move& move, int square, int victimSide,
+                      bool final);
+   bool HistoryPermits(const Move& move, int side);
+   bool PermitsNext(const std::string& next, int actor);
+   std::vector<Obligation> DeriveObligations();
+   void CycleResponsibility(int b, int n, Obligation& o);
+   void CaptureInfluence(int side, std::vector<std::pair<int,int> >& pairs);
+   bool HasRoyal(int side);
+   std::vector<int> Royals(int side);
+   bool CaptureAll(int victim);
+   int Adjudicate(bool mate);
+   int MaterialWinner(bool history);
+   void UpdateStatus();
+
+   ChuBoard* mpChuBoard;                      // Same object as mpBoard
+   bool mAdjudicating;                        // In the mate test
+   std::vector<Piece*> mRoyalCandidates[2];   // Kings and original Elephants
+   std::vector<std::string> mKeys;            // Repetition keys, root first
+   std::vector<Ply> mPlies;                   // Board actions of the history
+   std::vector<std::vector<Obligation> > mObligations; // After each position
 };
 
 #endif // __ChuShogi_HPP__

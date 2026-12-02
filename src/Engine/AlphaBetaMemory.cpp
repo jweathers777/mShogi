@@ -517,8 +517,14 @@ int AlphaBetaMemory::DoSearch(int depth, int alpha, int beta,
    // Flip sides
    mSide = 1 - mSide;
 
+   // MSH-296: a position that the rules have already concluded for the
+   // side to move (Chu material award after the opponent's move) is
+   // terminal. The historical games have no such position.
+   if ( mpGame->WonBeforeMove(mSide) ) {
+      score = MAXIMUM_SCORE;
+   }
    // Check for any search repetitions
-   if ( mpRepTable->CheckForRepetition(mpBoard->mHashKey) ) {
+   else if ( mpRepTable->CheckForRepetition(mpBoard->mHashKey) ) {
       // Make sure that there isn't a win on the next move
       score = DoQuiescenceSearch(mQuiescenceDepth-1, MINIMUM_SCORE,
                                  MAXIMUM_SCORE, line);
@@ -655,6 +661,9 @@ int AlphaBetaMemory::DoSearch(int depth, int alpha, int beta,
 int AlphaBetaMemory::DoQuiescenceSearch(int depth, int alpha, int beta,
                                         vector<Move>& pline, int lastDest)
 {
+   // MSH-296: see DoSearch
+   if ( mpGame->WonBeforeMove(mSide) ) return MAXIMUM_SCORE;
+
    int score = mpEvaluator->FullEvaluation(mSide);
 
    // Allow up to quiescence depth plus a fixed number of static exchange plies

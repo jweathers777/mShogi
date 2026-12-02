@@ -51,6 +51,7 @@ public:
    bool CanMoveTwice(int start, int finish);
    bool GameWon(int side);
    bool GameDrawn();
+   bool WonBeforeMove(int side);
    
    void PostProcess(std::vector<Move>& movelist, int side);
    

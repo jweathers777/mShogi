@@ -495,6 +495,20 @@ bool TenjikuShogi::GameWon(int side)
 
 //--------------------------------------------------------------------------
 //       Class:  TenjikuShogi
+//      Method:  WonBeforeMove
+// Description:  Returns true if the side to move has already won: the
+//               opponent's last move lost its own royals, or left the
+//               opponent bare (MSH-297). The search asks this at each node
+//               (Game::WonBeforeMove, MSH-296); otherwise it would see the
+//               loss only after another move.
+//--------------------------------------------------------------------------
+bool TenjikuShogi::WonBeforeMove(int side)
+{
+   return GameWon(side);
+}
+
+//--------------------------------------------------------------------------
+//       Class:  TenjikuShogi
 //      Method:  GameDrawn
 // Description:  Returns true if the current game state is drawn: both
 //               sides lost their royals in one move, or each side has

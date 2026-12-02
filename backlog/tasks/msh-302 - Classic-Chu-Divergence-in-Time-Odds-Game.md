@@ -1,8 +1,9 @@
 ---
 id: MSH-302
 title: Classic Chu Divergence in Time-Odds Game
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-02T19:22:00Z'
 updated_date: '2026-12-02T19:33:00Z'
 labels:

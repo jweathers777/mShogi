@@ -404,6 +404,8 @@ private:
          Error("go needs depth 1..64");
          return;
       }
+      // The transposition tables now refer to this position's pieces
+      mPlayed++;
       ObservedSearch* search = ObservedSearch::sCurrent;
       Clock::time_point start = Clock::now();
       search->Begin(movetime >= 0, start + chrono::milliseconds(movetime),
@@ -520,7 +522,7 @@ private:
          return;
       }
       if (mPlayed > 0) {
-         Error("setup comes before the first play");
+         Error("setup comes before the first play or search");
          return;
       }
       string side, item;
@@ -641,7 +643,7 @@ private:
    Engine mEngine;
    bool mStarted;
    int mSide;    // Side to move; the engine record is not used
-   int mPlayed;  // Moves played since new
+   int mPlayed;  // Moves played and searches since new
 };
 
 int main()

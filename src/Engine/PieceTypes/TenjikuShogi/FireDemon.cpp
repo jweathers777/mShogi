@@ -329,7 +329,7 @@ void FireDemon::GenerateCaptures(std::vector<Move>& movelist, Piece* piece)
    }
 
    // An area move can return to its start; it burns the adjacent
-   // enemies there (MSH-297)
+   // enemies there (MSH-297). Without a burn it is a non-capture.
    if (mpAreaMover->CanReturn(start)) {
       captures.clear();
       for (square = 0; square < mSize; square++) {
@@ -339,7 +339,9 @@ void FireDemon::GenerateCaptures(std::vector<Move>& movelist, Piece* piece)
             captures.push_back(mpBoard->mSquares[square]);
          }
       }
-      movelist.push_back( Move(piece, start, start, captures) );
+      if (!captures.empty()) {
+         movelist.push_back( Move(piece, start, start, captures) );
+      }
    }
 }
 
@@ -352,4 +354,16 @@ void FireDemon::GenerateCaptures(std::vector<Move>& movelist, Piece* piece)
 //--------------------------------------------------------------------------
 void FireDemon::GenerateNonCaptures(std::vector<Move>& movelist, Piece* piece)
 {
+   // A return to the start that burns nothing (MSH-297); every other move
+   // of the Fire Demon comes from GenerateCaptures
+   int start = piece->mSquare;
+   if (!mpAreaMover->CanReturn(start)) return;
+   for (int square = 0; square < mSize; square++) {
+      if (mBurnBitboards[start].test(square) &&
+          mpBoard->mColoredPieces[1 - piece->mColor].test(square) &&
+          (mpBoard->mSquares[square]->mTypeValue != mTypeValue)) {
+         return;
+      }
+   }
+   movelist.push_back( Move(piece, start, start) );
 }

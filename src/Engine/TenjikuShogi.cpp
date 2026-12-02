@@ -396,6 +396,11 @@ bool TenjikuShogi::IsLegal(Move* move, int side)
 //--------------------------------------------------------------------------
 bool TenjikuShogi::IsValid(Move* move, int side)
 {
+   // Only an area move needs a check: an empty path (MSH-297). A Lion
+   // capture of a Lion carries the flag only when a Chu game has set
+   // Lion::sLionCaptureRules; Tenjiku has no such rule.
+   int type = move->mpMover->mTypeValue;
+   if ((type != FIRE_DEMON) && (type != VICE_GENERAL)) return true;
    return mpAreaMover->HasLegalPath(move->mSource, move->mDestination);
 }
 
@@ -412,8 +417,13 @@ bool TenjikuShogi::CanPromote(Move* move)
 
    movelist.push_back(*move);
    mpMoveGenerator->CheckForPromotions(movelist, side);
-   
-   return (movelist.size() > 1);
+   PostProcess(movelist, side);
+
+   // A promoting copy that the rules allow (MSH-297)
+   for (unsigned int i = 0; i < movelist.size(); i++) {
+      if (movelist[i].mPromote) return true;
+   }
+   return false;
 }
 
 //------------------------------------------------------------------------
@@ -759,11 +769,17 @@ int TenjikuShogi::ZoneSquare(const Move& move, bool& other)
    vector<int> landings;
 
    if (mover->mTypeValue == LION) {
-      for (int square = 0; square < SIZE; square++) {
-         if ((mpBoard->Distance(start, square) == 1) &&
-             (square != move.mDestination) &&
-             (mpBoard->Distance(square, move.mDestination) == 1)) {
-            landings.push_back(square);
+      int next[8] = {
+         mpBoard->North(color, start), mpBoard->South(color, start),
+         mpBoard->East(color, start), mpBoard->West(color, start),
+         mpBoard->NorthEast(color, start), mpBoard->NorthWest(color, start),
+         mpBoard->SouthEast(color, start), mpBoard->SouthWest(color, start)
+      };
+      for (int i = 0; i < 8; i++) {
+         if ((next[i] != Board::OFF_BOARD) &&
+             (next[i] != move.mDestination) &&
+             (mpBoard->Distance(next[i], move.mDestination) == 1)) {
+            landings.push_back(next[i]);
          }
       }
    }

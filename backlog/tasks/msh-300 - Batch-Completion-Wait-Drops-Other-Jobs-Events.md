@@ -1,9 +1,11 @@
 ---
 id: MSH-300
 title: Batch Completion Wait Drops Other Jobs' Events
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-02T14:28:00Z'
+updated_date: '2026-12-02T14:37:00Z'
 labels:
   - tooling
   - experiments

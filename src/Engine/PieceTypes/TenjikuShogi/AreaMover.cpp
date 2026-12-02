@@ -87,9 +87,8 @@ bool AreaMover::HasLegalPath(int start, int finish)
    unsigned int i;
    int delta = abs(start - finish);
    bool pathfound = false;
-   Bitboard result(mSize), zero(mSize);
    vector<Bitboard>* paths;
-   
+
    if ( (delta == 1)      || (delta == (mWidth-1)) ||
         (delta == mWidth) || (delta == (mWidth + 1)) ) {
       // This is a one step path which is always legal
@@ -97,11 +96,11 @@ bool AreaMover::HasLegalPath(int start, int finish)
    }
    else {
       // This is a two or three step path and we need to verify
-      // that it isn't blocked by other pieces
+      // that it isn't blocked by other pieces. The test builds no
+      // temporary bitboard: every generated area move is checked (MSH-297)
       paths = &(mAreaPaths[start][finish]);
       for (i = 0; i < paths->size(); i++) {
-         result = (*paths)[i] & mpBoard->mAllPieces;
-         if (result == zero) {
+         if (!(*paths)[i].intersects(mpBoard->mAllPieces)) {
             pathfound = true;
             break;
          }

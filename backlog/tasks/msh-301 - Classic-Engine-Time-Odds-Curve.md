@@ -1,9 +1,11 @@
 ---
 id: MSH-301
 title: Classic Engine Time-Odds Curve
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-02T17:14:00Z'
+updated_date: '2026-12-02T17:15:00Z'
 labels:
   - strength
   - chu

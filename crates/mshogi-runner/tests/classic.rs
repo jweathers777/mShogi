@@ -158,6 +158,11 @@ fn faults_are_typed_failures() {
             "board after history action 1",
         ),
         (
+            "wrong-state",
+            FailureKind::Search,
+            "classic divergence: state after the start differs",
+        ),
+        (
             "eof-on-play",
             FailureKind::UnexpectedExit,
             "without a reply to \"play",

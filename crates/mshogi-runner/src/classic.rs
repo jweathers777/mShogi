@@ -47,8 +47,13 @@ pub trait ClassicGame: EngineGame {
     const WIDTH: u8;
     /// Rules profile of `game`, sent to the classic engine.
     fn profile(game: &Self::Game) -> &'static str;
-    /// Rules that the classic engine must report for `game`.
+    /// Rules that the classic engine must report for the profile of `game`.
     fn rules(game: &Self::Game) -> &'static str;
+    /// Complete classic state (`state` reply without its first word), if the
+    /// classic engine reports one for this game.
+    fn state(_game: &Self::Game) -> Option<String> {
+        None
+    }
     /// The standard game of the profile, if `game` starts from it.
     fn standard(game: &Self::Game) -> Option<Self::Game>;
     /// Board actions of the history, in order.
@@ -110,8 +115,12 @@ impl ClassicGame for Chu {
     fn profile(_: &chu::Game) -> &'static str {
         chu::PROFILE_ID
     }
+    /// The classic Chu rules are harmonized with the profile (MSH-296).
     fn rules(_: &chu::Game) -> &'static str {
-        "historical"
+        chu::PROFILE_ID
+    }
+    fn state(game: &chu::Game) -> Option<String> {
+        Some(chu_state(game))
     }
     fn standard(game: &chu::Game) -> Option<chu::Game> {
         (game.position().root().kind() == chu::RootKind::Standard).then(chu::Game::standard)
@@ -159,6 +168,9 @@ impl ClassicGame for Tenjiku {
     /// The classic engine plays the selected profile (MSH-297).
     fn rules(game: &tenjiku::Game) -> &'static str {
         game.profile().id()
+    }
+    fn state(game: &tenjiku::Game) -> Option<String> {
+        Some(tenjiku_state(game))
     }
     fn standard(game: &tenjiku::Game) -> Option<tenjiku::Game> {
         (game.position().root().kind() == tenjiku::RootKind::Standard)
@@ -252,6 +264,109 @@ fn zone_landing(game: &tenjiku::Game, action: &tenjiku::Action) -> Option<tenjik
 /// Square label of the classic grammar ("7j").
 pub fn label((file, rank): Coord) -> String {
     format!("{file}{}", char::from(b'a' + rank - 1))
+}
+/// Chu pieces of the classic `state` and `setup` lines: one entry for each
+/// square in classic index order, "." or the owner ("b" first player), the
+/// original code and "+" for a promoted piece.
+pub fn chu_pieces(position: &chu::Position) -> String {
+    (1..=12u8)
+        .flat_map(|rank| (1..=12u8).map(move |file| (file, rank)))
+        .map(|at| match chu_square(at).and_then(|s| position.piece(s)) {
+            None => ".".to_owned(),
+            Some(piece) => format!(
+                "{}{}{}",
+                if piece.side == chu::Side::Sente {
+                    'b'
+                } else {
+                    'w'
+                },
+                piece.base.code(),
+                if piece.promoted { "+" } else { "" }
+            ),
+        })
+        .collect::<Vec<_>>()
+        .join(",")
+}
+/// Complete classic Chu state: side to move, pieces, Lion protection,
+/// conclusion and the number of must-vary obligations.
+pub fn chu_state(game: &chu::Game) -> String {
+    let side = |side: chu::Side| if side == chu::Side::Sente { "b" } else { "w" };
+    let protection = game.snapshot().protection();
+    let protection = match protection.owner {
+        None => "-".to_owned(),
+        Some(owner) => {
+            // Classic index order: rank first, then file.
+            let mut squares: Vec<_> = protection
+                .protected_squares()
+                .iter()
+                .map(|&s| chu_coord(s))
+                .collect();
+            squares.sort_by_key(|&(file, rank)| (rank, file));
+            let squares: Vec<_> = squares.into_iter().map(label).collect();
+            format!("{}:{}", side(owner), squares.join(","))
+        }
+    };
+    let status = match game.conclusion().and_then(|c| c.winner()) {
+        Some(chu::Side::Sente) => "black_win",
+        Some(chu::Side::Gote) => "white_win",
+        None => "in_progress",
+    };
+    format!(
+        "side {} pieces {} protection {protection} status {status} obligations {}",
+        side(game.position().side_to_move()),
+        chu_pieces(game.position()),
+        game.obligations().len()
+    )
+}
+/// Tenjiku square of the classic `state` line: "." or the owner ("b" first
+/// player), the original code, "+" for a promoted piece, and "!" or "~" for
+/// a piece that can still promote and declined its first opportunity on its
+/// last move or has spent that restriction.
+pub fn tenjiku_token(position: &tenjiku::Position, square: tenjiku::Square) -> String {
+    match position.piece(square) {
+        None => ".".into(),
+        Some(piece) => format!(
+            "{}{}{}{}",
+            if piece.side == tenjiku::Side::Sente {
+                "b"
+            } else {
+                "w"
+            },
+            piece.base.code(),
+            if piece.promoted { "+" } else { "" },
+            match piece.right {
+                _ if piece.promoted || !piece.base.promotable() => "",
+                tenjiku::PromotionRight::Unseen => "",
+                tenjiku::PromotionRight::FirstDeclinedNextMove => "!",
+                tenjiku::PromotionRight::Consumed => "~",
+            }
+        ),
+    }
+}
+/// Game status of the classic `state` line.
+pub fn tenjiku_status(game: &tenjiku::Game) -> &'static str {
+    match game.conclusion() {
+        None => "in_progress",
+        Some(conclusion) => match conclusion.winner() {
+            Some(tenjiku::Side::Sente) => "black_win",
+            Some(tenjiku::Side::Gote) => "white_win",
+            None => "draw",
+        },
+    }
+}
+/// Complete classic Tenjiku state (MSH-297): side to move (0 first player),
+/// status and every square in classic index order.
+pub fn tenjiku_state(game: &tenjiku::Game) -> String {
+    let position = game.position();
+    let squares: Vec<_> = tenjiku::Square::all()
+        .map(|s| tenjiku_token(position, s))
+        .collect();
+    format!(
+        "{} {} {}",
+        position.side_to_move().index(),
+        tenjiku_status(game),
+        squares.join(",")
+    )
 }
 /// Classic move text of a current action, before it is played.
 pub fn encode<G: ClassicGame>(game: &G::Game, choice: &G::Choice) -> Result<String, String> {
@@ -543,8 +658,24 @@ impl<G: ClassicGame> Classic<G> {
                 differences(G::WIDTH, &want, &board)
             )));
         }
+        self.check_state(&standard, "the start")?;
         self.mirror = Some(standard);
         Ok(())
+    }
+    /// Compare the complete classic state, for games that report one.
+    fn check_state(&mut self, game: &G::Game, after: &str) -> Result<(), EngineFailure> {
+        let Some(want) = G::state(game) else {
+            return Ok(());
+        };
+        self.process().send("state")?;
+        let reply = self.process().reply("state")?;
+        match reply.strip_prefix("state ") {
+            Some(state) if state == want => Ok(()),
+            Some(state) => Err(divergence(format!(
+                "state after {after} differs: classic {state}; current {want}"
+            ))),
+            None => Err(malformed("state", &reply)),
+        }
     }
     fn send_play(&mut self, choice: &G::Choice) -> Result<(), EngineFailure> {
         let index = self.sent.len() + 1;
@@ -571,6 +702,10 @@ impl<G: ClassicGame> Classic<G> {
             }
             _ => return Err(malformed(&line, &reply)),
         }
+        let mirror = self.mirror.take().expect("started");
+        let checked = self.check_state(&mirror, &format!("history action {index} ({text})"));
+        self.mirror = Some(mirror);
+        checked?;
         self.sent.push(choice.clone());
         Ok(())
     }

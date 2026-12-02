@@ -22,11 +22,12 @@
 mod fixtures;
 
 use mshogi_core::tenjiku::{
-    self, Base, Conclusion, Game, Piece, Position, Profile, PromotionRight, RootMetadata, Side,
-    Square,
+    self, Base, Game, Piece, Position, Profile, PromotionRight, RootMetadata, Side, Square,
 };
 use mshogi_engine::game::Tenjiku;
-use mshogi_runner::classic::{decode, encode, label, play};
+use mshogi_runner::classic::{
+    decode, encode, label, play, tenjiku_state, tenjiku_status, tenjiku_token,
+};
 use std::{
     collections::BTreeMap,
     io::{BufRead, BufReader, Write},
@@ -100,47 +101,14 @@ impl Drop for Classic {
 }
 
 fn token(game: &Game, square: Square) -> String {
-    match game.position().piece(square) {
-        None => ".".into(),
-        Some(piece) => format!(
-            "{}{}{}{}",
-            if piece.side == Side::Sente { "b" } else { "w" },
-            piece.base.code(),
-            if piece.promoted { "+" } else { "" },
-            match piece.right {
-                _ if piece.promoted || !piece.base.promotable() => "",
-                PromotionRight::Unseen => "",
-                PromotionRight::FirstDeclinedNextMove => "!",
-                PromotionRight::Consumed => "~",
-            }
-        ),
-    }
+    tenjiku_token(game.position(), square)
 }
 fn tokens(game: &Game) -> Vec<String> {
     Square::all().map(|s| token(game, s)).collect()
 }
-fn status(game: &Game) -> &'static str {
-    match game.conclusion() {
-        None => "in_progress",
-        Some(Conclusion::RoyalCapture { winner } | Conclusion::BareRoyalLoss { winner }) => {
-            if winner == Side::Sente {
-                "black_win"
-            } else {
-                "white_win"
-            }
-        }
-        Some(Conclusion::SimultaneousRoyalLoss | Conclusion::BothBareRoyals) => "draw",
-        Some(other) => panic!("no board conclusion {other:?}"),
-    }
-}
 /// The classic "state" reply that the current game expects.
 fn state_line(game: &Game) -> String {
-    format!(
-        "state {} {} {}",
-        game.position().side_to_move().index(),
-        status(game),
-        tokens(game).join(",")
-    )
+    format!("state {}", tenjiku_state(game))
 }
 fn square_label(square: Square) -> String {
     label((square.file(), square.rank()))
@@ -172,7 +140,7 @@ fn expected(game: &Game, problems: &mut Vec<String>) -> Effects {
         } else {
             changes.join(",")
         };
-        let effect = (status(&next).to_owned(), changes);
+        let effect = (tenjiku_status(&next).to_owned(), changes);
         if let Some(other) = out.get(&text)
             && *other != effect
         {

@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:18:00Z'
-updated_date: '2026-12-02T07:56:00Z'
+updated_date: '2026-12-02T17:05:00Z'
 labels:
   - chu
   - rules
@@ -71,6 +71,8 @@ Final check of the tag candidate, Cloud Build fb9e553d (classic 7d22198, main b4
 Integration (coordinator: MSH-296 first): classic-benchmark fast-forwarded 66a9146..e86df44 (ff34821 rules, 55753a0 interface, 7d22198 read-only search verification, e86df44 README); annotated tag classic-benchmark-chu-v1 -> e86df44957a7ef388c306f1a31a9d79faa35ac1e (tree of 7d22198 plus README). Verified classic commit e86df44; current rules reference: main crates/mshogi-core/src/chu (profile mshogi.chu.jcsa2019.v1) at this integration.
 Cost: Cloud Build 14767383, e904a9d9, fb9e553d about 30 E2_HIGHCPU_8 minutes, about US$0.60.
 Question for John (informational, no decision needed to use the benchmark): the corrected repetition identity (side to move) lets the classic search consider Lion and Eagle/Falcon passes, which the historical code scored as repetitions (about -5,000,000 for the passer). Recommendation: keep; it is the C07 identity that AC #2 names.
+
+Resolved (coordinator, 2026-12-02): the Lion/Eagle/Falcon pass behavior is not an open question. The side-to-move key is the C07 identity that AC #2 permits; the search code is unchanged. Keep it. John confirmed no decision was needed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -13,8 +13,10 @@
 // index order (file 1 rank a first): "." empty, "b"/"w" an unpromoted piece
 // of the first/second player, "B"/"W" a promoted piece.
 //
-//   new <chu|tenjiku> <profile>  -> ready <game> <profile> rules historical
+//   new <chu|tenjiku> <profile>  -> ready <game> <profile> rules <rules>
 //                                   board <signature>
+//                                   (rules: the rules that the engine plays
+//                                   for this game and profile; see Rules)
 //   play <move>                  -> ok <signature> | error ...
 //                                   (plays the legal move with this text)
 //   go depth <d> [movetime <ms>] [nodes <n>]
@@ -27,7 +29,25 @@
 //   moves                        -> moves <count> <move>...
 //   roundtrip                    -> roundtrip ok <count> | roundtrip fail ...
 //                                   (moves with equal valid text are copies)
+//   perft <depth>                -> perft <depth> nodes <n> errors <e>
+//                                   (leaves over distinct move texts, with
+//                                   board make/unmake; e counts states that
+//                                   unmake does not restore exactly)
+//   state                        -> state side <b|w> pieces <pieces>
+//                                   protection <protection> status <status>
+//                                   obligations <n>       (Chu only)
+//   setup <b|w> <pieces>         -> the state reply       (Chu only)
+//                                   (replaces the position; empty history,
+//                                   no Lion protection; the transposition
+//                                   tables of the process stay, so use a
+//                                   fresh process for reproducible searches)
 //   quit, or end of input        -> exit 0
+//
+// Chu pieces: one entry for each square in engine index order, separated by
+// ",": "." or the owner ("b"/"w"), the original piece code of the current
+// rules (P GB Cu Si G FL BT DE K Ki Ph SM VM R B DH DK Ln FK L RC) and "+"
+// for a promoted piece. Protection: "-" or the owner, ":" and the protected
+// Lion squares separated by ",". Status: in_progress, black_win, white_win.
 //
 // Search: the historical "iter-deep" search (iterative deepening over
 // AlphaBetaMemory) with its default settings. ObservedSearch derives from
@@ -65,9 +85,31 @@
 #include "Move.hpp"
 #include "Piece.hpp"
 #include "Searches.hpp"
+#include "ChuShogi.hpp"
+#include "ChuBoard.hpp"
 
 using namespace std;
 typedef chrono::steady_clock Clock;
+
+// Rules profile of the current engine that the harmonized Chu plays
+// (MSH-296).
+static const char* CHU_PROFILE = "mshogi.chu.jcsa2019.v1";
+
+// The rules that this engine plays for a game and profile, or "" if it does
+// not play the profile. Tenjiku keeps the historical rules until MSH-297.
+static string Rules(const string& game, const string& profile)
+{
+   if (game == "chu") return profile == CHU_PROFILE ? CHU_PROFILE : "";
+   return "historical";
+}
+
+// Original piece codes of the current Chu rules for the unpromoted Chu
+// types, in ChuShogi type order (PAWN .. JEWEL).
+static const char* CHU_CODES[] = {
+   "P", "GB", "Cu", "Si", "FL", "BT", "DE", "G", "L", "RC", "Ki", "Ph",
+   "SM", "VM", "B", "R", "DH", "DK", "FK", "Ln", "K", "K"
+};
+static const int CHU_CODE_COUNT = 22;
 
 // The engine writes search progress to std::cout. The protocol owns stdout.
 class NullBuffer : public streambuf
@@ -199,6 +241,9 @@ public:
       else if (command == "board") Board_();
       else if (command == "moves") Moves();
       else if (command == "roundtrip") RoundTrip();
+      else if (command == "perft") Perft(in);
+      else if (command == "state") State();
+      else if (command == "setup") Setup(in);
       else Error("unknown command");
       return true;
    }
@@ -311,10 +356,176 @@ private:
          Error("engine setup failed");
          return;
       }
+      string rules = Rules(game, profile);
+      if (rules.empty()) {
+         Error("unsupported profile " + profile);
+         return;
+      }
       mEngine.RestartGame();
       mStarted = true;
-      mOut << "ready " << game << " " << profile << " rules historical board "
-           << Signature() << endl;
+      mOut << "ready " << game << " " << profile << " rules " << rules
+           << " board " << Signature() << endl;
+   }
+
+   ChuShogi* Chu() { return dynamic_cast<ChuShogi*>(GamePtr()); }
+
+   // Leaves of a depth-limited tree over distinct move texts. Board
+   // make/unmake as in the search; errors count positions that unmake does
+   // not restore and Chu hash keys that differ from a fresh computation.
+   long long PerftNodes(int depth, int side, long long& errors)
+   {
+      vector<Move> generated, moves;
+      GamePtr()->mpMoveGenerator->GenerateMoves(generated, side);
+      map<string, size_t> texts;
+      for (size_t i = 0; i < generated.size(); i++) {
+         if (generated[i].mValidate &&
+             !GamePtr()->IsValid(&generated[i], side)) continue;
+         if (texts.insert(make_pair(Encode(generated[i]), i)).second)
+            moves.push_back(generated[i]);
+      }
+      if (depth <= 1) return (long long)moves.size();
+      Board* board = BoardPtr();
+      ChuShogi* chu = Chu();
+      long long total = 0;
+      for (size_t i = 0; i < moves.size(); i++) {
+         uint64 key = board->mHashKey;
+         string before = Signature();
+         string state = chu ? StateText() : "";
+         board->MakeMove(&moves[i]);
+         if (chu && chu->GetChuBoard()->ComputeKey() != board->mHashKey)
+            errors++;
+         total += PerftNodes(depth - 1, 1 - side, errors);
+         board->UnmakeMove(&moves[i]);
+         if (board->mHashKey != key || Signature() != before ||
+             (chu && StateText() != state))
+            errors++;
+      }
+      return total;
+   }
+
+   void Perft(istringstream& in)
+   {
+      int depth = 0;
+      string extra;
+      if (!(in >> depth) || depth < 1 || depth > 6 || (in >> extra)) {
+         Error("usage: perft <depth 1..6>");
+         return;
+      }
+      long long errors = 0;
+      long long nodes = PerftNodes(depth, mSide, errors);
+      mOut << "perft " << depth << " nodes " << nodes << " errors " << errors
+           << endl;
+   }
+
+   string Pieces()
+   {
+      ChuShogi* chu = Chu();
+      ostringstream text;
+      for (size_t i = 0; i < BoardPtr()->mSquares.size(); i++) {
+         if (i) text << ",";
+         Piece* piece = BoardPtr()->mSquares[i];
+         if (!piece) {
+            text << ".";
+            continue;
+         }
+         text << (piece->mColor == 0 ? "b" : "w")
+              << CHU_CODES[chu->BaseType(piece)]
+              << (piece->mPromoted ? "+" : "");
+      }
+      return text.str();
+   }
+
+   string StateText()
+   {
+      static const char* status[] = {
+         "in_progress", "black_win", "white_win", "draw"
+      };
+      ChuShogi* chu = Chu();
+      ChuBoard* board = chu->GetChuBoard();
+      ostringstream text;
+      text << "state side " << (board->SideToMove() == 0 ? "b" : "w")
+           << " pieces " << Pieces() << " protection ";
+      if (board->ProtectionOwner() < 0) {
+         text << "-";
+      }
+      else {
+         text << (board->ProtectionOwner() == 0 ? "b" : "w") << ":";
+         const vector<int>& squares = board->ProtectedSquares();
+         for (size_t i = 0; i < squares.size(); i++)
+            text << (i ? "," : "") << Square(squares[i]);
+      }
+      int code = chu->mStatus;
+      text << " status " << (code >= 0 && code <= 3 ? status[code] : "unknown")
+           << " obligations " << chu->Obligations();
+      return text.str();
+   }
+
+   void State()
+   {
+      if (!Chu()) {
+         Error("state is only available for chu");
+         return;
+      }
+      mOut << StateText() << endl;
+   }
+
+   void Setup(istringstream& in)
+   {
+      ChuShogi* chu = Chu();
+      if (!chu) {
+         Error("setup is only available for chu");
+         return;
+      }
+      string side, pieces, extra;
+      in >> side >> pieces >> extra;
+      if ((side != "b" && side != "w") || pieces.empty() || !extra.empty()) {
+         Error("usage: setup <b|w> <pieces>");
+         return;
+      }
+      vector<ChuShogi::Placement> placements;
+      size_t square = 0, start = 0;
+      while (start <= pieces.size()) {
+         size_t end = pieces.find(',', start);
+         if (end == string::npos) end = pieces.size();
+         string entry = pieces.substr(start, end - start);
+         start = end + 1;
+         if (square >= BoardPtr()->mSquares.size()) {
+            Error("setup has too many squares");
+            return;
+         }
+         if (entry != ".") {
+            ChuShogi::Placement p;
+            p.square = (int)square;
+            p.promoted = !entry.empty() && entry[entry.size() - 1] == '+';
+            if (p.promoted) entry.erase(entry.size() - 1);
+            if (entry.size() < 2 || (entry[0] != 'b' && entry[0] != 'w')) {
+               Error("malformed setup piece " + entry);
+               return;
+            }
+            p.color = entry[0] == 'b' ? 0 : 1;
+            p.type = -1;
+            for (int t = 0; t < CHU_CODE_COUNT - 1; t++)
+               if (entry.substr(1) == CHU_CODES[t]) p.type = t;
+            // The first player's King is the Jewel, as in the start position.
+            if (p.type == ChuShogi::KING && p.color == 0) p.type = ChuShogi::JEWEL;
+            if (p.type < 0) {
+               Error("unknown setup piece " + entry);
+               return;
+            }
+            placements.push_back(p);
+         }
+         square++;
+      }
+      if (square != BoardPtr()->mSquares.size()) {
+         Error("setup needs one entry for each square");
+         return;
+      }
+      if (!chu->Setup(placements, side == "b" ? 0 : 1)) {
+         Error("setup refused");
+         return;
+      }
+      mSide = side == "b" ? 0 : 1;
+      mOut << StateText() << endl;
    }
 
    void Play(istringstream& in)

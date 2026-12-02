@@ -22,7 +22,9 @@ import time
 
 CONSOLE, INTERFACE = sys.argv[1], sys.argv[2]
 NAMES = {'chu': 'chushogi', 'tenjiku': 'tenjikushogi'}
-PROFILE = 'historical-check'
+# Profiles that the interface plays: harmonized Chu (MSH-296); historical
+# Tenjiku until MSH-297.
+PROFILE = {'chu': 'mshogi.chu.jcsa2019.v1', 'tenjiku': 'historical-check'}
 
 
 def console(game, plan):
@@ -48,7 +50,7 @@ def console(game, plan):
 class Interface:
     def __init__(self, game):
         self.p = subprocess.Popen([INTERFACE], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-        self.ask(f'new {game} {PROFILE}')
+        self.ask(f'new {game} {PROFILE[game]}')
 
     def ask(self, line):
         self.p.stdin.write(line + '\n')

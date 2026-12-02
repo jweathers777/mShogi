@@ -1,11 +1,11 @@
 ---
 id: MSH-301
 title: Classic Engine Time-Odds Curve
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-02T17:14:00Z'
-updated_date: '2026-12-02T20:00:00Z'
+updated_date: '2026-12-02T20:01:00Z'
 labels:
   - strength
   - chu
@@ -30,17 +30,17 @@ The equal-time pilots MSH-298 (Chu, current engine 63-0) and MSH-299 (Tenjiku, A
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Use the frozen pilot opponents and methods of MSH-298 and MSH-299 (classic-benchmark-chu-v1 and classic-benchmark-tenjiku-v1 executables pinned by SHA-256, the same current revisions, openings, controls, machine type and concurrency). Give only the classic engine 2x, 4x and 8x its clock, with 16 opening pairs in both colors per factor, for Chu, Tenjiku Adams and Tenjiku Muller separately
-- [ ] #2 Write a feasibility check before play: every game fits its clock, ply, game-wall and job limits at 8x, with a projected cost. Stay within US$10, and confirm afterwards that all jobs, VMs and disks are deleted
-- [ ] #3 Keep every scheduled game and its cause. No opening filtering, no score-based selection and no early stop. A rules or synchronization mismatch is a defect: stop the affected games, keep the evidence and report it
-- [ ] #4 Report, per game and profile, W/D/L, paired scores with uncertainty, and timing for each factor, with the equal-time pilot as the 1x point. Estimate the factor at which the classic engine would score 50%, or state that it lies beyond 8x. No pooled result and no public Elo claim
-- [ ] #5 Record commands, revisions, cost and the GCS path in the task. Add the result and method to docs/m5/classic-benchmark.md
+- [x] #1 Use the frozen pilot opponents and methods of MSH-298 and MSH-299 (classic-benchmark-chu-v1 and classic-benchmark-tenjiku-v1 executables pinned by SHA-256, the same current revisions, openings, controls, machine type and concurrency). Give only the classic engine 2x, 4x and 8x its clock, with 16 opening pairs in both colors per factor, for Chu, Tenjiku Adams and Tenjiku Muller separately
+- [x] #2 Write a feasibility check before play: every game fits its clock, ply, game-wall and job limits at 8x, with a projected cost. Stay within US$10, and confirm afterwards that all jobs, VMs and disks are deleted
+- [x] #3 Keep every scheduled game and its cause. No opening filtering, no score-based selection and no early stop. A rules or synchronization mismatch is a defect: stop the affected games, keep the evidence and report it
+- [x] #4 Report, per game and profile, W/D/L, paired scores with uncertainty, and timing for each factor, with the equal-time pilot as the 1x point. Estimate the factor at which the classic engine would score 50%, or state that it lies beyond 8x. No pooled result and no public Elo claim
+- [x] #5 Record commands, revisions, cost and the GCS path in the task. Add the result and method to docs/m5/classic-benchmark.md
 <!-- AC:END -->
 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Reuse pinned pilot executables and inputs (GCS URIs and SHA-256 from the MSH-298/MSH-299 manifests). 2. Worker image from the pilot recipe (pilot images were deleted). 3. Swap roles so the harness time factor goes to the classic engine. 4. Feasibility, then three jobs: tenjiku8 and chu, then tenjiku24. 5. Analyze per game/profile/factor, estimate the 50% factor, update docs/m5/classic-benchmark.md, clean up.
+1. Reuse pinned pilot executables and inputs (GCS URIs and SHA-256 from the MSH-298/MSH-299 manifests). 2. Worker image from the pilot recipe (pilot images were deleted). 3. Swap roles so the harness time factor goes to the classic engine. 4. Feasibility, then jobs tenjiku8 and chu, tenjiku2, then tenjiku4 (one factor per Tenjiku job, so concurrent jobs fit the cap). 5. Analyze per game/profile/factor, estimate the 50% factor, update docs/m5/classic-benchmark.md, clean up.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -66,3 +66,11 @@ Muller: 1x 4-26 (0.107, 0..0.269), 2x 6-26 (0.188, 0.058..0.317), 4x 9-23 (0.281
 50% factor: beyond 8x for every game and profile (each 8x interval excludes 0.5). Maximum-likelihood logistic fit of game score on log2(factor) (runs/msh-301/curve.py): Adams about +50 Elo per doubling, 50% near 190x, profile-likelihood 95% lower bound 16x, upper open; Muller about +56 Elo per doubling, 50% near 47x, lower bound 10x, upper open. These are extrapolations far outside the measured range, not measurements. The classic engine's charged time was 8.1-8.6 times the current engine's at 8x.
 Cost (VM upper bounds): chu 0.230 + tenjiku2 2.053 + tenjiku8 3.254 + tenjiku4 0.978 = US$6.52, plus Cloud Build 35 s and storage below US$0.02; total below US$6.55. All four jobs verified absent after cleanup.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Measured how much more time the rules-harmonized classic engines need against the current engines: only the classic engine got 2x, 4x and 8x its clock, with the frozen MSH-298/MSH-299 executables, catalogs, controls and c3-standard-4 at four games per VM, seeds 1..16 in both colors per factor. The harness time factor applies to the candidate, so the classic engine was the candidate (no code change).
+Results, classic view (W-L; pair score): Chu 0-31/0-32/0-32/0-31 at 1x/2x/4x/8x, score 0 at every factor. Adams 4-28 (0.125), 2-30 (0.063), 7-24 (0.233), 6-25 (0.200). Muller 4-26 (0.107), 6-26 (0.188), 9-23 (0.281), 9-23 (0.281). The 50% factor lies beyond 8x everywhere; Chu gives no estimate; a logistic extrapolation gives about 190x (Adams) and 47x (Muller), lower 95% bounds 16x and 10x, no upper bound. At 8x the classic engine used about 8.5 times the current engine's time but reached median depth 3 against 4. No classic clock loss at any odds.
+Three unscored games: a Chu divergence at 8x (follow-up MSH-302), a classic Tenjiku SIGSEGV at 4x (follow-up MSH-303), one Adams game at the 768-ply limit. Cost below US$6.55 (VM bounds); jobs, VMs and disks verified absent; worker image deleted. Evidence gs://mshogi-experiments-216675633801/runs/msh-301/. Guide docs/m5/classic-benchmark.md gains the method and the curve. No public Elo claim; accepted baselines unchanged.
+<!-- SECTION:FINAL_SUMMARY:END -->

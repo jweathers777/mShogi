@@ -59,6 +59,13 @@ interface commands `state`, `setup`, `perft` and `go ... verify 1` serve the
 rules checks on `main` (example `classic_chu_check`). The guide on `main`
 lists the corrected differences.
 
+MSH-302: `ChuShogi::CreateMove` refuses a transposition-table move whose
+recorded piece is captured or is not on the source square. The table names
+the mover by its piece object, but the position key identifies pieces only
+by side and type, so a position with the same key can hold an equal piece
+there. Such a move corrupted the board in a long clocked game (one process,
+tables kept between searches). Check: `classic_chu_check ... record`.
+
 ## Tenjiku rules (MSH-297)
 
 Tenjiku plays the ratified profiles of the current rules: the game

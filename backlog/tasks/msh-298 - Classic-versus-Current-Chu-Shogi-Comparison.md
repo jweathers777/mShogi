@@ -1,9 +1,11 @@
 ---
 id: MSH-298
 title: Classic versus Current Chu Shogi Comparison
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-29T14:18:00Z'
+updated_date: '2026-12-02T08:02:00Z'
 labels:
   - chu
   - strength

@@ -371,7 +371,7 @@ At `classic-benchmark-tenjiku-v1` the Linux reference build (the
 `b1ac001d318c77a6675bd7816ff443428896296586ef41fe65af749d44179612`. The
 checks at the tag (Cloud Build `864f0c28`) found no difference: the Tenjiku
 fixtures, the depth-2 trees (4,961 Adams and 5,546 Muller leaves), 10,000
-random diagrams and 24 seeded games per profile, the Chu checks of MSH-296,
+random diagrams and 12 seeded games per profile, the Chu checks of MSH-296,
 and current-against-classic games in both colors for Chu and both Tenjiku
 profiles.
 

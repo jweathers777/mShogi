@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T17:14:00Z'
-updated_date: '2026-12-02T19:22:00Z'
+updated_date: '2026-12-02T19:25:00Z'
 labels:
   - strength
   - chu
@@ -55,4 +55,6 @@ Run chu: strength-msh301-chu (4 c3-standard-4, bins of 2x, 4x, 8x commands for s
 Run tenjiku2: strength-msh301-tenjiku2 (8 c3-standard-4, one bin of 4 pairs each; job 4,609 s; VM bound US$2.053; cleanup verified absent). Command as chu with --game tenjiku --profile P --openings tenjiku-P-openings-v1.json --base 60 --increment 1.5 --max-steps 768 --candidate-time-factor 2. Classic view: Adams 2-0-30, [14,0,2,0,0], pair score 0.0625 (95% 0..0.175); Muller 6-0-26, [10,0,6,0,0], 0.1875 (0.058..0.317). All 64 games concluded (royal capture; one Muller bare-royal loss by the current engine); no divergence, clock loss or failure. Timing (classic / current): Adams median 4.83/2.33 s per turn, depth 2 (late 3)/4, total 5,519/2,611 s, plies median 64, game wall max 445 s; Muller 4.18/2.05 s, depth 3/4, total 7,185/3,437 s, plies median 70 (max 756), game wall max 1,843 s. Classic charged minus budget max 4.0/6.4 s; lowest classic clock 31.9/20.6 s.
 
 Run tenjiku8: strength-msh301-tenjiku8 (8 c3-standard-4; job 7,293 s; VM bound US$3.254; cleanup verified absent). Classic view: Adams 6-0-25 + 1 unscored (seed 3, classic sente, 768-ply step limit), [10,0,4,0,1] over 15 pairs, pair score 0.200 (95% 0.040..0.360); Muller 9-0-23, [8,0,7,0,1], 0.281 (0.130..0.432). Conclusions all royal capture; no divergence, clock loss or failure. Timing (classic / current): Adams median 15.4/1.90 s per turn, depth 3/4, total 35,798/4,404 s (ratio 8.1), plies median 88 (max 411 concluded), game wall median 929 s, max 5,634 s (the step-limit game; wall limit 6,296 s); Muller 15.5/1.91 s, depth 3/4, total 37,661/4,624 s, plies median 111 (max 604), game wall max 4,499 s. Classic charged minus budget max 4.2/2.5 s; lowest classic clock 90.1/89.1 s. Run tenjiku4 submitted with prior US$5.55 (build 0.01 + chu 0.23 + tenjiku2 2.05 + tenjiku8 3.25) and reserve 3.58: 9.13 < 10.
+
+John raised the cap to US$15 on 2026-12-02 (relayed by the coordinator; the planned runs stay within US$10 by the controller bound).
 <!-- SECTION:NOTES:END -->

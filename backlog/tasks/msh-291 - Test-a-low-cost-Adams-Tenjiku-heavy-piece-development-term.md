@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-28T23:55:00Z'
-updated_date: '2026-12-02T21:07:00Z'
+updated_date: '2026-12-02T21:14:00Z'
 labels:
   - tenjiku
   - strength
@@ -74,4 +74,6 @@ Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 313–320.
 Handoff on codex/msh-291-development: continue from seed 321 through 384. Available quota and the remaining task budget allow 8 c3-standard-4 workers, 8 pairs each, with the same 60+1.5 clock, 1024-ply and 5M-node limits. Prior estimate including the $1 allowance is $5.778. Maximum new compute is $3.924. Audit this block before continuing.
 
 Adams 8f1574b vs 747e7db, strength match 60+1.5, c3-standard-4, seeds 321–384. Cumulative 397W/0D/275L and 16 ply limits. The 328 complete pairs reached H1 at LLR 2.98742 (boundary 2.94444), +59.9 Elo (95% interval +33.0 to +87.6). Verified all 688 native reports and replay results. All final workers, disks and the Batch job are gone. Block VM cost $1.089 upper bound, cumulative compute $5.868, or $6.868 with the $1 allowance. gs://mshogi-experiments-216675633801/runs/msh-291/match-321/. No further play needed. Handoff on codex/msh-291-development: after merging current main, the game-specific evaluator and search source match the frozen candidate and the deterministic fixture differs only in the Adams node count, 381 to 389. John was asked to authorize that single reference update. Finish documentation, verification and integration.
+
+Integration handoff on codex/msh-291-development, docs checkpoint 86ea954. Current main 1dbe49a is merged. Both-profile release perft/differential/search tests passed (22, two manual benchmarks ignored). Shared checks passed formatting and Clippy; 794 workspace tests passed before fixed_search_matches_recorded_baseline stopped the suite. All seven moves and scores match; only Adams nodes changed from 381 to 389. The fixture at crates/mshogi-engine/tests/data/fixed-baseline.json remains intact pending John’s explicit permission after automatic approval review rejected the earlier edit. Once authorized, change that one number, rerun cargo test --locked -p mshogi-engine --test all_games_timing fixed_search_matches_recorded_baseline -- --exact and python3 tools/checks.py run --base origin/main. Finish integration and cleanup after checks pass. No more cloud games are required. The run archive, final score and VM costs are under gs://mshogi-experiments-216675633801/runs/msh-291/operator/final/.
 <!-- SECTION:NOTES:END -->

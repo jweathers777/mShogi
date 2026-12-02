@@ -15,7 +15,8 @@
 //! seeded random diagrams, which reach board edges and rare piece contacts.
 //! `fixtures` checks the classic engine directly against the expectations of
 //! the independent corpus. `replay` follows a recorded game (the record
-//! envelope of a strength report). The exit status is 1 when a difference exists;
+//! envelope of a strength report). `tree` compares every position to a depth
+//! from the start (an effect perft). The exit status is 1 when a difference exists;
 //! each difference is printed with a reproduction (the setup line or the
 //! move history).
 mod fixtures;
@@ -330,6 +331,66 @@ fn walk(program: &str, profile: Profile, games: usize, plies: usize, seed: u64) 
     ok
 }
 
+/// Every position to `depth` plies from the standard start: the effects of
+/// each position agree, and the effect perft (leaves counted once for each
+/// classic move text) is the same on both sides. A classic process plays the
+/// path to each position.
+fn tree(program: &str, profile: Profile, depth: usize) -> bool {
+    fn visit(
+        program: &str,
+        profile: Profile,
+        game: &Game,
+        path: &mut Vec<String>,
+        depth: usize,
+        counts: &mut [u64],
+        ok: &mut bool,
+    ) {
+        let mut classic = Classic::start(program, profile);
+        for text in path.iter() {
+            assert!(classic.ask(&format!("play {text}")).starts_with("ok "));
+        }
+        let mut problems = vec![];
+        let want = expected(game, &mut problems);
+        compare(&want, &classic.effects(), &mut problems);
+        *ok &= report(&format!("tree after [{}]", path.join(" ")), &problems);
+        drop(classic);
+        counts[path.len()] += 1;
+        if path.len() == depth || game.conclusion().is_some() {
+            return;
+        }
+        // One child for each classic text: equal texts have equal effects
+        let mut children = BTreeMap::new();
+        for action in game.legal_actions() {
+            let text = encode::<Tenjiku>(game, &action).expect("encodable");
+            children.entry(text).or_insert(action);
+        }
+        for (text, action) in children {
+            let mut next = game.clone();
+            play::<Tenjiku>(&mut next, &action).expect("legal");
+            path.push(text);
+            visit(program, profile, &next, path, depth, counts, ok);
+            path.pop();
+        }
+    }
+    let mut counts = vec![0; depth + 1];
+    let mut ok = true;
+    visit(
+        program,
+        profile,
+        &Game::standard(profile),
+        &mut vec![],
+        depth,
+        &mut counts,
+        &mut ok,
+    );
+    println!(
+        "tree {} depth {depth} positions per ply {counts:?}: {}",
+        profile.id(),
+        if ok { "ok" } else { "DIFFERENT" }
+    );
+    ok
+}
+
 /// The board actions of a recorded game (a canonical record envelope, as in
 /// strength reports), from the standard start.
 fn replay(program: &str, profile: Profile, path: &str, search: Option<u32>) -> bool {
@@ -439,7 +500,7 @@ fn random(program: &str, profile: Profile, count: usize, seed: u64) -> bool {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let usage = "usage: <engine> <adams|muller> walk <games> <plies> <seed> \
-        | random <positions> <seed> | fixtures <fixtures.json> | replay <record.json> [<search depth>]";
+        | random <positions> <seed> | fixtures <fixtures.json> | replay <record.json> [<search depth>] | tree <depth>";
     let profile = match args.get(1).map(String::as_str) {
         Some("adams") => Profile::AdamsModern,
         Some("muller") => Profile::MullerCompleted,
@@ -456,6 +517,7 @@ fn main() {
         ),
         Some("random") => random(&args[0], profile, number(3) as usize, number(4)),
         Some("fixtures") => fixtures::run(&args[0], profile, args.get(3).expect(usage)),
+        Some("tree") => tree(&args[0], profile, number(3) as usize),
         Some("replay") => replay(
             &args[0],
             profile,

@@ -14,7 +14,7 @@ harmonization), MSH-298 and MSH-299 (comparisons).
 | `classic-benchmark-build-v1` (tag, `0af6ea5229cd16157b2dae62e1a99bdd924dc985`) | The build-fixed, rule-unchanged revision from MSH-294: the headless build, observation script, probe and Cloud Build config. No source file differs from the tag `legacy-cpp`. |
 | `classic-benchmark-interface-v1` (tag, `c1b851131dffd2b8d892a900801df783aa6cf383`) | The interface-ready, rule-unchanged revision from MSH-295: `benchmark/interface.cpp` and its checks. No source file differs from the tag `legacy-cpp`. |
 | `classic-benchmark-chu-v1` (tag, `e86df44957a7ef388c306f1a31a9d79faa35ac1e`) | The harmonized Chu revision from MSH-296: Chu plays the current profile `mshogi.chu.jcsa2019.v1` (see "Harmonized Chu rules" below). Tenjiku keeps its historical rules, apart from the shared Phoenix, Soaring Eagle and Horned Falcon fixes. |
-| `classic-benchmark-tenjiku-v1` (tag, `TAG-SHA`) | The verified Tenjiku harmonization of MSH-297: Tenjiku plays the selected current profile (Adams or Muller). Search, evaluation, move ordering, quiescence and transposition tables are unchanged. |
+| `classic-benchmark-tenjiku-v1` (tag, `TAG-SHA`) | The verified Tenjiku harmonization of MSH-297, merged after `classic-benchmark-chu-v1`: Chu and Tenjiku play the current profiles (Tenjiku: Adams or Muller, selected with `new`). MSH-297 changes no search, evaluation, move ordering, quiescence or transposition-table code. |
 | `classic-benchmark` (branch) | The tag plus build fixes, the headless build, the interface and the approved rule changes. Pushed to `origin`. |
 | `main` | Everything else: task claims and notes, this guide, harness code, adapters, reports. |
 
@@ -281,10 +281,11 @@ At `classic-benchmark-chu-v1` the Linux reference build (the
 From `classic-benchmark-tenjiku-v1`, classic Tenjiku plays the two ratified
 [profiles](../m4/tenjiku/profile.md). The changes are in the Tenjiku rules
 code: `TenjikuShogi`, `TenjikuBoard`, `TenjikuProfile.hpp` and the Tenjiku
-piece types. Search, evaluation, move ordering, quiescence and the
-transposition tables are unchanged. The search sees the rules through move
-generation (`TenjikuShogi::PostProcess`), `GameWon`, `GameDrawn` and the
-board keys.
+piece types. MSH-297 changes no search, evaluation, move ordering,
+quiescence or transposition-table code; the search hook of MSH-296
+(`Game::WonBeforeMove`) stays false for Tenjiku. The search sees the rules
+through move generation (`TenjikuShogi::PostProcess`), `GameWon`,
+`GameDrawn` and the board keys.
 
 The historical engine differed from the current rules as follows (both
 profiles unless a profile is named). Each item is corrected:

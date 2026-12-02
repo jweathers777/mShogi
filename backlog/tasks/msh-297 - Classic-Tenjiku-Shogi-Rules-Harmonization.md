@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:18:00Z'
-updated_date: '2026-12-02T08:01:00Z'
+updated_date: '2026-12-02T08:05:00Z'
 labels:
   - tenjiku
   - rules
@@ -69,4 +69,6 @@ Linux run 2 (Cloud Build 71bba4f3, classic 2262a33, main 2e33cd4): ALL CHECKS PA
 Checkpoint 4: MSH-296 classic is on origin (e86df44, tag classic-benchmark-chu-v1). Classic branch merged it (a7dc74d; overlaps resolved: interface.cpp one Rules(game, profile) returning the Tenjiku profile ids, state/setup dispatched by game, perft and effects both kept; check_interface.py Chu profile plus both Tenjiku profiles; README both sections; Engine.cpp registration kept, no conflict). f34d440: Tenjiku overrides MSH-296's Game::WonBeforeMove with GameWon for the side to move, so the search sees a mover's own royal loss or self-bareness at once (review finding 2). Local checks on the merged tree: Tenjiku fixtures, random and walks no difference, run-1 replay decodes; Chu and Muller perft 2 errors 0. Next: merge origin/main when MSH-296 pushes main, final Linux check with both games, integrate, tag.
 
 Checkpoint 5: coordinator ruling: no Tenjiku WonBeforeMove override, so classic 67b35de reverts f34d440 (tree equals the merge a7dc74d); the limitation stays documented. Main merged origin/main cd512b2 (97f6985): one ClassicGame::rules (Chu profile id, Tenjiku selected profile id); Tenjiku now also answers ClassicGame::state (tenjiku_state: side, status, every square with promotion right), so the adapter compares the complete Tenjiku state after new and each play; the check tool uses these helpers. Local checks on the merged trees: Tenjiku fixtures/random/walks no difference; Chu perft 1-3 36/1296/48315 errors 0, Chu fixtures and games 0 failures; adapter unit 5/5 and integration 10/10. Final Linux check submitted: Cloud Build 864f0c28 (classic 67b35de, main 97f6985): both games' rules checks, check_interface, probes.
+
+AC1 order and reproductions: the historical engine was closest to Adams (its Free Eagle had the orthogonal jumps, its Tetrarch only diagonal lines, a dying moving Demon burned), so Adams is the default game (tenjikushogi) and the shared rules were written for it; Muller (tenjikushogi-muller) differs only in the four profile overrides (Free Eagle steps, Tetrarch vertical lines, dying-Demon burn, any nonroyal jumped-to victim). Minimal reproductions of the historical differences: the fixture rows that the historical engine fails (40 assertions Adams, 42 Muller: TEN-SETUP, TEN-MOVE-VM/VSo/FiD/VGn/HT/FEg, TEN-GENERAL-VICTIM-*, TEN-GENERAL-BLOCKER-CP, TEN-TETRARCH-SIDE-FOUR, TEN-TETRARCH-VERTICAL, TEN-FREE-EAGLE-DIAG-DOUBLE, TEN-BURN-DYING, TEN-BURN-MULTIPLE-DEMONS, TEN-BURN-SIMULTANEOUS-ROYALS, TEN-ZONE-INTERMEDIATE, TEN-PROMOTION-CONCRETE-VM/VSo, TEN-REFUSAL-CONCRETE-NEXT, TEN-REPETITION-CONCRETE, TEN-REPETITION-RIGHTS-CONCRETE, TEN-BARE-CONCRETE-*, TEN-ROYAL-PRINCE-SURVIVES-CONCRETE) and the setup lines of the baseline differential; outputs in gs://mshogi-experiments-216675633801/runs/msh-297/local-mac-checks.tgz (baseline-*.txt).
 <!-- SECTION:NOTES:END -->

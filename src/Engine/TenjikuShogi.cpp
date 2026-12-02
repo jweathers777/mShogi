@@ -587,11 +587,11 @@ bool TenjikuShogi::CanEscape(int victim)
 //       Class:  TenjikuShogi
 //      Method:  PostProcess
 // Description:  Applies the rules of the profile to generated moves
-//               (MSH-297): the hazard of enemy Fire Demons after the
-//               move's captures, the Muller rule for a dying Fire Demon,
-//               promotion rights and mandatory promotion, routes whose only
-//               zone landing is an empty square, and the prohibition of a
-//               move that recreates a known position
+//               (MSH-297): area paths, the hazard of enemy Fire Demons
+//               after the move's captures, the Muller rule for a dying
+//               Fire Demon, promotion rights and mandatory promotion,
+//               routes whose only zone landing is an empty square, and the
+//               prohibition of a move that recreates a known position
 //--------------------------------------------------------------------------
 void TenjikuShogi::PostProcess(vector<Move>& movelist, int side)
 {
@@ -604,6 +604,14 @@ void TenjikuShogi::PostProcess(vector<Move>& movelist, int side)
    movelist.clear();
    for (index = 0; index < routes.size(); index++) {
       Move& move = routes[index];
+
+      // Only legal moves leave the generator: an area move needs an empty
+      // path. The search would otherwise meet unvalidated area moves (in
+      // quiescence, and as the initial best move of the root).
+      if (move.mValidate) {
+         if (!IsValid(&move, side)) continue;
+         move.mValidate = false;
+      }
 
       // The mover dies next to an enemy Fire Demon that survives the
       // move's captures

@@ -23,7 +23,7 @@ Supported commands:
 | `quit` | Request shutdown and exit without joining an active search |
 | `setoption name ClaimPolicy value explicit` / `auto` | Select the legacy game record policy, cancel current work and reset the game; send a fresh `position` afterward. Neither value enables optional claims in UCI search |
 | `setoption name Hash value N` | Set the transposition table to 1–4,096 MiB (default 64). Retire current search and keep the position. |
-| `setoption name ChessEvaluator value classical` or `<sha256>` | Verify and select the evaluator. Successful selection retires current work and reports the active identity with `info string ChessEvaluator`. Learned search results also report the digest. |
+| `setoption name ChessEvaluator value classical` or `<sha256>` | Verify and select the evaluator. Successful selection retires current work and reports the active identity with `info string ChessEvaluator`. Learned search results also report the digest. Failed selection retires active work and refuses search until a valid evaluator is selected. |
 | `debug on` / `off` | Accepted without an extra diagnostic stream |
 | `register` | Accepted without a registration exchange |
 

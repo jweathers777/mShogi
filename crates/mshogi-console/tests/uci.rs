@@ -365,6 +365,10 @@ fn selects_verified_model_reports_it_and_retires_running_search() {
     let (mv, info) = engine.best();
     legal(START, &mv);
     assert!(info.contains(&format!("info string ChessEvaluator {sha}")));
+    engine.send("setoption name ChessEvaluator value absent");
+    assert!(engine.line().contains("ChessEvaluator error"));
+    engine.send("go depth 1");
+    assert_eq!(engine.best().0, "0000");
     engine.send("setoption name ChessEvaluator value classical");
     assert_eq!(
         engine.line(),
@@ -375,5 +379,5 @@ fn selects_verified_model_reports_it_and_retires_running_search() {
     );
     engine.send("go depth 1");
     legal(START, &engine.best().0);
-    assert!(engine.finish_chess().is_empty());
+    assert!(engine.finish_chess().contains("SHA-256"));
 }

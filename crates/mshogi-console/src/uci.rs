@@ -30,6 +30,7 @@ struct Running {
     held: Option<SearchCompletion>,
 }
 struct Adapter {
+    selection_failed: bool,
     evaluator: mshogi_search::chess_model::Evaluator,
     game: AdjudicatedGame,
     policy: ClaimPolicy,
@@ -72,6 +73,7 @@ pub fn run() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let mut adapter = Adapter {
+        selection_failed: false,
         evaluator: Default::default(),
         game: AdjudicatedGame::new(ClaimPolicy::ExplicitOnly),
         policy: ClaimPolicy::ExplicitOnly,
@@ -198,6 +200,11 @@ impl Adapter {
                     .get(1)
                     .is_some_and(|s| s.eq_ignore_ascii_case("ChessEvaluator"))
                 {
+                    self.selection_failed = result.is_err();
+                    if self.selection_failed {
+                        self.worker.cancel();
+                        self.running = None;
+                    }
                     match &result {
                         Ok(()) => writeln!(
                             out,
@@ -209,6 +216,14 @@ impl Adapter {
                     out.flush()?;
                 }
                 result
+            }
+            "go" if self.selection_failed => {
+                writeln!(
+                    out,
+                    "info string ChessEvaluator selection failed; select a valid evaluator before searching"
+                )?;
+                writeln!(out, "bestmove 0000")?;
+                out.flush().map_err(|e| e.to_string())
             }
             "go" => parse_go(args, self.game.position().side_to_move()).and_then(|go| {
                 let started = Instant::now();
@@ -287,7 +302,7 @@ impl Adapter {
             || !args[2].eq_ignore_ascii_case("value")
         {
             return Err(
-                "unsupported option; only ClaimPolicy explicit/auto and Hash are available".into(),
+                "unsupported option; use ChessEvaluator, ClaimPolicy explicit/auto or Hash".into(),
             );
         }
         let policy = if args[3].eq_ignore_ascii_case("explicit") {

@@ -57,7 +57,11 @@ fn search(
         }
         thread::sleep(Duration::from_millis(1));
     }
-    if let ExecutionResult::Failure { failure } = result {
+    if let ExecutionResult::Failure { failure }
+    | ExecutionResult::Chess {
+        result: mshogi_engine::ChessResult::Failure { failure },
+    } = result
+    {
         return Err(failure.message.into());
     }
     Ok(serde_json::to_value(result)?)

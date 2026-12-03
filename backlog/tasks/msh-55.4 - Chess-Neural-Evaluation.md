@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T11:15:00Z'
+updated_date: '2026-12-03T11:23:00Z'
 labels:
   - model:large
   - effort:high
@@ -49,4 +49,8 @@ Implement and verify the checked Rust model loader and incremental search evalua
 MSH-55.1 design handoff. Use the Rust encoder from MSH-55.2 and the actual test export and integer PyTorch reference from MSH-55.3, which directly blocks native parity. Own the loader, full and incremental evaluation, cache invalidation when selecting a model, and all product paths. Bundle a model as a resource file. Exercise synthetic weights before a qualified model exists.
 
 Handoff on codex/msh-55.4-chess-neural-evaluation. Native loader, incremental search, console/UCI, desktop model settings and resources, and experiment selection implemented. All seven export vectors, special-move and reset regressions, UCI/desktop child tests and frontend checks passed. SHA-256 uses the existing MIT/Apache-2.0 sha2 dependency. Next: fresh review, equal-work measurements, affected-platform CI and full integration checks.
+
+Equal-work timing at de420f4 on Apple M1 Pro. Three single-thread UCI passes, all 18 bench-chess-v1 roots, cold tables, 50,000 nodes per root (900,000 per pass). Median aggregate time: classical 777 ms, synthetic incremental width 64 473 ms, equivalent width 256 751 ms, and width 64 with freshly rebuilt sums 544 ms. All learned runs agreed on scores and PVs. Incremental width 64 used 13% less time than rebuilding. Model quality and strength were not measured. Run benchmark.py with the supplied full-recompute.patch; both and raw measurements are at gs://mshogi-experiments-216675633801/runs/MSH-55.4/de420f4/. Local compute, no Batch jobs, GCS below $0.01.
+
+Review checkpoint on codex/msh-55.4-chess-neural-evaluation. Fixed transactional desktop model verification and cancellation, failure propagation in UCI and experiment diagnostics, and related product documentation. Focused regressions and workspace Clippy passed. Next: verify review corrections and complete integration and platform checks.
 <!-- SECTION:NOTES:END -->

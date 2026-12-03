@@ -44,8 +44,9 @@ before reproducible acceptance runs, including newly created files.
 The runner submits depth and node limits through the
 [internal execution protocol](../desktop/internal-execution-v4.md). A clocked
 step also supplies the move's allocated time. The experiment configuration
-identifies the executable and its build. These identify the embedded Chess
-evaluator. The other five adapters also report evaluator and search IDs.
+identifies the executable and its build. Each participant can set `chess_model`
+to a verified model SHA-256. Chess requests and observations record that digest,
+and the runner checks it during replay. An absent digest selects classical Chess evaluation. The other five adapters also report evaluator and search IDs.
 
 The seed selects a SHA256 counter/rejection permutation of the finite opening
 catalog each cycle. Every opening is visited once per cycle against every

@@ -303,6 +303,7 @@ impl<G: SessionGame> GameSession<G> {
     fn apply(
         &mut self,
         operation: SessionOperation,
+        model_directory: &std::path::Path,
         stopped: &mut impl FnMut() -> bool,
     ) -> Result<bool, OperationFailure> {
         persistence::check(stopped)?;
@@ -382,7 +383,7 @@ impl<G: SessionGame> GameSession<G> {
                 if was_viewed && !stop.paused && !G::concluded(&self.game) {
                     // Use the same worker-owned Resume admission; a browse intent
                     // never contains or restores an execution request.
-                    return self.apply(SessionOperation::Resume {}, stopped);
+                    return self.apply(SessionOperation::Resume {}, model_directory, stopped);
                 }
                 self.phase = if matches!(stop.phase, EnginePhase::Idle | EnginePhase::Thinking) {
                     EnginePhase::Paused
@@ -444,9 +445,20 @@ impl<G: SessionGame> GameSession<G> {
             }
         };
         match change {
-            // Preferences change no game and keep current work.
+            // A model change retires scores and pending moves from the previous evaluator.
             Change::Settings(settings) => {
-                self.document = Arc::new(self.document.with_settings(settings)?);
+                let changed = self.document.settings().chess_model != settings.chess_model;
+                let document = self.document.with_settings(settings)?;
+                if changed {
+                    if let Some(id) = settings.chess_model {
+                        id.load_from(&id.file_in(model_directory))?;
+                        persistence::check(stopped)?;
+                    }
+                    self.retire();
+                    self.current_observations.clear();
+                    self.diagnostic = None;
+                }
+                self.document = Arc::new(document);
                 return Ok(true);
             }
             Change::Command { actor, command } => self.apply_command(actor, command, stopped)?,
@@ -536,6 +548,7 @@ pub(crate) enum RuntimeSeed<G: SessionGame> {
     },
 }
 pub(crate) struct RuntimeWork<G: SessionGame> {
+    pub(crate) model_directory: std::path::PathBuf,
     pub(crate) seed: RuntimeSeed<G>,
     pub(crate) operation: Option<SessionOperation>,
     pub(crate) response: Option<ExecutionObservation>,
@@ -577,7 +590,7 @@ pub(crate) fn execute<G: SessionGame>(
     };
     let mut durable = false;
     if let Some(operation) = work.operation {
-        durable = state.apply(operation, stopped)?;
+        durable = state.apply(operation, &work.model_directory, stopped)?;
     }
     if let Some(response) = work.response {
         let pending = state
@@ -711,6 +724,7 @@ impl DesktopController {
         }
         self.queue_transaction(
             runtime_job(RuntimeWork {
+                model_directory: self.bridge.model_directory().to_path_buf(),
                 seed,
                 operation,
                 response,
@@ -1208,6 +1222,68 @@ mod retention_tests {
     use mshogi_core::tori;
 
     #[test]
+    fn model_change_is_atomic_and_retires_pending_chess_work() {
+        use crate::{chess_record::ChessRecord, game_adapter::Chess};
+        use mshogi_core::chess::{AdjudicatedGame, ClaimPolicy, Color};
+        let id = "0f954084e7d966bb1d23e21b781e023e88cd1658b96fd724628199b38454cebf"
+            .parse()
+            .unwrap();
+        let other = "0".repeat(64).parse().unwrap();
+        let game = AdjudicatedGame::new(ClaimPolicy::ExplicitOnly);
+        let document =
+            ValidatedGameDocument::<Chess>::new(ChessRecord::new(&game.record()), Color::White)
+                .unwrap();
+        let document = document
+            .with_settings(GameSettings {
+                chess_model: Some(id),
+                ..*document.settings()
+            })
+            .unwrap();
+        let mut state = GameSession::<Chess>::restore(document, &mut || false).unwrap();
+        let pending = ExecutionContext {
+            chess_model: Some(id),
+            game: mshogi_core::game::CanonicalRecord::chess(game.record()),
+            purpose: ExecutionPurpose::EngineTurn {},
+            request_id: 1,
+            session_version: 1,
+            limits: WorkLimits {
+                depth: 3,
+                nodes: 1000,
+                time_ms: None,
+            },
+        };
+        state.pending = Some(pending.clone());
+        state.submitted = true;
+        let settings = state
+            .document
+            .settings()
+            .map(mshogi_core::game::TaggedSide::Chess);
+        let preference = |model| SessionOperation::Preferences {
+            settings: GameSettings {
+                chess_model: model,
+                ..settings
+            },
+        };
+        let empty =
+            std::env::temp_dir().join(format!("mshogi-missing-model-{}", std::process::id()));
+        assert!(
+            state
+                .apply(preference(Some(other)), &empty, &mut || false)
+                .is_err()
+        );
+        assert_eq!(state.pending.as_ref(), Some(&pending));
+        assert_eq!(state.document.settings().chess_model, Some(id));
+        assert!(
+            state
+                .apply(preference(None), &empty, &mut || false)
+                .unwrap()
+        );
+        assert!(state.pending.is_none());
+        assert!(!state.submitted);
+        assert!(state.document.settings().chess_model.is_none());
+    }
+
+    #[test]
     fn repeated_results_keep_only_recent_observations_and_current_ids() {
         let record = tori::GameRecord::from_game(&tori::Game::standard()).unwrap();
         let document =
@@ -1239,6 +1315,7 @@ mod retention_tests {
             );
             let completed = execute(
                 RuntimeWork {
+                    model_directory: Default::default(),
                     seed: RuntimeSeed::Current(Box::new(state.capture())),
                     operation: None,
                     response: Some(response),

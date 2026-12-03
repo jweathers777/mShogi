@@ -56,6 +56,8 @@ def search(args, record, engine=None, depth=None):
     result = run_experiment(args, 'search', record, engine or args.engine, *limits)
     if result['kind'] != args.game:
         raise ValueError(f"engine returned {result['kind']} for {args.game}")
+    if result['result']['kind'] == 'failure':
+        raise ValueError(result['result']['failure']['message'])
     return result['result']
 
 

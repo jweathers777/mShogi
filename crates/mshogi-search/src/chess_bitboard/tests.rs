@@ -363,7 +363,7 @@ fn neural_sums_survive_special_moves_rollback_null_and_root_replay() {
     let first =
         44 + mshogi_core::CHESS_MATCH_PROFILE_ID.len() + crate::chess_features::ENCODING.len();
     let mut rng = TestRng(997);
-    for w in bytes[first..].chunks_exact_mut(2) {
+    for w in bytes[first..].as_chunks_mut::<2>().0 {
         w.copy_from_slice(&((rng.next() % 101) as i16 - 50).to_le_bytes());
     }
     let model = crate::chess_model::Evaluator::Learned(std::sync::Arc::new(

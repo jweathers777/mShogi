@@ -173,6 +173,7 @@ mod stop_tests {
         stops_everywhere(|stop| {
             execute(
                 RuntimeWork::<Chu> {
+                    model_directory: Default::default(),
                     seed: RuntimeSeed::Record {
                         record: Box::new(played()),
                         human: c::Side::Sente,

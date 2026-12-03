@@ -51,20 +51,28 @@ impl From<ChessModelId> for String {
     }
 }
 impl ChessModelId {
+    /// Directory for an engine executable outside a desktop bundle.
+    pub(crate) fn directory(executable: &Path) -> PathBuf {
+        std::env::var_os("MSHOGI_MODEL_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| executable.with_file_name("models"))
+    }
+    /// Resolve the digest-named file in a selected resource directory.
+    pub fn file_in(self, directory: &Path) -> PathBuf {
+        directory.join(format!("{self}.nnue"))
+    }
     /// Resolve a candidate or bundled model. Only its digest can select a file.
     pub fn path(self) -> Result<PathBuf, String> {
-        let directory = if let Some(dir) = std::env::var_os("MSHOGI_MODEL_DIR") {
-            PathBuf::from(dir)
-        } else {
-            let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-            exe.parent()
-                .ok_or("missing engine directory")?
-                .join("models")
-        };
-        Ok(directory.join(format!("{self}.nnue")))
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        Ok(self.file_in(&Self::directory(&exe)))
     }
     /// Read at most one supported export, then verify its exact contents.
     pub fn load_from(self, path: &Path) -> Result<Evaluator, String> {
+        let meta =
+            std::fs::metadata(path).map_err(|e| format!("Chess model {}: {e}", path.display()))?;
+        if !meta.is_file() || meta.len() > MAX_BYTES as u64 {
+            return Err(format!("invalid Chess model file: {}", path.display()));
+        }
         let mut bytes = Vec::new();
         File::open(path)
             .and_then(|f| f.take((MAX_BYTES + 1) as u64).read_to_end(&mut bytes))

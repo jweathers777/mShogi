@@ -109,6 +109,16 @@ class SequentialPropertyTests(unittest.TestCase):
 
 
 class DataTests(unittest.TestCase):
+    def test_missing_model_aborts_a_search_diagnostic(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from tools.strength import workflow
+        args = SimpleNamespace(game='chess', engine='engine', depth=3, nodes=1000, chess_model='0' * 64)
+        failed = {'kind': 'chess', 'result': {'kind': 'failure', 'failure': {'message': 'model missing'}}}
+        with patch.object(workflow, 'run_experiment', return_value=failed):
+            with self.assertRaisesRegex(ValueError, 'model missing'):
+                workflow.search(args, {})
+
     def test_blunder_suite(self):
         suite = json.loads((DATA / 'chess-blunders-msh161.json').read_text())
         self.assertEqual(suite['count'], 146)

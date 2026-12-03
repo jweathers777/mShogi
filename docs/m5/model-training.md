@@ -112,7 +112,7 @@ error. The classical evaluator is the default.
   The engine reports the active identity and clears model-dependent analysis
   when it changes. [UCI adapter](../uci.md)
 - In the desktop Chess evaluator field, enter the digest and apply it.
-  Clear the field to select classical evaluation. The document saves the
+  Clear the field to select classical evaluation. Apply verifies the resource and retires earlier work before saving the selection. The document saves the
   selection for play and analysis. Returned search observations identify
   the evaluator that produced them. For packaging, stage the qualified
   model as `desktop/src-tauri/models/<sha256>.nnue` before the normal

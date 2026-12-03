@@ -84,7 +84,7 @@ index function in `mshogi-search` is shared with native evaluation work.
 See [training datasets](training-data.md) for generation, reservations,
 fixture retrieval and the trainer interface. See [model training and
 export](model-training.md) for checkpoints, the wire format and Batch workers.
-Native neural inference follows in MSH-55.4. The [Batch configuration](../../tools/experiments/gcp.py)
+The engine loads verified integer Chess models and maintains both perspective sums through make and unmake. The [Batch configuration](../../tools/experiments/gcp.py)
 supports CPU C3 instances and digest-pinned images.
 
 For the bootstrap, play from seeded legal training openings. Take one

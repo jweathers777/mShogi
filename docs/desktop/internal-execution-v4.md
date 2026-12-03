@@ -9,7 +9,10 @@ adapter have separate console contracts.
 ## Protocol 7
 
 A full request is `{ protocol: 7, context }`. `ExecutionContext` contains
-`purpose`, `request_id`, `session_version`, `game` and `limits`. The game is
+`purpose`, `request_id`, `session_version`, `game` and `limits`. Chess can also specify
+`chess_model`, the lowercase SHA-256 of a model in the engine resource directory.
+Successful Chess telemetry repeats that identity. An absent digest selects the
+classical evaluator. Other games reject a Chess model selection. The game is
 a canonical record with the exact rules profile, record schema, root and known
 history. `purpose` is `engine_turn` or `move_analysis`. An analysis target
 has a selection ID, event index, known board ply, session version, label and

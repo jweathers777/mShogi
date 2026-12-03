@@ -61,8 +61,11 @@ impl Model {
         }
         let (weights, bias_bytes) = bytes[encoding_end..].split_at(payload - 4);
         let mut words = weights
-            .chunks_exact(2)
-            .map(|p| i16::from_le_bytes([p[0], p[1]]));
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .copied()
+            .map(i16::from_le_bytes);
         Ok(Self {
             identity,
             width,

@@ -8,11 +8,12 @@ import torch
 
 from tools.experiments.core import digest, encode, file_hash
 from . import assets, lifecycle
-from .network import ENCODING, FEATURES, GAME, MAX_PIECES, MAX_WIDTH, PROFILE, Network, export
+from .network import ENCODING, FEATURES, GAME, MAX_PIECES, MAX_WIDTH, PROFILE, make_network, export
 
 SCHEMA = 'mshogi.learning.training.v1'
 DEFAULTS = dict(outcome_weight=0.25, learning_rate=0.001, patience=0, checkpoint_batches=0,
-                parent_generation=None, parent_model=None)
+                parent_generation=None, parent_model=None, validation_dataset=None,
+                topology="linear", defer_test=False, initialize_from=None)
 LOG_ODDS_PER_CP = math.log(10) * 0.95 / 400
 
 
@@ -38,6 +39,19 @@ def configuration(raw):
             assets.checked_id(config[name])
     if config['parent_model'] is not None and config['parent_generation'] is None:
         raise ValueError('a parent model needs its generation ID')
+    if config['topology'] not in ('linear','residual8') or type(config['defer_test']) is not bool:
+        raise ValueError('invalid model topology or test selection')
+    if config['topology'] == 'residual8' and not config['defer_test']:
+        raise ValueError('experimental nonlinear comparison requires deferred test access')
+    if config['validation_dataset'] is not None:
+        assets.checked_id(config['validation_dataset'])
+    initial = config['initialize_from']
+    if initial is not None:
+        if not isinstance(initial, dict) or set(initial) != {'training_id','step'}:
+            raise ValueError('initialization requires an identified model checkpoint')
+        assets.checked_id(initial['training_id'])
+        if type(initial['step']) is not int or initial['step'] < 1:
+            raise ValueError('invalid initialization step')
     return config
 
 
@@ -113,11 +127,11 @@ def _finished(state, config):
     return state['epoch'] == config['epochs'] or (config['patience'] and state['stale'] >= config['patience'])
 
 
-def _train_steps(root, spec, datasets, model, optimizer, state, remote, stop_at_step):
+def _train_steps(root, spec, datasets, model, optimizer, state, remote, stop_at_step, evaluation):
     config = spec['config']
     batch_size = config['batch_size']
     inputs, targets = load_split(datasets, 'train', config['outcome_weight'])
-    validation = load_split(datasets, 'validation', config['outcome_weight'])
+    validation = load_split(evaluation, 'validation', config['outcome_weight'])
     while not _finished(state, config):
         generator = torch.Generator().manual_seed(config['seed'] + state['epoch'])
         order = torch.randperm(len(targets), generator=generator)
@@ -156,6 +170,12 @@ def _train_steps(root, spec, datasets, model, optimizer, state, remote, stop_at_
 def train(root, raw_config, remote=None, *, resume=False, stop_at_step=None):
     config = configuration(raw_config)
     datasets = dataset_lineage(root / 'datasets', config)
+    evaluation = datasets
+    if config['validation_dataset'] is not None:
+        evaluation = dataset_lineage(root / 'datasets', config | {'dataset':config['validation_dataset']})
+        if (config['dataset'] not in {d.id for d in evaluation}
+                and config['validation_dataset'] not in {d.id for d in datasets}):
+            raise ValueError('shared validation and training must be on the same dataset lineage')
     spec = training_spec(config, datasets)
     training_id = digest(encode(spec))
     if config['parent_generation'] is not None:
@@ -175,7 +195,14 @@ def train(root, raw_config, remote=None, *, resume=False, stop_at_step=None):
     torch.set_num_threads(config['threads'])
     torch.use_deterministic_algorithms(True)
     torch.manual_seed(config['seed'])
-    model = Network(config['width'])
+    model = make_network(config['width'], config['topology'])
+    if latest is None and config['initialize_from'] is not None:
+        initial = config['initialize_from']
+        previous, checkpoint = lifecycle.read_checkpoint(root, initial['training_id'], initial['step'], remote)
+        same = ('width', 'topology', 'parent_generation', 'parent_model')
+        if any(previous['config'].get(k, DEFAULTS.get(k)) != config[k] for k in same):
+            raise ValueError('initial checkpoint topology or producing generation differs')
+        model.load_state_dict(checkpoint['model'])
     optimizer = torch.optim.Adam(model.parameters(), lr=config['learning_rate'], foreach=False)
     state = dict(step=0, epoch=0, offset=0, stale=0, history=[], best_step=None, best_loss=None)
     if latest is not None:
@@ -185,7 +212,7 @@ def train(root, raw_config, remote=None, *, resume=False, stop_at_step=None):
         model.load_state_dict(state['model'])
         optimizer.load_state_dict(state['optimizer'])
         torch.set_rng_state(state['rng'])
-    train_rows, validation_rows = _train_steps(root, spec, datasets, model, optimizer, state, remote, stop_at_step)
+    train_rows, validation_rows = _train_steps(root, spec, datasets, model, optimizer, state, remote, stop_at_step, evaluation)
     result = dict(training_id=training_id, step=state['step'], validation_history=state['history'],
                   train_rows=train_rows, validation_rows=validation_rows)
     if not _finished(state, config):
@@ -195,10 +222,12 @@ def train(root, raw_config, remote=None, *, resume=False, stop_at_step=None):
     selected_step = state['best_step']
     _, selected = lifecycle.read_checkpoint(root, training_id, selected_step, remote)
     model.load_state_dict(selected['model'])
-    data = export(model)
-    test = load_split(datasets, 'test', config['outcome_weight'])
     selection = dict(training_id=training_id, checkpoint_step=selected_step, final_step=state['step'],
-                     validation_loss=state['best_loss'], test_loss=_evaluate(model, test, config['batch_size']),
-                     test_rows=len(test[1]))
-    model_id, export_id = lifecycle.save_model(root, data, spec, selection, remote)
+                     validation_loss=state['best_loss'])
+    if not config['defer_test']:
+        test = load_split(datasets, 'test', config['outcome_weight'])
+        selection.update(test_loss=_evaluate(model, test, config['batch_size']), test_rows=len(test[1]))
+    if config['topology'] == 'residual8':
+        return dict(result, status='complete', **selection)
+    model_id, export_id = lifecycle.save_model(root, export(model), spec, selection, remote)
     return dict(result, status='complete', model_id=model_id, export_id=export_id, **selection)

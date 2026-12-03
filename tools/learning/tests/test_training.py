@@ -154,6 +154,43 @@ class TrainingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
             lifecycle.read_model_export(copy, model['sha256'], model['export_id'], store)
 
+    def test_deferred_test_and_warm_start(self):
+        parts = []
+        original = assets.Dataset.rows
+
+        def observe(dataset, part):
+            parts.append(part)
+            return original(dataset, part)
+
+        config = self.config | dict(defer_test=True, topology='residual8')
+        with patch.object(assets.Dataset, 'rows', observe):
+            fit = trainer.train(self.root, config)
+            initial = dict(training_id=fit['training_id'], step=fit['checkpoint_step'])
+            child = trainer.train(self.root, config | dict(initialize_from=initial), stop_at_step=1)
+        self.assertNotIn('test', parts)
+        self.assertNotIn('test_loss', fit)
+        self.assertNotEqual(child['training_id'], fit['training_id'])
+        spec, state = lifecycle.read_checkpoint(self.root, child['training_id'], 1)
+        self.assertEqual(spec['config']['initialize_from'], initial)
+        self.assertEqual((state['epoch'], state['offset'], state['step']), (0, 3, 1))
+        with self.assertRaisesRegex(ValueError, 'topology'):
+            trainer.train(self.root, config | dict(initialize_from=initial, topology='linear'))
+
+    def test_quantized_predictor_matches_wire_and_residual_integer_head(self):
+        model = network.Network(8)
+        inputs = [[[1, 320, 767], [327, 385, 760]], [[2, 320, 767], [327, 386, 760]]]
+        padded = torch.tensor([[side + [768] * (32 - len(side)) for side in row]
+                               for row in inputs], dtype=torch.int16)
+        self.assertEqual(network.quantized_predictor(model)(padded).tolist(),
+                         network.integer_scores(network.export(model), inputs))
+        residual = network.ResidualNetwork(8)
+        with torch.no_grad():
+            for parameter in residual.parameters():
+                parameter.zero_()
+            residual.hidden.bias[0] = 1.0
+            residual.residual.weight[0, 0] = -1.5
+        self.assertEqual(network.quantized_predictor(residual)(padded).tolist(), [-2, -2])
+
     def test_batch_uses_existing_transport_and_a_pinned_manifest(self):
         cloud = dict(project='mshogi-test', region='us-central1', store_uri='gs://mshogi-test/runs/example',
                      service_account='train@mshogi-test.iam.gserviceaccount.com')

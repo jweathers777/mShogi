@@ -17,7 +17,10 @@ def _output(value):
 def _fit(root, raw, *, remote=None, resume=False, stop_at_step=None):
     config = configuration(raw)
     if remote is not None:
-        assets.fetch(root / 'datasets', config['dataset'], assets.cloud('chess', 'mshogi.chess.match.v1'))
+        store = assets.cloud('chess', 'mshogi.chess.match.v1')
+        assets.fetch(root / 'datasets', config['dataset'], store)
+        if config['validation_dataset'] and config['validation_dataset'] != config['dataset']:
+            assets.fetch(root / 'datasets', config['validation_dataset'], store)
     start = time.monotonic()
     result = train(root, config, remote, resume=resume, stop_at_step=stop_at_step)
     _output(dict(result, seconds=time.monotonic() - start))

@@ -11,7 +11,7 @@ from tools.experiments.core import decode, digest, encode, file_hash
 from tools.experiments.gcp import GCSStore
 from tools.learning import assets, lifecycle
 from tools.learning.train import worker_settings
-from . import catalog, generation
+from . import audit, catalog, dataset, generation
 
 
 def freeze_baseline(store, cfg, directory):
@@ -58,6 +58,19 @@ def main():
             result = generation.calibrate(store,cfg)
         elif cfg['operation'] == 'generate':
             result = generation.produce(store,cfg,index)
+        elif cfg['operation'] == 'audit':
+            result = audit.collect(store,cfg,index)
+        elif cfg['operation'] == 'audit-decision' and index == 0:
+            result = audit.decide(store,cfg)
+        elif cfg['operation'] == 'merge' and index == 0:
+            result = dataset.merge(store,cfg,Path(temp))
+        elif cfg['operation'] == 'compare-serial' and index == 0:
+            result = dataset.compare_serial(store,cfg,Path(temp))
+        elif cfg['operation'] in ('fit','fit-diagnostics'):
+            from . import fitting
+            evidence = GCSStore(cfg['evidence'])
+            result = (fitting.fit(store,cfg,Path(temp),index,evidence) if cfg['operation']=='fit'
+                      else fitting.diagnostics(store,cfg,Path(temp),evidence))
         else:
             raise ValueError(f"unknown bootstrap operation {cfg['operation']}")
     print(json.dumps(dict(**result, seconds=time.monotonic()-start)), flush=True)

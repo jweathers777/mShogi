@@ -37,10 +37,12 @@ class Network(nn.Module):
             self.head.weight.uniform_(-8, 8)
             self.head.bias.zero_()
 
-    def forward(self, inputs):
+    def lanes(self, inputs):
         bags = inputs.reshape(-1, inputs.shape[-1]).to(torch.int32)
-        lanes = (self.rows(bags) + self.bias).clamp(0, 1).reshape(-1, 2 * self.width)
-        return self.head(lanes).squeeze(1)
+        return (self.rows(bags) + self.bias).clamp(0, 1).reshape(-1, 2 * self.width)
+
+    def forward(self, inputs):
+        return self.head(self.lanes(inputs)).squeeze(1)
 
     @torch.no_grad()
     def constrain(self):
@@ -54,6 +56,31 @@ class Network(nn.Module):
                 (self.head.weight.flatten(), HEAD_SCALE, 16), (self.head.bias, OUTPUT_SCALE, 32))
 
 
+class ResidualNetwork(Network):
+    """Eight clipped interactions between the mover and opponent transformer lanes."""
+    def __init__(self, width):
+        super().__init__(width)
+        self.hidden = nn.Linear(2 * width, 8)
+        self.residual = nn.Linear(8, 1, bias=False)
+        nn.init.zeros_(self.residual.weight)
+
+    def forward(self, inputs):
+        lanes = self.lanes(inputs)
+        return (self.head(lanes) + self.residual(self.hidden(lanes).clamp(0, 1))).squeeze(1)
+
+    def export_parameters(self):
+        return (*super().export_parameters(), (self.hidden.weight, FIRST_SCALE, 16),
+                (self.hidden.bias, FIRST_SCALE ** 2, 32), (self.residual.weight, HEAD_SCALE, 16))
+
+
+def make_network(width, topology):
+    if topology == 'linear':
+        return Network(width)
+    if topology == 'residual8':
+        return ResidualNetwork(width)
+    raise ValueError(f'unknown topology {topology}')
+
+
 def _round_integer(tensor, scale, bits):
     scaled = tensor.detach().to(dtype=torch.float64, device='cpu') * scale
     rounded = torch.copysign(scaled.abs().add(0.5).floor(), scaled)
@@ -64,6 +91,8 @@ def _round_integer(tensor, scale, bits):
 
 
 def export(model):
+    if isinstance(model, ResidualNetwork):
+        raise ValueError('the nonlinear comparison requires an admitted native format')
     parts = []
     for tensor, scale, bits in model.export_parameters():
         values = _round_integer(tensor, scale, bits).numpy()
@@ -109,6 +138,28 @@ def integer_scores(data, inputs):
         rounded = total.sign() * ((total.abs() + OUTPUT_SCALE // 2) // OUTPUT_SCALE)
         scores.append(int(rounded.clamp(-OUTPUT_LIMIT, OUTPUT_LIMIT)))
     return scores
+
+
+@torch.no_grad()
+def quantized_predictor(model):
+    """Batch score the exact integer parameters used in the topology comparison."""
+    weights = [_round_integer(t, scale, bits).to(torch.int64)
+               for t, scale, bits in model.export_parameters()]
+    rows, bias, head, head_bias = weights[:4]
+    rows = torch.cat((rows, torch.zeros((1, model.width), dtype=torch.int64)))
+
+    def rounded(x, scale):
+        return x.sign() * ((x.abs() + scale // 2) // scale)
+
+    def predict(inputs):
+        lanes = (rows[inputs.long()].sum(2) + bias).clamp(0, FIRST_SCALE).flatten(1)
+        total = lanes @ head + head_bias
+        if isinstance(model, ResidualNetwork):
+            hidden, hidden_bias, residual = weights[4:]
+            extra = rounded(lanes @ hidden.T + hidden_bias, FIRST_SCALE).clamp(0, FIRST_SCALE)
+            total = total + extra @ residual.flatten()
+        return rounded(total, OUTPUT_SCALE).clamp(-OUTPUT_LIMIT, OUTPUT_LIMIT)
+    return predict
 
 
 @torch.no_grad()

@@ -5,11 +5,10 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T13:21:00Z'
+updated_date: '2026-12-03T13:34:00Z'
 labels:
   - model:large
   - effort:high
-  - needs-john
 milestone: m-5
 dependencies:
   - MSH-55.3
@@ -30,7 +29,7 @@ Without external teachers, mShogi's classical Chess engine is the first source o
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Before substantial data generation, training or formal qualification, obtain John’s approval of a campaign proposal. Compare plausible model sizes, corpus sizes and teacher search effort, then choose the configuration with the best supported path to practical equal-thinking-time strength. Use measured data yield, teacher quality and cost, training behavior, and native search throughput. Where evidence is insufficient, use a bounded comparison that can change the choice and retain unfavorable results. Record estimated cost, feasibility, expected benefit and stopping criteria. Request more compute when the evidence warrants it. The campaign is not divided into smaller runs to avoid approval.
+- [x] #1 Before substantial data generation, training or formal qualification, obtain John’s approval of a campaign proposal. Compare plausible model sizes, corpus sizes and teacher search effort, then choose the configuration with the best supported path to practical equal-thinking-time strength. Use measured data yield, teacher quality and cost, training behavior, and native search throughput. Where evidence is insufficient, use a bounded comparison that can change the choice and retain unfavorable results. Record estimated cost, feasibility, expected benefit and stopping criteria. Request more compute when the evidence warrants it. The campaign is not divided into smaller runs to avoid approval.
 - [ ] #2 Training data comes from mShogi's classical Chess engine (search evaluations, game outcomes or both) through MSH-55.2. No external engine is a teacher.
 - [ ] #3 The first learned generation is trained and exported through MSH-55.3, with its identity and ancestry recorded.
 - [ ] #4 An SPRT match at equal thinking time against the frozen classical Chess engine shows a statistically supported improvement. Equal-node results, tactical and blunder suites, search speed and training loss are recorded as diagnostics.
@@ -115,4 +114,6 @@ Earlier planning evidence and the superseded proposal remain in commit 64d8ca8 a
 John's December 3 instruction reopened the architecture, data and spending choices. The prior proposal and evidence remain at `64d8ca8`. The pending decision is approval of the adaptive campaign above and its **$93 total cap**. MSH-55.5 remains In Progress, assigned to @codex, on `codex/msh-55.5-classical-bootstrap`. This reassessment used existing evidence and source only. No campaign, training, formal games or cloud compute were launched. Record John's decision before implementation or dispatch. If approved, first reserve the families, preserve the classical baseline, and prepare the workers.
 
 Planning checks passed for the six local documentation links, open acceptance criteria, costs, topology and game limits, and the paired-test arithmetic. Backlog doctor and whitespace checks passed. The repository check selected no product suites. The existing absolute hook path points to an executable, byte-identical project hook.
+
+John approved the campaign in fb216d5 and the US$93 total cap and directed execution. Branch codex/msh-55.5-classical-bootstrap. Next: build and archive the frozen classical source and prepare the opening reservations and generation workers.
 <!-- SECTION:NOTES:END -->

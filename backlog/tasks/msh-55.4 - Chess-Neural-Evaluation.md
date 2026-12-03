@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T11:26:00Z'
+updated_date: '2026-12-03T11:39:00Z'
 labels:
   - model:large
   - effort:high
@@ -28,13 +28,13 @@ A learned evaluator helps only if the Chess search can use it at speed in the re
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The Chess features and model selected in MSH-55.1 have a native Rust inference implementation in stable Rust with no unsafe code.
-- [ ] #2 Incremental updates through make and unmake are used where measurements justify them, and tests compare them with full recomputation.
-- [ ] #3 Rust inference agrees with the PyTorch reference on a fixed position set, exactly for integer-quantized inference or within a stated tolerance otherwise.
-- [ ] #4 The learned evaluator is integrated into the Chess search and the product paths (console and UCI engine, desktop, experiment runner). Model selection and identity appear in configuration and output; the classical evaluator stays selectable.
+- [x] #1 The Chess features and model selected in MSH-55.1 have a native Rust inference implementation in stable Rust with no unsafe code.
+- [x] #2 Incremental updates through make and unmake are used where measurements justify them, and tests compare them with full recomputation.
+- [x] #3 Rust inference agrees with the PyTorch reference on a fixed position set, exactly for integer-quantized inference or within a stated tolerance otherwise.
+- [x] #4 The learned evaluator is integrated into the Chess search and the product paths (console and UCI engine, desktop, experiment runner). Model selection and identity appear in configuration and output; the classical evaluator stays selectable.
 - [ ] #5 Rules, search, cancellation and record tests pass. Search speed with the learned evaluator is measured against the classical evaluator.
-- [ ] #6 The way a model ships with the product (embedded or bundled file) is defined and works without Python.
-- [ ] #7 The Rust loader rejects incorrect model identity, rules profile, dimensions, encoding, scales and malformed payloads with a clear error.
+- [x] #6 The way a model ships with the product (embedded or bundled file) is defined and works without Python.
+- [x] #7 The Rust loader rejects incorrect model identity, rules profile, dimensions, encoding, scales and malformed payloads with a clear error.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -55,4 +55,6 @@ Equal-work timing at de420f4 on Apple M1 Pro. Three single-thread UCI passes, al
 Review checkpoint on codex/msh-55.4-chess-neural-evaluation. Fixed transactional desktop model verification and cancellation, failure propagation in UCI and experiment diagnostics, and related product documentation. Focused regressions and workspace Clippy passed. Next: verify review corrections and complete integration and platform checks.
 
 Mixed-profile runner regression: retained the embedded evaluator label for participants with multiple classical game profiles; Chess-only classical participants use the Chess evaluator ID. The seven-profile replay test and synthetic/classical two-ply replay passed. Next on codex/msh-55.4-chess-neural-evaluation: finish integration and platform checks.
+
+Final verification handoff on codex/msh-55.4-chess-neural-evaluation. Fresh review through 0865201 confirmed the fixes, including two-profile replay and rejection of a changed digest. Local checks passed: 1,206 workspace/deep-perft tests, 578 frontend tests, 115 wire fixtures, 8 normal and 16 verification host tests, and 59 strength tests. The desktop staged the synthetic resource and its sidecar searched it without an environment override. Vitest initially could not load its native binding in the signed app Node; the remaining suites passed with the bundled development Node 24 runtime. All 47 local documentation links/anchors and Backlog doctor passed. Linux and Windows process/host CI passed. Next: verify the two remaining macOS CI jobs, then integrate and clean up.
 <!-- SECTION:NOTES:END -->

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T10:32:00Z'
+updated_date: '2026-12-03T10:37:00Z'
 labels:
   - model:medium
   - effort:high
@@ -54,4 +54,8 @@ Checkpoint on codex/msh-55.3-training-lifecycle. Implemented the CPU trainer, wi
 Batch fixture feasibility: 21 rows × 8 epochs, 30 validation rows × 8, 22 held-out rows. Local resume and export took under 1 s. The task performs no games or search, so game nodes, clocks, ply and wall limits do not apply. Allow 300 s for one c3-standard-4 worker and zero retries in this smoke check. At $0.201608/VM-hour, 15 minutes including setup is about $0.05. Allow $0.45 for image build and storage, under $0.50 total.
 
 Fresh review: enforce a recorded parent for learned generations, check the producing classical revision, detect activation/bias omissions in the native parity fixture, and reuse logically equal checkpoints when concurrent writers serialize them differently. Fixed the first CI run’s environment discovery by installing the existing native module from the trainer directory. Next: verify rerun, completed Batch assets and integration on codex/msh-55.3-training-lifecycle.
+
+Local arm64 fixture, CLI fit and resume with tools/learning/fixture/training.json: pause after step 2, select step 3 of 24, validation loss 0.11604 and held-out loss 0.14083. Resume matched the uninterrupted optimizer, model, RNG and cursor at the next step. A separate 12-step benchmark reused the fixture in memory at batch 1,024 and one CPU thread: about 237,000 rows/s at width 64 and 142,000 at width 256. This excludes I/O and validation and does not forecast a campaign or compare GPU cost.
+
+First Batch fixture attempt stopped at registry access on the default subnet before Python ran. The VM was deleted. Retried the same settings on mshogi-batch-us-central1 using the reviewed image, with combined build and VM spend still estimated below $0.50. Next: verify artifact retrieval and cleanup, then integrate codex/msh-55.3-training-lifecycle.
 <!-- SECTION:NOTES:END -->

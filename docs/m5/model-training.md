@@ -138,18 +138,32 @@ and checkpoint IDs in the retrieved manifests to restore the other files.
 ## Run on Google Cloud Batch
 
 Use the existing [experiment setup](../experiments/gcp-novice-setup.md) and
-[Batch configuration](../../tools/experiments/gcp.py). Use Cloud Build with
-`tools/learning/Dockerfile` and a digest-pinned Python 3.13 base image. Pin the
-trainer image by its resulting SHA-256 when creating the job. The container
-environment contains the locked CPU trainer and Cloud Storage client. The
-worker fetches verified dataset shards and publishes each complete checkpoint
-as it runs. A Batch retry starts from the most recent published checkpoint.
+[Batch configuration](../../tools/experiments/gcp.py). Set `IMAGE_TAG` to a
+tag in the project Artifact Registry. Stage the trainer source and build it in
+Cloud Build. The Dockerfile pins its Python base image.
+
+```sh
+CONTEXT=$(mktemp -d)
+mkdir -p "$CONTEXT/tools/learning" "$CONTEXT/tools/experiments"
+cp tools/learning/Dockerfile "$CONTEXT/Dockerfile"
+cp tools/learning/*.py tools/learning/pyproject.toml tools/learning/uv.lock "$CONTEXT/tools/learning/"
+cp tools/experiments/*.py "$CONTEXT/tools/experiments/"
+gcloud builds submit "$CONTEXT" --project=mshogi --tag "$IMAGE_TAG"
+```
+
+Pin the trainer image by its resulting SHA-256 when creating the job. The
+worker uses the locked CPU trainer and Cloud Storage client. It fetches
+verified dataset shards and publishes complete checkpoints as it runs. A
+Batch retry starts from the most recent published checkpoint.
 
 Upload the exact settings file with a create-only write to the run's manifest
 URI. Generate a one-task Batch request with
 `python -m tools.learning.train batch-spec --settings SETTINGS.json --manifest GS_URI --image IMAGE_AT_DIGEST --cloud CLOUD.json > batch.json`.
-The request uses the existing cloud configuration fields. The worker verifies
-the settings digest before it trains. Submit with `gcloud batch jobs submit`
+Set `network` to `projects/mshogi/global/networks/mshogi-batch` and
+`subnetwork` to `projects/mshogi/regions/us-central1/subnetworks/mshogi-batch-us-central1`
+in the project's cloud configuration. This subnet provides access to the
+registry and learning assets. The worker verifies the settings digest before
+it trains. Submit with `gcloud batch jobs submit`
 using `batch.json`. Keep diagnostic outputs under `runs/<task-id>/`, and
 verify the VM is deleted when the job ends. The asset IDs printed by the
 worker retrieve its durable outputs after logs expire.

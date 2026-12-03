@@ -42,6 +42,8 @@ For a generation with parents, iterate `ancestry(root, [identity])` and read
 the same partition from each returned dataset once. Keep the dataset ID with
 its game ID when joining source records across generations.
 
+See [model training and export](model-training.md) for fit and resume commands.
+
 ## Generate and publish
 
 Build the training-only PyO3 module from a clean Git checkout with the

@@ -1,0 +1,153 @@
+# Chess model training and export
+
+Use the verified datasets from [Training datasets](training-data.md). The
+[learned-evaluation program](learned-evaluation.md#first-chess-evaluator)
+defines the reference features, targets and arithmetic. The trainer fits one
+shared sparse transformer and a mover-first linear head. Its width is a
+setting. The 64-lane synthetic fixture gives native inference a fixed parity
+case. Campaign architecture, data volume and compute come from measured
+comparisons.
+
+## Run the fixture
+
+Use Python 3.13 and the locked CPU environment. Run these commands from the
+repository root. Use the same `WORK` across fit and resume. The fixture uses
+21 training rows, 30 validation rows and 22 test rows.
+
+```sh
+python -m pip install uv==0.12.18
+uv sync --project tools/learning --locked
+WORK=$(mktemp -d)
+DATASET=$(cat tools/learning/fixture/dataset-id)
+uv run --project tools/learning --no-sync python -m tools.learning.cli fetch \
+  --root "$WORK/datasets" "$DATASET"
+uv run --project tools/learning --no-sync python -m tools.learning.train fit \
+  --root "$WORK" --settings tools/learning/fixture/training.json --stop-at-step 2
+uv run --project tools/learning --no-sync python -m tools.learning.train fit \
+  --root "$WORK" --settings tools/learning/fixture/training.json --resume
+```
+
+The settings require a root `dataset` ID, `seed`, `width` (1 to 1,024),
+`batch_size`, `epochs` and `threads`. The trainer reads the root's verified
+ancestry once, oldest first, and preserves the split of every row. The
+optional `learning_rate` defaults to 0.001 (Adam). `outcome_weight` defaults to
+0.25, with the remaining weight on the teacher probability. `patience` counts
+validation passes without improvement. Zero disables early stopping.
+`checkpoint_batches` sets an additional checkpoint interval. Zero saves at
+validation boundaries and explicit pauses. For labels from a learned engine,
+identify the producing `parent_generation` and `parent_model`. For a
+classical parent, give its generation ID and a null `parent_model`.
+
+A training ID hashes the canonical settings, dataset lineage, trainer source
+hashes, dependency lock and CPU/Python/PyTorch runtime. Keep the same pinned
+image and machine type when resuming in Batch. The checkpoint saves the model,
+Adam state, PyTorch random state, epoch, data cursor and validation history.
+The seed and epoch reconstruct the sample order. Publication at an interval,
+at the end of each epoch, and at `--stop-at-step` gives a complete checkpoint.
+The trainer resumes from the latest published manifest. After an interruption
+between checkpoints it repeats the subsequent batches in the same order.
+Bitwise repeatability is checked within one runtime. PyTorch describes the
+limits across builds and machine types. [PyTorch reproducibility](https://docs.pytorch.org/docs/2.9/notes/randomness.html)
+
+The lowest validation loss selects the checkpoint, with the earlier step
+winning a tie. After the final checkpoint records the selection, the trainer
+loads the selected weights, exports them and reads the test split to measure
+float loss. The CLI result gives the validation history, selected checkpoint,
+test loss, model SHA-256 and export ID. Model qualification uses playing
+strength as specified in the learning program.
+
+## Model file for Rust
+
+The model is a little-endian binary identified by the SHA-256 of all bytes.
+Read the following fields in order. Format 1 has a 44-byte fixed header.
+
+| Field | Type | Value |
+| --- | --- | --- |
+| Magic | 8 bytes | `MSHNNUE` followed by a zero byte |
+| Format version | u32 | 1 |
+| Input count | u32 | 768 |
+| Transformer width | u32 | 1 through 1,024 |
+| First-layer scale | u32 | 127 |
+| Head scale | u32 | 64 |
+| Head bias scale and output divisor | u32 | 8,128 |
+| Absolute score limit | u32 | 20,000 cp |
+| Payload bytes | u32 | `2 * (768 + 3) * width + 4` |
+| Rules-profile byte length | u16 | Length of `mshogi.chess.match.v1` |
+| Encoding byte length | u16 | Length of `mshogi.chess.piece-square-768.v1` |
+| Rules profile, then feature encoding | UTF-8 bytes | Exact strings from above, with no terminators |
+| Transformer weights | i16 array | Feature-index order, width lanes per feature |
+| Transformer bias | i16 array | Width lanes |
+| Head weights | i16 array | Width mover lanes, then width opponent lanes |
+| Head bias | i32 | One value |
+
+Sum each perspective's rows and bias in 32 bits and clip lanes to [0,127] at
+readout. Use a 64-bit head dot product and add the bias before dividing by
+8,128. Export and readout round to nearest with ties away from zero. Clamp
+the final score to ±20,000 cp. Import requires the expected whole-file digest,
+header values and exact payload length.
+
+The committed [synthetic model](../../tools/learning/fixture/synthetic.nnue)
+and [known answers](../../tools/learning/fixture/synthetic-vectors.json) cover
+both mover orders, signed half ties, and activation and output clipping. Each
+case gives a FEN, the expected ordered feature vectors and an integer score.
+Use direct inference for these cases. Normal search uses the classical
+endgame evaluator on boards with five or fewer pieces. Reproduce the two
+files with `python -m tools.learning.train synthetic --out DIR` in the locked
+environment. [Integer PyTorch reference](../../tools/learning/network.py)
+
+## Publish and retrieve
+
+For learning assets that must survive the job, use `fit --publish`. It fetches
+its dataset lineage and publishes checkpoints and exports to the
+[durable learning store](learned-evaluation.md#durable-learning-assets). A root
+passed to `fit` without `--publish` holds local files for tests. An immutable
+asset's manifest is published last, after its files. The reader verifies each
+file's SHA-256 and length. Identical retries reuse the existing bytes.
+
+The same model binary can result from different training runs. Its base
+manifest identifies the bytes, format and dimensions. Each export manifest
+binds those bytes to a training ID, configuration, parent, datasets, selected
+checkpoint and losses. Use the model SHA-256 and export ID together to retrieve
+it with `fetch-model --root DIR MODEL_SHA EXPORT_ID`. The model is saved at
+`DIR/models/MODEL_SHA/model.nnue`. `fetch-checkpoint --root DIR TRAINING_ID STEP`
+retrieves the recorded state and settings at a specific step.
+
+Use `record-generation --root DIR --record RECORD.json --publish` to preserve
+an engine build and its role. The JSON object has these fields.
+
+| Field | Value |
+| --- | --- |
+| `status` | `baseline`, `candidate` or `qualified` |
+| `engine_revision` | Full Git revision of the engine |
+| `parent_generation` | Record ID of the parent, or null |
+| `candidate_generation` | Candidate record ID for a qualification, or null |
+| `model` | `{"sha256":"…","export_id":"…"}` for a learned engine, or null for a baseline |
+| `datasets` | Exact dataset lineage IDs from the export, in order (empty for a classical baseline) |
+| `settings` | Engine build and match settings needed to reproduce this generation |
+| `match` | Short qualification result with the frozen opponent and match evidence IDs, or null |
+
+For a classical baseline, pass `--engine PATH` to preserve the executable.
+Record the build target in `settings`. A qualification record keeps the linked
+candidate's engine revision, model, ancestry and settings. Publish it after
+qualification with the new match result. `fetch-generation --root DIR ID`
+retrieves the record and the baseline executable if present. Follow the model
+and checkpoint IDs in the retrieved manifests to restore the other files.
+
+## Run on Google Cloud Batch
+
+Use the existing [experiment setup](../experiments/gcp-novice-setup.md) and
+[Batch configuration](../../tools/experiments/gcp.py). Use Cloud Build with
+`tools/learning/Dockerfile` and a digest-pinned Python 3.13 base image. Pin the
+trainer image by its resulting SHA-256 when creating the job. The container
+environment contains the locked CPU trainer and Cloud Storage client. The
+worker fetches verified dataset shards and publishes each complete checkpoint
+as it runs. A Batch retry starts from the most recent published checkpoint.
+
+Upload the exact settings file with a create-only write to the run's manifest
+URI. Generate a one-task Batch request with
+`python -m tools.learning.train batch-spec --settings SETTINGS.json --manifest GS_URI --image IMAGE_AT_DIGEST --cloud CLOUD.json > batch.json`.
+The request uses the existing cloud configuration fields. The worker verifies
+the settings digest before it trains. Submit with `gcloud batch jobs submit`
+using `batch.json`. Keep diagnostic outputs under `runs/<task-id>/`, and
+verify the VM is deleted when the job ends. The asset IDs printed by the
+worker retrieve its durable outputs after logs expire.

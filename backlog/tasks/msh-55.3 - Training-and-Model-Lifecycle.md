@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T10:15:00Z'
+updated_date: '2026-12-03T10:26:00Z'
 labels:
   - model:medium
   - effort:high
@@ -36,10 +36,20 @@ Successive generations need exact knowledge of the data and parent that produced
 - [ ] #6 Small training runs work locally for tests; campaigns run on Google Cloud Batch through the existing experiment tooling.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Train a configurable Chess sparse model with verified lineage, isolated split access, deterministic batches and resume. 2. Define the model wire format and integer parity fixture. 3. Add immutable checkpoint, model and generation records and a worker spec using the existing Batch transport. 4. Verify the small CPU fixture locally and in platform CI; record throughput, retrieval and the native handoff.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 MSH-55.1 design handoff. Own the trainer, integer export, reference output, checkpoint and generation records. MSH-55.4 owns native rejection. Demonstrate batched CPU training, restoration and digest-checked retrieval on a small fixture. Keep campaign sizing and qualification in MSH-55.5.
 
 MSH-55.2 fixture: read tools/learning/fixture/dataset-id and follow docs/m5/training-data.md to fetch all three verified splits. The reader needs no native extension. Use side-to-move teacher_cp and result_to_move, mover-first sparse inputs, and dataset ID plus game_id when joining replay sources. The fixture has 21/30/22 train/validation/test rows and is for lifecycle checks.
+
+Checkpoint on codex/msh-55.3-training-lifecycle. Implemented the CPU trainer, wire format, synthetic fixture, asset lifecycle and Batch worker. Next: verify the published fixture locally and in one C3 Batch task, then review and integrate.
+
+Batch fixture feasibility: 21 rows × 8 epochs, 30 validation rows × 8, 22 held-out rows. Local resume and export took under 1 s. The task performs no games or search, so game nodes, clocks, ply and wall limits do not apply. Allow 300 s for one c3-standard-4 worker and zero retries in this smoke check. At $0.201608/VM-hour, 15 minutes including setup is about $0.05. Allow $0.45 for image build and storage, under $0.50 total.
 <!-- SECTION:NOTES:END -->

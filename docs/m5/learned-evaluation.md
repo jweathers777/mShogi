@@ -82,8 +82,9 @@ admits and replays the game, searches through the existing Chess adapter,
 and returns mover-first sparse indices and typed labels. The piece-square
 index function in `mshogi-search` is shared with native evaluation work.
 See [training datasets](training-data.md) for generation, reservations,
-fixture retrieval and the trainer interface. The trainer and native neural
-inference follow in MSH-55.3 and MSH-55.4. The [Batch configuration](../../tools/experiments/gcp.py)
+fixture retrieval and the trainer interface. See [model training and
+export](model-training.md) for checkpoints, the wire format and Batch workers.
+Native neural inference follows in MSH-55.4. The [Batch configuration](../../tools/experiments/gcp.py)
 supports CPU C3 instances and digest-pinned images.
 
 For the bootstrap, play from seeded legal training openings. Take one
@@ -236,7 +237,7 @@ expiration. Keep temporary logs, screenshots and full match reports in
 | --- | --- |
 | `datasets/<dataset-id>/` | Split manifest, opening catalogs, game records needed for regeneration and compressed sample shards. Record seeds, source revision, engine identity, search settings, schema, split and checksums. |
 | `checkpoints/<training-id>/<step>/` | Weights, optimizer state, random state, data cursor and configuration needed to resume the published checkpoint. |
-| `models/<model-sha256>/` | Exact exported weights and a manifest identifying their encoding, profile, source datasets and checkpoint. |
+| `models/<model-sha256>/` | Exact exported weights and their format manifest. Each `exports/<export-id>/` record identifies source datasets, training, parent and checkpoint. |
 | `generations/<generation-id>/` | Immutable records of baseline, candidate and qualification decisions with parent IDs, engine build, model, datasets, settings and a short match result. Preserve the frozen classical executable or its verified build artifact here too. |
 
 Identify datasets by the digest of a manifest listing its shard hashes,

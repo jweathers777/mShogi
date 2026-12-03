@@ -9,3 +9,6 @@ docs/**/*.log
 
 # Local run output; never committed (see AGENTS.md)
 /runs/
+
+# Local environment for the offline Chess trainer.
+/tools/learning/.venv/

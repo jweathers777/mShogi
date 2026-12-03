@@ -106,7 +106,7 @@ class BootstrapTests(unittest.TestCase):
             )
         )
         store['clock-density.json'] = encode({'slots': 2})
-        cfg = dict(extension_series='base', image='pinned-image')
+        cfg = dict(extension_series='base', image='pinned-image', openings_sha256='catalog')
         with (
             patch.object(
                 matches, 'stage_players', return_value=[{'model_identity': 'child'}, {}]
@@ -130,7 +130,7 @@ class BootstrapTests(unittest.TestCase):
             self.assertEqual((record['slots'], record['parity']['model']), (2, 'child'))
             self.assertEqual(performance.verify_child(store, cfg, Path('.'), evidence), record)
             with self.assertRaisesRegex(ValueError, 'different model or configuration'):
-                performance.verify_child(store, cfg | {'image': 'changed'}, Path('.'), evidence)
+                performance.verify_child(store, cfg | {'openings_sha256': 'changed'}, Path('.'), evidence)
         self.assertEqual(decode(store['clock-density.json']), {'slots': 2})
 
     def test_batch_count_uses_declared_distribution_not_a_second_independent_stride(self):

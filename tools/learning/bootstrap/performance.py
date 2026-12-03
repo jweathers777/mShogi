@@ -220,8 +220,12 @@ def verify_child(store, cfg, work, evidence):
     key = f'diagnostics/{name}/performance.json'
     if evidence.exists(key):
         found = decode(evidence.get(key))
-        if (found['parity']['model'], found['slots'], found['image']) != (
-            players[0]['model_identity'], slots, cfg['image']
+        if (
+            found['parity']['model'] != players[0]['model_identity']
+            or found['slots'] != slots
+            or found['image'] != cfg['image']
+            or found['openings_sha256'] != cfg['openings_sha256']
+            or found['extension_series'] != cfg['extension_series']
         ):
             raise ValueError('child diagnostic belongs to a different model or configuration')
         return found
@@ -240,6 +244,8 @@ def verify_child(store, cfg, work, evidence):
         slots=slots,
         cpu=cpu[:slots],
         image=cfg['image'],
+        openings_sha256=cfg['openings_sha256'],
+        extension_series=cfg['extension_series'],
         fixed_work={str(slots): observed},
     )
     assets.put(evidence, key, encode(result))

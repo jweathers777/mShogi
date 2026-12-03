@@ -4,7 +4,7 @@ title: Classical Bootstrapping
 status: Ready
 assignee: []
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T09:19:00Z'
+updated_date: '2026-12-03T09:21:00Z'
 labels:
   - model:large
   - effort:high
@@ -42,4 +42,6 @@ Without external teachers, mShogi's classical Chess engine is the first source o
 MSH-55.1 contains the first reference estimate for bootstrap and formal qualification. Obtain John's decision on the revised proposal before launch. Freeze the classical executable for both roles, use data from MSH-55.2, train/export via MSH-55.3, and test the MSH-55.4 engine at equal clocks. Keep samples, checkpoints, and verified match pairs so budget pauses resume at the next unused seed or training step.
 
 2026-12-03 (John): Let the evidence determine model capacity, corpus size and teacher search effort. The MSH-55.1 estimate is cost context for one possible configuration. Give it the same standing as other plausible configurations. Choose a different scale if the evidence supports it, including materially more compute if it offers a credible path to practical gains. No campaign budget has been approved.
+
+2026-12-03 (John): Compare the original MSH-55.1 reference, the independent reviewer's $100–$150 campaign, and any better-supported configuration. The larger option is one coherent campaign with several million diverse positions, deeper mShogi teacher search, wider NNUE transformers or extra nonlinear layers, and promising models trained on the same reusable corpus. Choose CPU or GPU from measured cost efficiency. Consider formal qualification at 60+0.6 or longer, with controls chosen for practical equal-time play. Reuse generated data and checkpoints in later training. Evaluate whether more compute would help most with coverage, label quality, model capacity, or a more representative strength match. Present one evidence-led recommendation with feasibility, costs, and stopping criteria. $100–$150 is a range to consider, subject to a revised proposal and John's approval.
 <!-- SECTION:NOTES:END -->

@@ -77,15 +77,14 @@ fits integer classical weights. The richer [experiment projection](experiments.m
 already binds a move to its full pre-move record, search observation and final
 result, when available. It can supply checked examples for the learning path.
 
-MSH-55.2 adds a training-only PyO3 module with a batch interface to Rust. Rust admits and replays the
-game, searches through the existing Chess adapter, and encodes a batch of
-positions. Python gets sparse indices and typed labels. Keep the Chess index
-function in Rust where both this binding and the search position can call it.
-Test square orientation and feature IDs against hand-calculated positions,
-including Black to move. The existing tree has no training binding, neural
-trainer, model loader or neural inference. The Batch tool supports CPU C3
-instances and digest-pinned images. Its current strength command list needs
-learning operations for generation and training. [Batch configuration](../../tools/experiments/gcp.py) and [strength worker](../../tools/strength/batch.py)
+The training-only PyO3 module exposes batch generation and encoding. Rust
+admits and replays the game, searches through the existing Chess adapter,
+and returns mover-first sparse indices and typed labels. The piece-square
+index function in `mshogi-search` is shared with native evaluation work.
+See [training datasets](training-data.md) for generation, reservations,
+fixture retrieval and the trainer interface. The trainer and native neural
+inference follow in MSH-55.3 and MSH-55.4. The [Batch configuration](../../tools/experiments/gcp.py)
+supports CPU C3 instances and digest-pinned images.
 
 For the bootstrap, play from seeded legal training openings. Take one
 pre-move position from each two-ply interval with a seeded choice of offset.

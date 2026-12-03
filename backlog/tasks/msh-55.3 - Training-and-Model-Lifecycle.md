@@ -4,7 +4,7 @@ title: Training and Model Lifecycle
 status: Ready
 assignee: []
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-02T19:34:00Z'
+updated_date: '2026-12-03T09:40:00Z'
 labels:
   - model:medium
   - effort:high
@@ -39,4 +39,6 @@ Successive generations need exact knowledge of the data and parent that produced
 
 <!-- SECTION:NOTES:BEGIN -->
 MSH-55.1 design handoff. Own the trainer, integer export, reference output, checkpoint and generation records. MSH-55.4 owns native rejection. Demonstrate batched CPU training, restoration and digest-checked retrieval on a small fixture. Keep campaign sizing and qualification in MSH-55.5.
+
+MSH-55.2 fixture: read tools/learning/fixture/dataset-id and follow docs/m5/training-data.md to fetch all three verified splits. The reader needs no native extension. Use side-to-move teacher_cp and result_to_move, mover-first sparse inputs, and dataset ID plus game_id when joining replay sources. The fixture has 21/30/22 train/validation/test rows and is for lifecycle checks.
 <!-- SECTION:NOTES:END -->

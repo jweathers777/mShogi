@@ -73,7 +73,7 @@ def split_samples(db, writers, counts):
         counts[part] += 1
 
 
-def generate(root, opening_path, reserved_path, settings, seed, parents=(), parent_generation=None, batch_size=8):
+def generate(root, opening_path, reserved_path, settings, seed, parents=(), parent_generation=None, batch_size=8, *, game_batches=None):
     import mshogi_learning as native
     if batch_size < 1 or not 0 <= seed < 2**64:
         raise ValueError('expected a positive batch size and an unsigned 64-bit seed')
@@ -88,13 +88,13 @@ def generate(root, opening_path, reserved_path, settings, seed, parents=(), pare
         db = sqlite3.connect(staging / 'inputs.sqlite')
         try:
             return build(db, staging, root, native, openings, reserved, origin, reservation, settings,
-                         seed, parents, parent_generation, batch_size)
+                         seed, parents, parent_generation, batch_size, game_batches)
         finally:
             db.close()
 
 
 def build(db, staging, root, native, openings, reserved, origin, reservation, settings, seed,
-          parents, parent_generation, batch_size):
+          parents, parent_generation, batch_size, game_batches=None):
     writers = {kind: Shards(staging, kind) for kind in KINDS}
     counts = collections.Counter()
     skips = collections.Counter()
@@ -150,7 +150,10 @@ def build(db, staging, root, native, openings, reserved, origin, reservation, se
             allowed.append(opening)
             keys.append(key.hex())
             seeds.append(int(digest(encode([seed, opening['id']]))[:16], 16))
-        games = native.generate_games([position(row) for row in allowed], seeds, settings)
+        # Parallel workers can supply their verified original games in catalog
+        # order. Reservations, ancestry and deduplication still run globally.
+        games = (native.generate_games([position(row) for row in allowed], seeds, settings)
+                 if game_batches is None else game_batches(allowed, seeds))
         for opening, game, game_seed, key in zip(allowed, games, seeds, keys, strict=True):
             family = opening['family']
             part = partition(family)

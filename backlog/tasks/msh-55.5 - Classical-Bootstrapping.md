@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T13:34:00Z'
+updated_date: '2026-12-03T13:47:00Z'
 labels:
   - model:large
   - effort:high
@@ -116,4 +116,6 @@ John's December 3 instruction reopened the architecture, data and spending choic
 Planning checks passed for the six local documentation links, open acceptance criteria, costs, topology and game limits, and the paired-test arithmetic. Backlog doctor and whitespace checks passed. The repository check selected no product suites. The existing absolute hook path points to an executable, byte-identical project hook.
 
 John approved the campaign in fb216d5 and the US$93 total cap and directed execution. Branch codex/msh-55.5-classical-bootstrap. Next: build and archive the frozen classical source and prepare the opening reservations and generation workers.
+
+Execution checkpoint on codex/msh-55.5-classical-bootstrap. Verified the pinned 34,700-line CC0 archive and parser output in learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/. The book has about 4,947 eight-ply/transposition families. Preassign 40% of book families to match screening and fill with seeded 16-ply lines to retain enough disjoint training roots. Native catalog, deterministic parallel production and ordered merge path are in progress. Frozen Cloud Build 466fc885 is active. Two earlier attempts stopped at archive ownership and system-managed pip, corrected in the active build. Historical build usage under $0.10 before this build. Next: verify pinned image, run catalog and production calibration, then the 256-training-game audit.
 <!-- SECTION:NOTES:END -->

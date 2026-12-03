@@ -101,6 +101,14 @@ def main():
                 if cfg['operation'] == 'fit'
                 else fitting.diagnostics(store, cfg, Path(temp), evidence)
             )
+        elif cfg['operation'] == 'fixed-work-result' and index == 0:
+            from .decision import fixed_work
+
+            result = fixed_work(store, cfg, Path(temp), GCSStore(cfg['evidence']))
+        elif cfg['operation'] == 'density-decision' and index == 0:
+            from .performance import settle
+
+            result = settle(store, cfg, Path(temp), GCSStore(cfg['evidence']))
         elif cfg['operation'] == 'formal-finish' and index == 0:
             from .formal import finish
 

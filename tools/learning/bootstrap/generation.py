@@ -43,11 +43,8 @@ def audit_end(starts):
     raise ValueError('fewer than 256 training trajectories')
 
 
-def play_one(task):
-    import mshogi_learning as native
-
-    index, opening, strong, teacher = task
-    limits = dict(
+def settings(strong, teacher):
+    return dict(
         play_nodes=16384 if strong else 4096,
         play_depth=10 if strong else 8,
         teacher_nodes=teacher,
@@ -55,9 +52,67 @@ def play_one(task):
         max_plies=500,
         table_mb=4,
     )
+
+
+def game_source(revision, opening, limits):
+    return digest(encode(dict(revision=revision, opening=opening, settings=limits)))
+
+
+def play_one(task):
+    import mshogi_learning as native
+
+    index, opening, strong, teacher = task
+    limits = settings(strong, teacher)
     seed = int(digest(encode([SEED, opening['id']]))[:16], 16)
     (game,) = native.generate_games([generate.position(opening)], [seed], limits)
-    return dict(index=index, opening_id=opening['id'], seed=seed, settings=limits, game=game)
+    return dict(
+        index=index,
+        opening_id=opening['id'],
+        seed=seed,
+        settings=limits,
+        game=game,
+        source_sha256=game_source(native.REVISION, opening, limits),
+    )
+
+
+def check_game(row, index, op, limits, revision, *, verify_original=False):
+    expected = game_source(revision, op, limits)
+    seed = int(digest(encode([SEED, op['id']]))[:16], 16)
+    if (row['index'], row['opening_id'], row['settings'], row['seed']) != (
+        index,
+        op['id'],
+        limits,
+        seed,
+    ):
+        raise ValueError(f'game identity or full settings differ at {index}')
+    if row.get('source_sha256') == expected:
+        return expected
+    if 'source_sha256' in row or not verify_original:
+        raise ValueError(
+            f'game uses a different opening, revision or production setting at {index}'
+        )
+    # The initial image recorded original moves and native features before it
+    # recorded a per-game source hash. Replay those frozen observations once.
+    import mshogi_learning as native
+
+    game = row['game']
+    root = generate.position(op)
+
+    def history(plies):
+        return dict(root, moves=root.get('moves', []) + game['moves'][:plies])
+
+    samples = game['samples']
+    observed = native.encode_roots(
+        [history(sample['ply']) for sample in samples] + [history(len(game['moves']))]
+    )
+    if any(
+        sample['inputs'] != list(inputs)
+        for sample, inputs in zip(samples, observed[:-1], strict=True)
+    ):
+        raise ValueError(
+            f'original samples disagree with replay from the declared opening at {index}'
+        )
+    return expected
 
 
 def encoded(rows):
@@ -150,14 +205,8 @@ def produce(store, cfg, task_index):
                         cfg.get('force_strong', False),
                     )
                 )
-                if len(rows) != len(expected) or any(
-                    row['index'] != ix
-                    or row['opening_id'] != op['id']
-                    or row['settings']['teacher_nodes'] != tier
-                    or row['settings']['play_nodes'] != (16384 if high else 4096)
-                    for row, (ix, op, high, tier) in zip(rows, expected, strict=True)
-                ):
-                    raise ValueError(f'previous slice differs at {i}')
+                for row, (ix, op, high, tier) in zip(rows, expected, strict=True):
+                    check_game(row, ix, op, settings(high, tier), cfg['revision'])
             else:
                 work = tasks(
                     starts,

@@ -101,6 +101,32 @@ def cluster(values):
     )
 
 
+def arm_comparison(rows):
+    by_family = collections.defaultdict(lambda: collections.defaultdict(list))
+    for family, strong, value in rows:
+        by_family[family][strong].append(value)
+    weak = {f: statistics.mean(v[False]) for f, v in by_family.items() if False in v}
+    strong = {f: statistics.mean(v[True]) for f, v in by_family.items() if True in v}
+    if not weak or not strong:
+        return dict(families=len(by_family), shared=0)
+    w, s = statistics.mean(weak.values()), statistics.mean(strong.values())
+    impact = [
+        ((weak[f] - w) / len(weak) if f in weak else 0)
+        - ((strong[f] - s) / len(strong) if f in strong else 0)
+        for f in by_family
+    ]
+    n = len(by_family)
+    shared = sorted(set(weak) & set(strong))
+    return dict(
+        weak_families=len(weak),
+        strong_families=len(strong),
+        shared=len(shared),
+        weak_minus_strong=w - s,
+        se=math.sqrt(n / (n - 1) * sum(x * x for x in impact)) if n > 1 else None,
+        matched=cluster((f, weak[f] - strong[f]) for f in shared),
+    )
+
+
 def summarize(rows):
     measures = collections.defaultdict(list)
     skipped = collections.Counter()

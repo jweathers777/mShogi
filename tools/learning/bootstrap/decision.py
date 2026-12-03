@@ -4,15 +4,60 @@ from concurrent.futures import ThreadPoolExecutor
 import math
 import statistics
 
-from tools.experiments.core import decode, encode
+from tools.experiments.core import decode, digest, encode
 from tools.learning import assets, lifecycle
 from tools.strength import stats
 from . import generation
 
 
-def read_pairs(evidence, catalog, series, name, first, end, partition):
+def read_pairs(store, evidence, catalog, cfg, name, first, end, partition):
+    series = cfg['series']
+    raw = evidence.get(f'matches/{series}/{name}/configuration.json')
+    protocol = decode(raw)
+    if (
+        protocol['partition'],
+        protocol['candidate'],
+        protocol['openings_sha256'],
+        protocol['slots'],
+        protocol['image'],
+    ) != (
+        partition,
+        name,
+        cfg['openings_sha256'],
+        cfg['slots'],
+        cfg.get('match_image', cfg['image']),
+    ):
+        raise ValueError(
+            'batch evidence belongs to a different candidate, opening set, image or density'
+        )
+    controls = protocol['config']
+    model = decode(store.get(f'fits/{name}.json'))['run']['model_id']
+    baseline = decode(store.get('baseline.json'))['settings']
+    first_engine, second_engine = controls['engines']
+    if (
+        first_engine['model_identity'],
+        first_engine['model_sha256'],
+        second_engine['model_identity'],
+        second_engine['executable_sha256'],
+    ) != (model, model, baseline['evaluator'], baseline['binary_sha256']):
+        raise ValueError(
+            'comparison did not use the selected export and frozen classical executable'
+        )
+    equal_nodes = partition == 'performance'
+    expected_work = dict(nodes=50_000 if equal_nodes else None, depth=None, movetime_ms=None)
+    expected_clock = (
+        'untimed'
+        if equal_nodes
+        else {'increment': {'initial_ns': [60_000_000_000] * 2, 'increment_ns': 600_000_000}}
+    )
+    if controls['work'] != expected_work or controls['time_control'] != expected_clock:
+        raise ValueError('strength evidence uses the wrong effective clock or work limits')
+    identity = digest(raw)
+
     def read(i):
         row = decode(evidence.get(f'matches/{series}/{name}/{i:05}/pair.json'))
+        if row.get('configuration_sha256') != identity:
+            raise ValueError('pair does not belong to the requested measurement configuration')
         opening = catalog[partition][i]
         if (row['i'], row['opening'], row['family']) != (i, opening['id'], opening['family']):
             raise ValueError(f'wrong pair identity at {series}/{i}')
@@ -108,13 +153,21 @@ def investment(store, model):
     return dict(action='stop', coverage_gain=gain, generalization_gap=gap, paired_mismatch=mismatch)
 
 
+def fixed_work(store, cfg, work, evidence):
+    cat = generation.load_catalog(store, cfg)
+    result = {}
+    for name in cfg['candidates']:
+        rows = read_pairs(store, evidence, cat, cfg, name, cfg['first'], cfg['end'], 'performance')
+        result[name] = strength(rows)
+    assets.put(store, f'diagnostics/{cfg["series"]}.json', encode(result))
+    return result
+
+
 def development(store, cfg, work, evidence):
     cat = generation.load_catalog(store, cfg)
     names = cfg['candidates']
     results = {
-        name: read_pairs(
-            evidence, cat, cfg['series'], name, cfg['first'], cfg['end'], 'development'
-        )
+        name: read_pairs(store, evidence, cat, cfg, name, cfg['first'], cfg['end'], 'development')
         for name in names
     }
     speed = {}

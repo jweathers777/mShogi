@@ -7,12 +7,13 @@ from . import decision, generation
 
 
 class Observer:
-    def __init__(self, evidence, series, candidate, openings, limit):
+    def __init__(self, evidence, series, candidate, openings, limit, series_id):
         self.evidence = evidence
         self.series = series
         self.candidate = candidate
         self.openings = openings
         self.limit = limit
+        self.series_id = series_id
         self.next = 0
         self.counts = [0] * 5
         self.sprt = stats.Sprt(elo0=0, elo1=10, alpha=0.05, beta=0.05, min_pairs=30)
@@ -27,6 +28,8 @@ class Observer:
                 pair = decode(self.evidence.get(key))
             except FileNotFoundError:
                 return False
+            if pair.get('configuration_sha256') != self.series_id:
+                raise ValueError('formal pair uses a different measurement configuration')
             root = self.openings[self.next]
             if (pair['i'], pair['opening'], pair['family']) != (
                 self.next,
@@ -71,7 +74,7 @@ def finish(store, cfg, work, evidence):
     cat = generation.load_catalog(store, cfg)
     stop = decode(evidence.get(f'matches/{cfg["series"]}/stop.json'))
     rows = decision.read_pairs(
-        evidence, cat, cfg['series'], cfg['candidate'], 0, stop['prefix'], 'qualification'
+        store, evidence, cat, cfg, cfg['candidate'], 0, stop['prefix'], 'qualification'
     )
     result = decision.formal_prefix(rows)
     if result['decision'] != stop['decision'] or result['pentanomial'] != stop['pentanomial']:

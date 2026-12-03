@@ -9,7 +9,7 @@ import re
 import subprocess
 import time
 
-from tools.experiments.core import decode, encode, file_hash
+from tools.experiments.core import decode, digest, encode, file_hash
 from tools.learning import assets, lifecycle
 from . import generation
 
@@ -67,7 +67,14 @@ def config(label, opening, players, swap, nodes=None):
         schema_version=1,
         id=label,
         engines=players[::-1] if swap else players,
-        openings=[{k: v for k, v in opening.items() if k in ('id', 'fen', 'moves')}],
+        openings=[dict(id=opening['id'], fen=opening.get('fen'), moves=opening.get('moves', []))],
+        io=dict(
+            line_bytes=4096,
+            queued_lines=32,
+            transcript_bytes=262144,
+            stderr_bytes=16384,
+            command_bytes=4096,
+        ),
         paired=False,
         claim_policy='auto_claim',
         time_control=clock,
@@ -79,7 +86,42 @@ def config(label, opening, players, swap, nodes=None):
     )
 
 
+def portable(request, observed=None):
+    """Use actual file identities in place of ephemeral working paths."""
+    players = []
+    for i, engine in enumerate(request['engines']):
+        player = dict(engine)
+        executable = player.pop('path')
+        model = player.pop('model_path')
+        if observed is None:
+            player['executable_sha256'] = file_hash(executable)
+            player['model_sha256'] = file_hash(model) if model else None
+        else:
+            identity = observed[i]
+            player['executable_sha256'] = identity['executable']['sha256']
+            player['model_sha256'] = (identity['model'] or {}).get('sha256')
+        players.append(player)
+    return dict(request, engines=players)
+
+
+def bind(request, opening, swap, environment):
+    identity = digest(
+        encode(
+            dict(
+                config=portable(request),
+                family=opening['family'],
+                swapped=swap,
+                environment=environment,
+            )
+        )
+    )
+    request['id'] = 'bootstrap-' + identity
+    return identity
+
+
 def inspect(report, expected, swap, nodes):
+    if portable(report['config'], report['engine_identities']) != portable(expected):
+        raise ValueError('recorded match configuration differs from the requested game')
     (game,) = report['games']
     (summary,) = report['summaries']
     issues = []
@@ -124,6 +166,10 @@ def inspect(report, expected, swap, nodes):
                     and set(words[::2]) == {'wtime', 'btime', 'winc', 'binc'}
                     and all(x.isdecimal() for x in words[1::2])
                 )
+                if valid:
+                    clocks = dict(zip(words[::2], map(int, words[1::2]), strict=True))
+                    increment = expected['time_control']['increment']['increment_ns'] // 1_000_000
+                    valid = clocks['winc'] == clocks['binc'] == increment
             if not valid:
                 issues.append('wrong search limits')
         telemetry.append(
@@ -164,39 +210,115 @@ def validated(evidence, key, result):
     return result
 
 
-def game(evidence, key, work, opening, players, swap, cpu, nodes):
+def failed_attempt(evidence, key, request_id, opening, swap):
+    """A reviewed technical attempt remains in the audit trail even if work resumes."""
+    attempt = 1
+    while True:
+        prefix = f'{key}/attempts/{attempt}'
+        failure_key = prefix + '/failure.json'
+        if not evidence.exists(failure_key):
+            return prefix, None
+        raw = evidence.get(failure_key)
+        failure = decode(raw)
+        if failure['request_sha256'] != request_id:
+            raise ValueError(f'failed attempt belongs to a different match at {prefix}')
+        review_key = prefix + '/technical-review.json'
+        if not evidence.exists(review_key):
+            raise ValueError(f'inspect failed attempt at {prefix}')
+        review = decode(evidence.get(review_key))
+        if review.get('failure_sha256') != digest(raw) or not review.get('reason'):
+            raise ValueError(f'invalid failure disposition at {prefix}')
+        if review.get('disposition') == 'unscored':
+            return prefix, dict(
+                score=None,
+                issues=[],
+                flag_review=False,
+                stop='unscored_technical',
+                conclusion=None,
+                telemetry=[[], []],
+                opening=opening['id'],
+                family=opening['family'],
+                swapped=swap,
+                request_sha256=request_id,
+                failure_sha256=digest(raw),
+            )
+        if review.get('disposition') != 'retry-before-play' or not failure['proven_before_play']:
+            raise ValueError(f'only a verified pre-play failure can be retried at {prefix}')
+        attempt += 1
+
+
+def game(evidence, key, work, opening, players, swap, cpu, nodes, environment):
     local = work / key
     local.mkdir(parents=True, exist_ok=True)
     report = local / 'report.json'
     conf = local / 'config.json'
-    raw_key = f'{key}/report.json.gz'
+    request = config('bootstrap-' + opening['id'], opening, players, swap, nodes)
+    request_id = bind(request, opening, swap, environment)
     result_key = f'{key}/result.json'
     if evidence.exists(result_key):
-        return validated(evidence, key, decode(evidence.get(result_key)))
-    request = config('bootstrap-' + opening['id'], opening, players, swap, nodes)
+        previous = decode(evidence.get(result_key))
+        if previous.get('request_sha256') != request_id:
+            raise ValueError(f'cached result belongs to a different match at {key}')
+        return validated(evidence, key, previous)
+    attempt, unscored = failed_attempt(evidence, key, request_id, opening, swap)
+    if unscored is not None:
+        assets.put(evidence, result_key, encode(unscored))
+        return unscored
+    raw_key = f'{attempt}/report.json.gz'
     conf.write_bytes(encode(request))
     before = time.monotonic()
     env = dict(os.environ, MSHOGI_MODEL_DIR=str(work / 'models'))
     if evidence.exists(raw_key):
         report.write_bytes(gzip.decompress(evidence.get(raw_key)))
     else:
-        if evidence.exists(f'{key}/failure.txt'):
-            raise ValueError(f'resolve the failed clocked job at {key} before admitting a replay')
         command = ['taskset', '-c', str(cpu), RUNNER, 'run', str(conf), str(report)]
         try:
             subprocess.run(command, env=env, capture_output=True, check=True, timeout=600)
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-            assets.put(
-                evidence,
-                f'{key}/failure.txt',
-                str(exc).encode() + b'\n' + (exc.stderr or b'')[-4000:],
+        except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            partial = report.read_bytes() if report.is_file() else b''
+            if partial:
+                assets.put(
+                    evidence, attempt + '/partial-report.json.gz', gzip.compress(partial, mtime=0)
+                )
+            # A syscall that never launched taskset proves no game began. A
+            # controller exit or timeout with missing evidence cannot prove this.
+            preplay = isinstance(exc, OSError)
+            failure = dict(
+                request_sha256=request_id,
+                proven_before_play=preplay,
+                error=str(exc),
+                stderr=(getattr(exc, 'stderr', None) or b'')[-4000:].decode(errors='replace'),
+                partial_sha256=digest(partial) if partial else None,
             )
+            assets.put(evidence, attempt + '/failure.json', encode(failure))
             raise
         assets.put(evidence, raw_key, gzip.compress(report.read_bytes(), compresslevel=3, mtime=0))
-    subprocess.run([RUNNER, 'replay', str(report)], check=True, capture_output=True, timeout=180)
-    data = decode(report.read_bytes())
-    result = inspect(data, request, swap, nodes)
+    try:
+        subprocess.run(
+            [RUNNER, 'replay', str(report)], check=True, capture_output=True, timeout=180
+        )
+        result = inspect(decode(report.read_bytes()), request, swap, nodes)
+    except (
+        OSError,
+        ValueError,
+        TypeError,
+        KeyError,
+        IndexError,
+        subprocess.SubprocessError,
+    ) as exc:
+        failure = dict(
+            request_sha256=request_id,
+            proven_before_play=False,
+            error=str(exc),
+            stage='report-verification',
+            report_key=raw_key,
+            report_sha256=file_hash(report),
+        )
+        assets.put(evidence, attempt + '/failure.json', encode(failure))
+        raise
     result.update(
+        request_sha256=request_id,
+        report_key=raw_key,
         opening=opening['id'],
         family=opening['family'],
         swapped=swap,
@@ -217,6 +339,21 @@ def run(store, cfg, work, index, evidence):
     if not 1 <= count <= len(cpus):
         raise ValueError('requested clock density exceeds exposed physical cores')
     players = stage_players(store, work, cfg['candidate'])
+    environment = dict(
+        image=cfg['image'], slots=count, runner_sha256=file_hash(RUNNER), partition=cfg['partition']
+    )
+    defaults = config('series', dict(id='catalog', moves=[]), players, False, cfg.get('nodes'))
+    protocol = dict(
+        environment,
+        candidate=cfg['candidate'],
+        openings_sha256=cfg['openings_sha256'],
+        config=portable(defaults),
+    )
+    protocol_raw = encode(protocol)
+    series_id = digest(protocol_raw)
+    assets.put(
+        evidence, f"matches/{cfg['series']}/{cfg['candidate']}/configuration.json", protocol_raw
+    )
     formal_plan = None
     if cfg['partition'] == 'qualification':
         from . import formal
@@ -227,7 +364,12 @@ def run(store, cfg, work, index, evidence):
         rows = []
         observer = (
             formal.Observer(
-                evidence, cfg['series'], cfg['candidate'], openings, formal_plan['maximum']
+                evidence,
+                cfg['series'],
+                cfg['candidate'],
+                openings,
+                formal_plan['maximum'],
+                series_id,
             )
             if formal_plan
             else None
@@ -247,10 +389,12 @@ def run(store, cfg, work, index, evidence):
                     swap,
                     cpus[slot],
                     cfg.get('nodes'),
+                    environment,
                 )
                 pair.append(r['score'])
             score = None if None in pair else sum(pair) / 2
             result = dict(
+                configuration_sha256=series_id,
                 i=i,
                 opening=openings[i]['id'],
                 family=openings[i]['family'],

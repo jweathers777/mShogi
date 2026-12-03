@@ -158,9 +158,11 @@ def integer_parity(work, player, roots):
 
 
 def measure(store, cfg, work, index, evidence):
+    entry = time.monotonic()
     cat = generation.load_catalog(store, cfg)
     name = cfg['candidates'][index]
-    result_key = f'diagnostics/{name}/performance.json'
+    attempt = cfg.get('attempt', 1)
+    result_key = f'diagnostics/{name}/density-attempt-{attempt}.json'
     if evidence.exists(result_key):
         return decode(evidence.get(result_key))
     players = matches.stage_players(store, work, name)
@@ -207,66 +209,147 @@ def measure(store, cfg, work, index, evidence):
             if evidence.exists(key):
                 blocks[count].append(decode(evidence.get(key)))
                 continue
-            prefix = f'matches/{series}/{name}/{rep*2:05}/0'
-            if evidence.exists(prefix + '/report.json.gz'):
+            prefix = f'matches/{series}/{name}/'
+            if evidence.list(prefix):
                 raise ValueError('incomplete timing block; use a new diagnostic attempt')
             start = time.monotonic()
             matches.run(store, settings, work, 0, evidence)
             seconds = time.monotonic() - start
             by_engine = [[], []]
-            flags = []
+            flags = 0
+            valid = 0
             for j in range(rep * 2, rep * 2 + 2):
+                prefix = f'matches/{series}/{name}/{j:05}'
+                pair = decode(evidence.get(prefix + '/pair.json'))
+                admitted = pair['pair_score'] is not None
+                valid += int(admitted)
                 for swap in range(2):
-                    r = decode(evidence.get(f'matches/{series}/{name}/{j:05}/{swap}/result.json'))
-                    if r['score'] is None:
-                        raise ValueError('incomplete performance pair')
-                    flags.append(r['flag_review'])
-                    for i, turns in enumerate(r['telemetry']):
-                        by_engine[i].extend(t[0] for t in turns)
-            block = dict(seconds=seconds, depths=by_engine, flags=sum(flags), pairs=2)
+                    r = decode(evidence.get(f'{prefix}/{swap}/result.json'))
+                    flags += int(r['flag_review'])
+                    if admitted:
+                        for i, turns in enumerate(r['telemetry']):
+                            by_engine[i].extend(t[0] for t in turns)
+            block = dict(seconds=seconds, depths=by_engine, flags=flags, pairs=valid)
             assets.put(evidence, key, encode(block))
             blocks[count].append(block)
-    timing = {}
-    for count, rows in blocks.items():
-        seconds = sum(b['seconds'] for b in rows)
-        timing[count] = dict(
-            seconds=seconds,
-            depth=[statistics.median(v for b in rows for v in b['depths'][i]) for i in range(2)],
-            flags=sum(b['flags'] for b in rows),
-            pairs=sum(b['pairs'] for b in rows),
-        )
-    comparison = dict(recommended=1)
-    if 2 in timing:
-        nps = {
-            k: [statistics.median(r['nps'] for r in side) for side in sample]
-            for k, sample in observed.items()
-        }
-        ratio = [b / a for a, b in zip(nps[1], nps[2], strict=True)]
-        speedup = timing[1]['seconds'] / timing[2]['seconds']
-        relative = ratio[0] / ratio[1]
-        fair = (
-            min(ratio) >= 0.95
-            and abs(relative - 1) <= 0.03
-            and speedup > 1
-            and timing[2]['flags'] <= timing[1]['flags']
-            and min(b - a for a, b in zip(timing[1]['depth'], timing[2]['depth'], strict=True))
-            >= -1
-        )
-        comparison = dict(
-            recommended=2 if fair else 1, speedup=speedup, nps_ratio=ratio, relative=relative
-        )
     parity = integer_parity(work, players[0], cat['performance'])
-    if index == 0:
+    if cfg.get('classical_diagnostics', index == 0):
         classical = diagnostics(evidence, work, 'classical', players[1:])
         assets.put(evidence, 'diagnostics/classical/summary.json', encode(classical))
     result = dict(
         parity=parity,
         candidate=name,
         cpu=cpu,
-        timing=timing,
-        comparison=comparison,
+        attempt=attempt,
+        blocks=blocks,
         fixed_work=observed,
         diagnostics=diagnostics(evidence, work, name, players),
     )
+    result['worker_seconds'] = time.monotonic() - entry
     assets.put(evidence, result_key, encode(result))
-    return dict(name=name, comparison=comparison, timing=timing, diagnostics=result['diagnostics'])
+    return dict(
+        name=name,
+        attempt=attempt,
+        worker_seconds=result['worker_seconds'],
+        diagnostics=result['diagnostics'],
+    )
+
+
+def density_evidence(attempts, allocations):
+    if len(attempts) != len(allocations) or not attempts:
+        raise ValueError('each attempt needs a measured allocation lifetime')
+    fixed = {}
+    blocks = {}
+    overhead = 0
+    for attempt, allocation in zip(attempts, allocations, strict=True):
+        if allocation['seconds'] < attempt['worker_seconds'] or not allocation['job']:
+            raise ValueError('invalid allocation lifetime or missing Batch job')
+        overhead += allocation['seconds'] - attempt['worker_seconds']
+        for k, observed in attempt['fixed_work'].items():
+            fixed.setdefault(k, [[], []])
+            for side, samples in enumerate(observed):
+                fixed[k][side].extend(samples)
+            blocks.setdefault(k, []).extend(attempt['blocks'][k])
+    metrics = {}
+    for k, data in blocks.items():
+        seconds = sum(b['seconds'] for b in data)
+        pairs = sum(b['pairs'] for b in data)
+        depths = [[v for b in data for v in b['depths'][i]] for i in range(2)]
+        metrics[k] = dict(
+            seconds=seconds,
+            valid_pairs=pairs,
+            flags=sum(b['flags'] for b in data),
+            planned_pairs=2 * len(data),
+            median_depth=[statistics.median(v) if v else None for v in depths],
+            median_nps=[statistics.median(r['nps'] for r in side) for side in fixed[k]],
+            valid_pairs_per_vm_hour_including_startup=3600 * pairs / (seconds + overhead),
+        )
+    comparison = dict(recommended=1)
+    if '2' in metrics:
+        solo, packed = metrics['1'], metrics['2']
+        ratios = [b / a for a, b in zip(solo['median_nps'], packed['median_nps'], strict=True)]
+        relative = ratios[0] / ratios[1]
+        # Both deployment alternatives incur the same observed startup and teardown.
+        throughput_gain = (
+            packed['valid_pairs_per_vm_hour_including_startup']
+            / solo['valid_pairs_per_vm_hour_including_startup']
+            if solo['valid_pairs']
+            else 0
+        )
+        conservative_gain = (
+            packed['valid_pairs_per_vm_hour_including_startup']
+            / (3600 * solo['valid_pairs'] / solo['seconds'])
+            if solo['valid_pairs']
+            else 0
+        )
+        complete = all(
+            m['valid_pairs'] > 0 and None not in m['median_depth'] for m in (solo, packed)
+        )
+        fair = (
+            complete
+            and min(ratios) >= 0.95
+            and abs(relative - 1) <= 0.03
+            and throughput_gain > 1
+            and packed['planned_pairs'] - packed['valid_pairs']
+            <= solo['planned_pairs'] - solo['valid_pairs']
+            and packed['flags'] <= solo['flags']
+            and min(
+                b - a for a, b in zip(solo['median_depth'], packed['median_depth'], strict=True)
+            )
+            >= -1
+        )
+        comparison = dict(
+            recommended=2 if fair else 1,
+            throughput_ratio=throughput_gain,
+            conservative_throughput_ratio=conservative_gain,
+            nps_ratio=ratios,
+            relative_nps_ratio=relative,
+        )
+    return dict(
+        comparison=comparison,
+        timing=metrics,
+        fixed_work=fixed,
+        allocations=allocations,
+        startup_teardown_upper_seconds=overhead,
+        mixed_valid_pairs_per_allocation_hour=3600
+        * sum(m['valid_pairs'] for m in metrics.values())
+        / sum(a['seconds'] for a in allocations),
+    )
+
+
+def settle(store, cfg, work, evidence):
+    results = {}
+    for name, allocations in cfg['allocations'].items():
+        attempts = [
+            decode(evidence.get(f'diagnostics/{name}/density-attempt-{a["attempt"]}.json'))
+            for a in allocations
+        ]
+        identities = {a['parity']['model'] for a in attempts}
+        if len(identities) != 1 or len({a['attempt'] for a in attempts}) != len(attempts):
+            raise ValueError('density comparison mixes models or repeats an attempt')
+        result = density_evidence(attempts, allocations)
+        assets.put(evidence, f'diagnostics/{name}/performance.json', encode(result))
+        results[name] = result['comparison']
+    conclusion = dict(slots=min(r['recommended'] for r in results.values()), by_candidate=results)
+    assets.put(store, 'clock-density.json', encode(conclusion))
+    return conclusion

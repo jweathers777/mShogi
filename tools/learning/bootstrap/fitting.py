@@ -12,7 +12,7 @@ import torch
 from tools.experiments.core import decode, encode
 from tools.learning import assets, generate, lifecycle, network, trainer
 from . import generation
-from .audit import cluster, probability
+from .audit import arm_comparison, cluster, probability
 
 BASE_FITS = [
     ('prefix64', 4096, 64, 'linear'),
@@ -117,13 +117,59 @@ def summarize(rows):
     )
 
 
+def extension_fit(store, series):
+    development = decode(store.get(f'development/{series}.json'))
+    action = development['research_decision']['action']
+    if development['enters_qualification'] or action not in (
+        'stronger-trajectories',
+        'more-coverage',
+    ):
+        raise ValueError('development decision does not authorize an extension of the corpus')
+    parent_name = development['selected']
+    fit = decode(store.get(f'fits/{parent_name}.json'))
+    base = decode(store.get('dataset-16384.json'))
+    child = decode(store.get('dataset-32768.json'))
+    if (
+        fit['settings']['dataset'] != base['id']
+        or fit['settings']['validation_dataset'] != base['id']
+        or (child['first'], child['end'], child['parents']) != (16384, 32768, [base['id']])
+    ):
+        raise ValueError(
+            'extension must continue the development winner on its cumulative child corpus'
+        )
+    checkpoint = dict(training_id=fit['run']['training_id'], step=fit['run']['checkpoint_step'])
+    return (
+        parent_name + '-extension',
+        32768,
+        fit['settings']['width'],
+        fit['settings']['topology'],
+    ), checkpoint
+
+
+def verify_extension_policy(manifest, desired, teacher):
+    jobs = [p['settings'] for p in manifest['settings']['producer_manifests']]
+    if not jobs or any(
+        j['operation'] != 'generate'
+        or j.get('force_strong', False) != (desired == 'stronger-trajectories')
+        or j.get('teacher_nodes') != teacher
+        for j in jobs
+    ):
+        raise ValueError(
+            'extension producer settings differ from the selected play or teacher investment'
+        )
+
+
 def fit(store, cfg, work, index, evidence):
-    selected = cfg.get('contender')
-    if selected:
-        label, end, width, topology = selected
+    if any(field in cfg for field in ('contender', 'initialize_from', 'validation_end')):
+        raise ValueError(
+            'campaign fits derive corpus, topology, and checkpoint from the research decision'
+        )
+    initial = None
+    if 'extension_series' in cfg:
+        (label, end, width, topology), initial = extension_fit(store, cfg['extension_series'])
     else:
         label, end, width, topology = BASE_FITS[index]
-    eval_end = cfg.get('validation_end', 16384)
+    eval_end = 16384
     evaluation = read_assets(store, eval_end, work)
     fit_id = decode(store.get(f'dataset-{end}.json'))['id']
     assets.fetch(work / 'datasets', fit_id, assets.cloud(network.GAME, network.PROFILE))
@@ -146,8 +192,17 @@ def fit(store, cfg, work, index, evidence):
     if label == 'full64':
         prefix_rows = evaluation[0].manifest['counts']['train']
         settings['checkpoint_batches'] = math.ceil(prefix_rows / settings['batch_size'])
-    if 'initialize_from' in cfg:
-        settings['initialize_from'] = cfg['initialize_from']
+    if initial is not None:
+        child = assets.Dataset(work / 'datasets', fit_id).manifest
+        if child['parents'] != [evaluation[-1].id] or (
+            child['settings']['first'],
+            child['settings']['end'],
+        ) != (16384, 32768):
+            raise ValueError('published child manifest does not extend the fixed assessment corpus')
+        decision = decode(store.get(f"development/{cfg['extension_series']}.json"))
+        teacher = decode(store.get('audit/decision.json'))['selected_teacher']
+        verify_extension_policy(child, decision['research_decision']['action'], teacher)
+        settings['initialize_from'] = initial
     remote = lifecycle.store()
     t = time.monotonic()
     run = trainer.train(work, settings, remote, resume=True)
@@ -233,6 +288,17 @@ def audit_predictions(store, work):
             teacher_deep=cluster((f, t) for f, l, t in pairs),
             teacher_minus_learner=cluster((f, t - l) for f, l, t in pairs),
         )
+    result['deep_outcome_by_source'] = {
+        source: arm_comparison(
+            (r['family'], r['strong'], (d - r['result']) ** 2)
+            for r, _, _, d in assessed
+            if r['source'] == source
+        )
+        for source in ('book', 'legal')
+    }
+    result['deep_outcome_by_play_arm'] = arm_comparison(
+        (r['family'], r['strong'], (d - r['result']) ** 2) for r, _, _, d in assessed
+    )
     return result
 
 
@@ -240,6 +306,9 @@ def corpus_summary(datasets):
     arms = collections.defaultdict(collections.Counter)
     phase_families = collections.defaultdict(set)
     sources = collections.Counter()
+    arm_sources = collections.defaultdict(collections.Counter)
+    arm_families = collections.defaultdict(set)
+    calibration = []
     arm_by_game = {}
     for d in datasets:
         for game in d.rows('games'):
@@ -247,7 +316,10 @@ def corpus_summary(datasets):
             arm_by_game[game['opening_id']] = arm
             if generate.partition(game['family']) != 'train':
                 continue
-            sources[game['opening_id'].split('-')[0]] += 1
+            source = game['opening_id'].split('-')[0]
+            sources[source] += 1
+            arm_sources[arm][source] += 1
+            arm_families[arm].add(game['family'])
             g = arms[arm]
             g['games'] += 1
             g['plies'] += len(game['moves'])
@@ -260,9 +332,20 @@ def corpus_summary(datasets):
             n = len(row['inputs'][0])
             phase = 'late' if n <= 12 else 'middle' if n <= 24 else 'early'
             arms[arm]['retained'] += 1
+            calibration.append(
+                (
+                    row['family'],
+                    arm == 'strong',
+                    (probability(row['teacher_cp']) - row['result_to_move']) ** 2,
+                )
+            )
             phase_families[arm, phase].add(row['family'])
     return dict(
         training_arms={k: dict(v) for k, v in arms.items()},
+        training_arm_sources={a: dict(v) for a, v in arm_sources.items()},
+        training_arm_families={a: len(v) for a, v in arm_families.items()},
+        shared_training_families=len(arm_families['strong'] & arm_families['weak']),
+        retained_teacher_outcome_by_play_arm=arm_comparison(calibration),
         training_sources=dict(sources),
         phase_families={
             arm: {p: len(phase_families[arm, p]) for p in ('late', 'middle', 'early')}

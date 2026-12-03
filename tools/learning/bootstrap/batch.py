@@ -9,6 +9,32 @@ from tools.experiments.gcp import batch_config
 
 def specification(settings, uri, cloud, tasks):
     job = decode(settings)
+    op = job['operation']
+    if op in ('generate', 'audit', 'match'):
+        expected = job['tasks']
+    elif op == 'fit':
+        expected = 1 if 'extension_series' in job else 4
+    elif op == 'performance':
+        expected = len(job['candidates'])
+    elif op in (
+        'catalog',
+        'extend-catalog',
+        'calibrate',
+        'merge',
+        'compare-serial',
+        'audit-decision',
+        'fit-diagnostics',
+        'density-decision',
+        'fixed-work-result',
+        'development',
+        'selection',
+        'formal-finish',
+    ):
+        expected = 1
+    else:
+        raise ValueError(f'unknown bootstrap operation {op}')
+    if type(expected) is not int or expected < 1 or tasks != expected:
+        raise ValueError(f'{op} declares {expected} Batch tasks; got {tasks}')
     command = [
         '-m',
         'tools.learning.bootstrap.worker',

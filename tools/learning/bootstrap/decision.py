@@ -10,7 +10,7 @@ from tools.strength import stats
 from . import generation
 
 
-def read_pairs(store, evidence, catalog, cfg, name, first, end, partition):
+def read_pairs(store, evidence, catalog, cfg, name, first, end, partition, *, equal_nodes=False):
     series = cfg['series']
     raw = evidence.get(f'matches/{series}/{name}/configuration.json')
     protocol = decode(raw)
@@ -43,7 +43,6 @@ def read_pairs(store, evidence, catalog, cfg, name, first, end, partition):
         raise ValueError(
             'comparison did not use the selected export and frozen classical executable'
         )
-    equal_nodes = partition == 'performance'
     expected_work = dict(nodes=50_000 if equal_nodes else None, depth=None, movetime_ms=None)
     expected_clock = (
         'untimed'
@@ -157,7 +156,17 @@ def fixed_work(store, cfg, work, evidence):
     cat = generation.load_catalog(store, cfg)
     result = {}
     for name in cfg['candidates']:
-        rows = read_pairs(store, evidence, cat, cfg, name, cfg['first'], cfg['end'], 'performance')
+        rows = read_pairs(
+            store,
+            evidence,
+            cat,
+            cfg,
+            name,
+            cfg['first'],
+            cfg['end'],
+            'development',
+            equal_nodes=True,
+        )
         result[name] = strength(rows)
     assets.put(store, f'diagnostics/{cfg["series"]}.json', encode(result))
     return result

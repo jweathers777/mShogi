@@ -312,3 +312,38 @@ class BootstrapTests(unittest.TestCase):
         fitting.verify_extension_policy(manifest, 'stronger-trajectories', 131072)
         with self.assertRaisesRegex(ValueError, 'producer settings'):
             fitting.verify_extension_policy(manifest, 'stronger-trajectories', 32768)
+
+    def test_equal_node_and_clocked_results_can_use_the_same_development_family(self):
+        store, evidence = Evidence(), Evidence()
+        store['fits/narrow.json'] = encode(dict(run=dict(model_id='model')))
+        store['baseline.json'] = encode(
+            dict(settings=dict(evaluator='classical', binary_sha256='frozen'))
+        )
+        cfg = dict(image='image', series='node', openings_sha256='catalog', slots=1)
+        catalog = dict(development=[dict(id='book-0', family='family-0')])
+        engines = [
+            dict(model_identity='model', model_sha256='model'),
+            dict(model_identity='classical', executable_sha256='frozen'),
+        ]
+        raw = encode(
+            dict(
+                partition='development',
+                candidate='narrow',
+                openings_sha256='catalog',
+                slots=1,
+                image='image',
+                config=dict(
+                    engines=engines,
+                    time_control='untimed',
+                    work=dict(depth=None, nodes=50000, movetime_ms=None),
+                ),
+            )
+        )
+        evidence['matches/node/narrow/configuration.json'] = raw
+        evidence['matches/node/narrow/00000/pair.json'] = encode(
+            dict(pair(0, 0.5), configuration_sha256=digest(raw))
+        )
+        args = store, evidence, catalog, cfg, 'narrow', 0, 1, 'development'
+        self.assertEqual(decision.read_pairs(*args, equal_nodes=True)[0]['pair_score'], 0.5)
+        with self.assertRaisesRegex(ValueError, 'clock or work limits'):
+            decision.read_pairs(*args)

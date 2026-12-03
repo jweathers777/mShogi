@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T15:17:00Z'
+updated_date: '2026-12-03T15:56:00Z'
 labels:
   - model:large
   - effort:high
@@ -30,7 +30,7 @@ Without external teachers, mShogi's classical Chess engine is the first source o
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Before substantial data generation, training or formal qualification, obtain John’s approval of a campaign proposal. Compare plausible model sizes, corpus sizes and teacher search effort, then choose the configuration with the best supported path to practical equal-thinking-time strength. Use measured data yield, teacher quality and cost, training behavior, and native search throughput. Where evidence is insufficient, use a bounded comparison that can change the choice and retain unfavorable results. Record estimated cost, feasibility, expected benefit and stopping criteria. Request more compute when the evidence warrants it. The campaign is not divided into smaller runs to avoid approval.
-- [ ] #2 Training data comes from mShogi's classical Chess engine (search evaluations, game outcomes or both) through MSH-55.2. No external engine is a teacher.
+- [x] #2 Training data comes from mShogi's classical Chess engine (search evaluations, game outcomes or both) through MSH-55.2. No external engine is a teacher.
 - [ ] #3 The first learned generation is trained and exported through MSH-55.3, with its identity and ancestry recorded.
 - [ ] #4 An SPRT match at equal thinking time against the frozen classical Chess engine shows a statistically supported improvement. Equal-node results, tactical and blunder suites, search speed and training loss are recorded as diagnostics.
 - [ ] #5 The qualified generation and the classical baseline are kept and retrievable for regression measurement.
@@ -126,4 +126,6 @@ C3 611137b teacher audit and serial verification: msh555-generate-auditprefix co
 Review checkpoint on codex/msh-55.5-classical-bootstrap. The native/locked learning suite passed all 27 tests, including wrong clocks/openings/models, technical retry/unscored evidence, supplier settings and retained input replay. The 7c754a2 Linux, macOS and Windows learning CI and routine Rust checks passed. Before screening, workers now bind exact replayable settings and file identities, use admitted pairs and measured VM lifecycle for packing, and link child fits to the selected checkpoint and supplier settings. The old prefix merge was canceled while queued (0 s active); no dataset was published. The replacement will verify all original sample inputs and moves against frozen 611137b and the immutable production manifests, then fit on the nested lineage. The original source-balanced randomized play audit had six families in both actual arms; its matched weak-minus-strong calibration effect was −.0141 ± .0223 SE. The paired move-regret comparison uses 231 families. Overall 131k teacher decision unchanged; archived results remain under sources/bootstrap-611137b/.
 
 Verification on 315f5b5: the fresh reviewer cleared the bootstrap and practical measurement changes. python3 tools/checks.py run --base origin/main passed formatting, Clippy and 1,204 Rust tests (10 explicitly ignored). The locked native learning suite passed all 28 tests. Four fixed tactical roots have native-proved mating moves; the integer export fixture agreed after 144 before/move/undo evaluations on 48 reserved roots. Fixed-node and 60+0.6 observations use separate series on the development partition. The correct prefix merge is msh555-merge-prefix-reviewed (reviewed worker sha256:3902ddf8). Bulk generation still owns the eight C3 VMs. Next: verify prefix/full manifests and launch four fits. Branch codex/msh-55.5-classical-bootstrap.
+
+Classical corpus complete on codex/msh-55.5-classical-bootstrap. Frozen 611137b produced all 16,384 native conclusions in 1,673,737 plies, with 20 legal first-iteration fallback moves. Source-verified C3 Batch merge jobs replayed the games and sample inputs, publishing 406,428 training, 45,618 validation and 52,149 sealed test positions. The 4,096-game parent is 71bcb3fa and the 16,384-game child is 9ac677d7 under learning/chess/mshogi.chess.match.v1/datasets/. The ordered merge removed 196 cross-split observations, 5,080 within-split duplicates, 553 inherited inputs and one reserved input. Bulk production cost $2.19, both merges $0.02 and all C3 activity so far $2.40; completed VMs and disks are gone. msh555-fit-base runs tools.learning.bootstrap.worker fit on four Iowa c3-standard-4 tasks (prefix64, full64, full128, nonlinear64; total compute bound $2.42). Next: compare common validation errors including the classical baseline, then measure all admitted candidates at equal clocks. Source decisions and original records remain under learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/.
 <!-- SECTION:NOTES:END -->

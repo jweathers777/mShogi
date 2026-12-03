@@ -1,11 +1,11 @@
 ---
 id: MSH-55.4
 title: Chess Neural Evaluation
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T11:39:00Z'
+updated_date: '2026-12-03T11:51:00Z'
 labels:
   - model:large
   - effort:high
@@ -32,7 +32,7 @@ A learned evaluator helps only if the Chess search can use it at speed in the re
 - [x] #2 Incremental updates through make and unmake are used where measurements justify them, and tests compare them with full recomputation.
 - [x] #3 Rust inference agrees with the PyTorch reference on a fixed position set, exactly for integer-quantized inference or within a stated tolerance otherwise.
 - [x] #4 The learned evaluator is integrated into the Chess search and the product paths (console and UCI engine, desktop, experiment runner). Model selection and identity appear in configuration and output; the classical evaluator stays selectable.
-- [ ] #5 Rules, search, cancellation and record tests pass. Search speed with the learned evaluator is measured against the classical evaluator.
+- [x] #5 Rules, search, cancellation and record tests pass. Search speed with the learned evaluator is measured against the classical evaluator.
 - [x] #6 The way a model ships with the product (embedded or bundled file) is defined and works without Python.
 - [x] #7 The Rust loader rejects incorrect model identity, rules profile, dimensions, encoding, scales and malformed payloads with a clear error.
 <!-- AC:END -->
@@ -57,4 +57,12 @@ Review checkpoint on codex/msh-55.4-chess-neural-evaluation. Fixed transactional
 Mixed-profile runner regression: retained the embedded evaluator label for participants with multiple classical game profiles; Chess-only classical participants use the Chess evaluator ID. The seven-profile replay test and synthetic/classical two-ply replay passed. Next on codex/msh-55.4-chess-neural-evaluation: finish integration and platform checks.
 
 Final verification handoff on codex/msh-55.4-chess-neural-evaluation. Fresh review through 0865201 confirmed the fixes, including two-profile replay and rejection of a changed digest. Local checks passed: 1,206 workspace/deep-perft tests, 578 frontend tests, 115 wire fixtures, 8 normal and 16 verification host tests, and 59 strength tests. The desktop staged the synthetic resource and its sidecar searched it without an environment override. Vitest initially could not load its native binding in the signed app Node; the remaining suites passed with the bundled development Node 24 runtime. All 47 local documentation links/anchors and Backlog doctor passed. Linux and Windows process/host CI passed. Next: verify the two remaining macOS CI jobs, then integrate and clean up.
+
+Platform checks passed. Process CI 47095924349 and Tauri host CI 47095570242 passed on Linux, macOS and Windows. GitHub initially could not allocate the macOS host runner; its retry passed in nine minutes. Routine CI 47095926174 and learning CI 47094294940 passed. Synthetic weights served only as inference fixtures. No training or strength qualification ran.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Delivered verified native integer Chess inference, incremental updates, and content-identified evaluator selection across the console, UCI, desktop and experiments. Classical remains the default and handles small endings. All seven parity vectors, transition checks, product checks and fresh review passed. On the fixed equal-node benchmark the 64-lane synthetic model took 473 ms versus 544 ms rebuilding each evaluation and 777 ms for classical. MSH-55.5 (Classical Bootstrapping) chooses campaign scale and requires John’s approval before launch.
+<!-- SECTION:FINAL_SUMMARY:END -->

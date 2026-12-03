@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T09:40:00Z'
+updated_date: '2026-12-03T09:43:00Z'
 labels:
   - model:large
   - effort:high
@@ -52,4 +52,6 @@ Checkpoint on codex/msh-55.2-training-data: implemented the Rust batch binding a
 The first smoke run exhausted its play budget before depth one at ply 64. Use the existing UCI legal fallback and record each fallback ply. Fresh review added checks for opening identities across generations, foreign root shapes, and independent signed label expectations. PyO3 (MIT/Apache-2.0), pythonize (MIT), and maturin (MIT/Apache-2.0) isolate the Python build and convert typed batches. Next: repeat fixture generation and storage round trip.
 
 Fixture, 09869fa, arm64 Mac, one thread: fixture settings and seed 552; 3/3 conclusions, 282 plies, 73 samples (21/30/22 train/validation/test), 1 fallback, 229–237 positions/s (0.31–0.32 s). Play/teacher visited 181,953/241,346 nodes; teacher completed more depth on all retained rows. Rejected 20 small endings, 17 in check, 29 nonquiet, 2 mates. Same bytes at batch size 1 and 8. Published then fetched and compared all bytes at gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/datasets/9adc091782a4b9310f1d68436eabe17bb95436eb1e05bbe7f9a3a2c6d2c68b43/. GCS estimate below $0.01, no Batch jobs or training. The small synthetic-depth fixture tests the pipeline only. Next: finish CI and integration checks on codex/msh-55.2-training-data.
+
+The real strength openings command produced a canonical two-ply qualification record. Passing its catalog directly to --reserved excluded the root. A child generation reused the downloaded fixture and excluded all 73 parent samples. Review findings on aliases, foreign root shapes and signed labels were fixed and independently rechecked. Next: finish the active local and platform checks.
 <!-- SECTION:NOTES:END -->

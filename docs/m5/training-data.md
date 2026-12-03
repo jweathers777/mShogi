@@ -76,7 +76,13 @@ an imported `fen`, or a canonical `record` with its history intact. It can
 then give coordinate `moves`. The two catalogs, their source metadata and
 file digests are retained. Pass a stable `family` or `group` for descendants
 and color reversals. When each opening is its own family, the ID suffices.
-Reserve qualification families and roots before generating the data.
+Reserve qualification families and roots before generating the data. Use the
+exact catalog written by `tools.strength.cli openings --game chess --out
+QUALIFICATION.json` with the screening settings from the approved match
+proposal. Its rows carry `id`, `group`, and the canonical `record`. Pass
+that file directly to the dataset command as `--reserved QUALIFICATION.json`
+and to the strength match as `--openings QUALIFICATION.json`. A full match
+configuration with nested `root.record` entries is a different file format.
 
 Use the settings file to choose `play_nodes`, `teacher_nodes`, `play_depth`,
 `teacher_depth`, `table_mb`, and `max_plies`. The teacher gets a larger node

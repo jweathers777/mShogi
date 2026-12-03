@@ -1,10 +1,11 @@
 ---
 id: MSH-55.4
 title: Chess Neural Evaluation
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-02T19:34:00Z'
+updated_date: '2026-12-03T11:02:00Z'
 labels:
   - model:large
   - effort:high
@@ -35,6 +36,12 @@ A learned evaluator helps only if the Chess search can use it at speed in the re
 - [ ] #6 The way a model ships with the product (embedded or bundled file) is defined and works without Python.
 - [ ] #7 The Rust loader rejects incorrect model identity, rules profile, dimensions, encoding, scales and malformed payloads with a clear error.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Implement and verify the checked Rust model loader and incremental search evaluation. Integrate model selection and identity in the engine, product and experiment paths. Measure equal-work search cost, review the final diff, run required checks, and integrate.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 

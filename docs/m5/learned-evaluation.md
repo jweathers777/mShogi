@@ -41,9 +41,9 @@ must produce a stronger engine and then improve it again.
 The reference design is a sparse, two-perspective network. It estimates the
 side-to-move score in centipawns inside the existing alpha-beta search. The
 classical engine supplies the first games and labels. Its 49,345 parameters
-give the infrastructure and inference work a concrete starting point. The
-first strength campaign must justify its model capacity and training data
-against the practical strength goal.
+give the infrastructure and inference work a concrete test case. Choose the
+architecture and scale of the first strength campaign from the evidence.
+The reference configuration has the same standing as other plausible choices.
 
 ### Why this design
 
@@ -208,12 +208,13 @@ completed game-specific subtasks of MSH-135 that a study needs.
 
 - Architecture, features, losses, dataset sizes and experimental method are
   autonomous engineering and research decisions.
-- Size a strength campaign from its playing-strength objective. Use measured
-  data yield, teacher search quality and cost, training behavior, and native
-  search throughput to justify the model and corpus. Where sizing is uncertain,
-  use evidence from comparable work or a bounded comparison that can inform a
-  larger campaign. Explain what more data, a stronger teacher search, or more
-  model capacity is expected to buy at equal thinking time.
+- Compare plausible model sizes, corpus sizes and teacher search effort before
+  choosing a campaign scale. Use measured data yield, teacher search quality
+  and cost, training behavior, and native search throughput. Where existing
+  evidence cannot distinguish the choices, use a bounded comparison that could
+  change the recommendation. Include unfavorable results and explain which
+  choice has the best supported path to stronger play at equal thinking time.
+  The earlier estimate is cost context for one possible configuration.
 - A substantial training campaign and each formal strength qualification need
   an owner-approved proposal: estimated cost, feasibility arithmetic, expected
   benefit and stopping criteria. Do not divide a campaign into smaller tasks
@@ -221,8 +222,7 @@ completed game-specific subtasks of MSH-135 that a study needs.
   a credible path to practical gains that needs more compute. Follow the
   spending, early-warning and resume rules in AGENTS.md.
 - MSH-55.1 records the reference design and first cost estimate. MSH-55.5
-  revises the proposal using the infrastructure and inference measurements
-  and obtains approval before launch.
+  selects a campaign using the evidence and obtains approval before launch.
 
 ## Durable learning assets
 

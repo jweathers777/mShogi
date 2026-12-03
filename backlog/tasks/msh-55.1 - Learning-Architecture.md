@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T09:18:00Z'
+updated_date: '2026-12-03T09:19:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -69,7 +69,7 @@ Architecture handoff on codex/msh-55.1-learning-architecture. The design and MSH
 
 The coordinator presented the $8.96 estimate, $10 proposed total, qualification rule and future approval boundary to John on 2026-12-02. Campaign approval is pending for MSH-55.5. Documentation checks verified 11 local links/anchors, the six child-task boundaries, the parameter count and export size, cost estimates, game limits and SPRT sizing. Backlog doctor and whitespace checks passed. The repository check selected no product suites.
 
-2026-12-03 (John): Practical playing strength and a repeatable mShogi-only learning method are the objective. The 49,345-parameter design and approximately 197,000 training positions are reference sizing from the first proposal. Its $10 budget is not a sizing objective or campaign approval. MSH-55.5 must justify capacity, corpus and teacher effort against practical strength using evidence from the infrastructure and inference work. John is open to materially more compute when the proposal shows a credible path to stronger engines.
+2026-12-03 (John): Practical playing strength and a repeatable mShogi-only learning method are the objective. The 49,345-parameter design and approximately 197,000 training positions are reference sizing from the first proposal. Its $10 budget is not a sizing objective or campaign approval. MSH-55.5 uses evidence to choose capacity, corpus and teacher effort for practical strength. Compare plausible configurations and give this reference no preference. John is open to materially more compute when the proposal shows a credible path to stronger engines.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -1,10 +1,11 @@
 ---
 id: MSH-55.5
 title: Classical Bootstrapping
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T09:21:00Z'
+updated_date: '2026-12-03T11:55:00Z'
 labels:
   - model:large
   - effort:high

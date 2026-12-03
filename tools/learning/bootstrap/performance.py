@@ -111,7 +111,7 @@ def diagnostics(evidence, work, name, players):
     )
 
 
-def integer_parity(work, player, roots):
+def integer_parity(work, player, roots, probe='/opt/engines/chess_teacher'):
     from tools.learning import network
     import mshogi_learning as native
 
@@ -154,7 +154,24 @@ def integer_parity(work, player, roots):
         )
     if scores != network.integer_scores(model, inputs):
         raise ValueError('actual native integer scores differ after move or undo')
-    return dict(model=identity, positions=len(scores), families=len(roots))
+    observations = b''.join(
+        encode(dict(moves=root['moves'][:-1], next=root['moves'][-1])) for root in roots
+    )
+    checked = subprocess.run(
+        [probe, '--accumulator', player['model_path'], identity],
+        input=observations,
+        capture_output=True,
+        check=True,
+    )
+    incremental = [value for line in checked.stdout.splitlines() for value in decode(line)]
+    if incremental != scores:
+        raise ValueError('native incremental scores differ from full evaluation after make/unmake')
+    return dict(
+        model=identity,
+        positions=len(scores),
+        families=len(roots),
+        incremental_positions=len(incremental),
+    )
 
 
 def measure(store, cfg, work, index, evidence):

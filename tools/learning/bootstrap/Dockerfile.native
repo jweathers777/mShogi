@@ -1,0 +1,11 @@
+FROM us-central1-docker.pkg.dev/mshogi/mshogi-experiments/worker@sha256:7f0cdcf5b605fe285f0b2c971e4a01113c0507b22e5907ff94f817c5652e3e71 AS build
+ADD frozen.tgz /tmp/
+ADD vendor.tgz /
+RUN chown -R root:root /tmp/frozen.git && git clone /tmp/frozen.git /src
+WORKDIR /src
+COPY cargo-source.toml .cargo/config.toml
+COPY chess_teacher.rs crates/mshogi-search/examples/chess_teacher.rs
+RUN cargo build --release --frozen -p mshogi-search --example chess_teacher
+FROM us-central1-docker.pkg.dev/mshogi/mshogi-experiments/bootstrap@sha256:da1de40c5ef2cd241c70702a8cb18d8db9eebdd39fb92958a5e76d24294f2d82
+COPY --from=build /src/target/release/examples/chess_teacher /opt/engines/chess_teacher
+COPY performance.py /opt/mshogi/tools/learning/bootstrap/performance.py

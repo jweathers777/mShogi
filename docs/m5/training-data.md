@@ -155,6 +155,14 @@ the frozen Linux Chess engine, native producer and classical search helper.
 To build a new worker, put that Dockerfile at the root of a scratch Cloud Build
 context. Copy `tools/learning/bootstrap/` into the context as `bootstrap/`
 and copy the five Python modules named by the recipe beside it. Use Cloud
-Build and record the resulting digest in the settings object. The baseline
+Build and record the resulting digest in the settings object. When changing the research-only Rust helper, use the
+[native helper recipe](../../tools/learning/bootstrap/Dockerfile.native). It
+builds the example on the frozen engine revision and copies the resulting
+executable into the existing worker. Its context contains a compressed bare
+clone named `frozen.tgz` (top directory `frozen.git`), vendored Cargo crates
+in `vendor.tgz` (top directory `vendor`), an offline Cargo source configuration
+that points to `/vendor`, the Chess example source and `performance.py`. The
+native producer and the playing engine continue to come from the frozen
+worker image. The baseline
 generation carries the verified original executable. Keep the durable source
 and model information as specified in the [learning program](learned-evaluation.md#durable-learning-assets).

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T21:19:00Z'
+updated_date: '2026-12-03T22:57:00Z'
 labels:
   - model:large
   - effort:high
@@ -31,10 +31,10 @@ Without external teachers, mShogi's classical Chess engine is the first source o
 <!-- AC:BEGIN -->
 - [x] #1 Before substantial data generation, training or formal qualification, obtain John’s approval of a campaign proposal. Compare plausible model sizes, corpus sizes and teacher search effort, then choose the configuration with the best supported path to practical equal-thinking-time strength. Use measured data yield, teacher quality and cost, training behavior, and native search throughput. Where evidence is insufficient, use a bounded comparison that can change the choice and retain unfavorable results. Record estimated cost, feasibility, expected benefit and stopping criteria. Request more compute when the evidence warrants it. The campaign is not divided into smaller runs to avoid approval.
 - [x] #2 Training data comes from mShogi's classical Chess engine (search evaluations, game outcomes or both) through MSH-55.2. No external engine is a teacher.
-- [ ] #3 The first learned generation is trained and exported through MSH-55.3, with its identity and ancestry recorded.
+- [x] #3 The first learned generation is trained and exported through MSH-55.3, with its identity and ancestry recorded.
 - [ ] #4 An SPRT match at equal thinking time against the frozen classical Chess engine shows a statistically supported improvement. Equal-node results, tactical and blunder suites, search speed and training loss are recorded as diagnostics.
 - [ ] #5 The qualified generation and the classical baseline are kept and retrievable for regression measurement.
-- [ ] #6 The task notes record the commits compared, command, machine, result, cost and storage path of each run.
+- [x] #6 The task notes record the commits compared, command, machine, result, cost and storage path of each run.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -140,4 +140,14 @@ Equal-time development complete against 611137b, native 60+0.6, two isolated gam
 The child export will receive native parity, blunder/tactical and fixed-work speed checks under the original selected two-slot density. child-performance uses the actual child weights for those checks and the speed evidence in its development summary. This avoids repeating the 35–40 minute clock packing comparison. Full local learning suite: 29 passed. Stronger-play generation remains active; next merge through 32,768, fit and screen the child on fresh roots. Branch codex/msh-55.5-classical-bootstrap.
 
 All 16,384 stronger trajectories concluded in 1,767,509 plies with two legal node-limit fallback moves. Their supplier cost $2.813 and all eight VMs/disks were removed. The cumulative dataset 46a00010 extends 9ac677d7 with 442,285 new distinct training rows, for 848,713 total. All 32,768 games occupy 52.5 MB compressed in the durable source. msh555-fit-strong-extension continued the selected full64 weights from step 7940 with fresh Adam and achieved its best checkpoint at child step 16580. Actual export d005cdbe, training ID d796347d. Against the 45,618 unchanged validation positions, family-weighted MSE improved .001687 (paired SE .000108) and outcome Brier .001818 (SE .000273) versus its parent. The trained score range widened to −719..+714 cp, with 15 validation outputs at a bound versus the prior 1271. Stronger trajectories, increased coverage and additional updates changed together. Final test remains sealed. Native child diagnostics and 32 fresh 50k-node pairs are active; next screen the child on development indices 192–383 at fixed two-slot 60+0.6. Source learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/. Branch codex/msh-55.5-classical-bootstrap.
+
+Approved campaign stopped after its one extension. Against frozen 611137b at equal 60+0.6, the child scored 114 wins, 124 draws and 146 losses in all 192 fresh color-reversed pairs. Score 45.83%, −29.0 Elo (paired approximate 95% interval −55.4 to −3.0). Both sources favored classical: book 44.06% (80 pairs), seeded legal 47.10% (112). The 51.44% formal-entry threshold was missed; zero formal games and zero final-test predictions. At 50k nodes the child scored 22/13/29 (44.53%, −38 Elo, interval −110 to +30); 90/146 blunders avoided, 31 reference moves, 4/4 mating tactics and 144/144 native full and incremental parity checks. Store gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/campaign-stop.json records the decision, compact counts, command manifests, cost and complete ancestry. The retrievable development-only child generation is 599d68fc, from the 07cb9279 initial model and classical data producer 33cf3c46. Verified the baseline executable, five selected checkpoints and four native model exports by retrieval. Test and qualification remain unopened; no promotion or merge. All 29 executed Batch jobs succeeded, one superseded queued job was canceled before work, and no campaign VM or disk remains. The final screen cost $2.028 in C3 leases; combined $11.651 C3 + $0.237 disks + $0.289 IPv4 + $0.304 Cloud Build = $12.48 before minor storage/operation charges, approximately $13 against the approved $93. No further work was dispatched. Handoff on codex/msh-55.5-classical-bootstrap. If John approves a new campaign, first isolate extra updates and centipawn output calibration on the retained 848,713-row training set, then use fresh development families before any new formal selection. Additional corpus, play strength and updates changed together in this extension.
+
+Final verification on 4bec322 passed Rust formatting, workspace Clippy and 1,204 Rust tests (10 ignored) with python3 tools/checks.py run --base origin/main. All 29 local learning tests passed, as did the Rust and learning CI jobs for Linux, macOS and Windows. Backlog doctor and git diff --check passed. The code and handoff remain on codex/msh-55.5-classical-bootstrap.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The approved Chess campaign stopped after 32,768 completed games and one stronger-play extension. The final learned model scored 45.83% against classical at equal thinking time (−29 Elo, paired 95% interval −55 to −3). Classical remains the baseline. Estimated spend was about $13 against the approved $93, including a $12.48 list-price subtotal. The reusable corpus, checkpoints, exports, decisions and unqualified generations are durable. MSH-55.5 stays In Progress because AC4 and AC5 require a formally stronger generation.
+<!-- SECTION:FINAL_SUMMARY:END -->

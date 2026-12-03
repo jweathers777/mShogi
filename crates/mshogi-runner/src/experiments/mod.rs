@@ -361,20 +361,14 @@ impl Player {
             .flatten()
     }
     fn model_identity(&self) -> String {
-        self.chess_model.map_or_else(
-            || {
-                if self
-                    .limits
-                    .iter()
-                    .any(|l| l.profile == RulesProfile::ChessMatchV1)
-                {
-                    mshogi_search::chess_eval::EVALUATOR_ID.into()
-                } else {
-                    "executable-embedded".into()
-                }
-            },
-            |id| id.to_string(),
-        )
+        if let Some(id) = self.chess_model {
+            id.to_string()
+        } else if matches!(self.limits.as_slice(), [limit] if limit.profile == RulesProfile::ChessMatchV1)
+        {
+            mshogi_search::chess_eval::EVALUATOR_ID.into()
+        } else {
+            "executable-embedded".into()
+        }
     }
 
     pub(super) fn work(&self, profile: RulesProfile) -> Result<WorkLimits, RunnerError> {

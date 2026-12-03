@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T11:23:00Z'
+updated_date: '2026-12-03T11:26:00Z'
 labels:
   - model:large
   - effort:high
@@ -53,4 +53,6 @@ Handoff on codex/msh-55.4-chess-neural-evaluation. Native loader, incremental se
 Equal-work timing at de420f4 on Apple M1 Pro. Three single-thread UCI passes, all 18 bench-chess-v1 roots, cold tables, 50,000 nodes per root (900,000 per pass). Median aggregate time: classical 777 ms, synthetic incremental width 64 473 ms, equivalent width 256 751 ms, and width 64 with freshly rebuilt sums 544 ms. All learned runs agreed on scores and PVs. Incremental width 64 used 13% less time than rebuilding. Model quality and strength were not measured. Run benchmark.py with the supplied full-recompute.patch; both and raw measurements are at gs://mshogi-experiments-216675633801/runs/MSH-55.4/de420f4/. Local compute, no Batch jobs, GCS below $0.01.
 
 Review checkpoint on codex/msh-55.4-chess-neural-evaluation. Fixed transactional desktop model verification and cancellation, failure propagation in UCI and experiment diagnostics, and related product documentation. Focused regressions and workspace Clippy passed. Next: verify review corrections and complete integration and platform checks.
+
+Mixed-profile runner regression: retained the embedded evaluator label for participants with multiple classical game profiles; Chess-only classical participants use the Chess evaluator ID. The seven-profile replay test and synthetic/classical two-ply replay passed. Next on codex/msh-55.4-chess-neural-evaluation: finish integration and platform checks.
 <!-- SECTION:NOTES:END -->

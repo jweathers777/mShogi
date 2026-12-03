@@ -331,3 +331,88 @@ fn null_move_restores_the_position() {
     assert_eq!(before, (p.hash, p.side, p.en_passant, p.castling));
     assert!(!board("4k3/8/8/8/8/8/4P3/4K3 w - - 0 1").null_move_safe());
 }
+
+#[test]
+fn neural_scores_match_all_integer_reference_positions() {
+    let model = crate::chess_model::tests::fixture();
+    let answers: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../tools/learning/fixture/synthetic-vectors.json"
+    ))
+    .unwrap();
+    for case in answers["positions"].as_array().unwrap() {
+        let pos = Position::from_fen(case["fen"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            serde_json::json!(crate::chess_features::encode(&pos)),
+            case["inputs"]
+        );
+        let mut board = ChessPosition::from_position(&pos);
+        board.set_evaluator(&model);
+        assert_eq!(
+            i64::from(board.neural.as_ref().unwrap().score(board.side)),
+            case["score_cp"].as_i64().unwrap()
+        );
+        assert_eq!(board.evaluate(), crate::chess_eval::evaluate(&board));
+    }
+}
+
+#[test]
+fn neural_sums_survive_special_moves_rollback_null_and_root_replay() {
+    use crate::chess_model::tests::{FILE, digest, sums};
+    // Dense signed weights distinguish piece-square errors that can cancel at readout.
+    let mut bytes = FILE.to_vec();
+    let first =
+        44 + mshogi_core::CHESS_MATCH_PROFILE_ID.len() + crate::chess_features::ENCODING.len();
+    let mut rng = TestRng(997);
+    for w in bytes[first..].chunks_exact_mut(2) {
+        w.copy_from_slice(&((rng.next() % 101) as i16 - 50).to_le_bytes());
+    }
+    let model = crate::chess_model::Evaluator::Learned(std::sync::Arc::new(
+        crate::chess_model::Model::from_bytes(&bytes, &digest(&bytes)).unwrap(),
+    ));
+    let compare = |position: &ChessPosition| {
+        let mut rebuilt = position.clone();
+        rebuilt.set_evaluator(&model);
+        assert_eq!(
+            sums(position.neural.as_ref().unwrap()),
+            sums(rebuilt.neural.as_ref().unwrap())
+        );
+        assert_eq!(position.evaluate(), rebuilt.evaluate());
+    };
+    for fen in [
+        "r3k2r/pp3ppp/8/8/8/8/PP3PPP/R3K2R w KQkq - 0 1",
+        "r3k3/1P4pp/8/3pP3/8/8/1P5P/R3K3 w - d6 0 2",
+        "k3r3/pp3p2/8/8/8/8/4R2P/4K3 w - - 0 1",
+    ] {
+        let mut b = board(fen);
+        b.set_evaluator(&model);
+        let mut moves = Vec::new();
+        for stage in [Stage::Tactical, Stage::Quiet] {
+            b.generate(stage, &mut moves);
+        }
+        for m in moves {
+            if b.make(m) {
+                compare(&b);
+                b.unmake();
+            }
+            compare(&b);
+        }
+        b.make_null();
+        compare(&b);
+        b.unmake_null();
+        compare(&b);
+    }
+    let mut g = AdjudicatedGame::new(ClaimPolicy::ExplicitOnly);
+    let mut b = ChessPosition::from_game(&g);
+    b.set_evaluator(&model);
+    for label in ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4"] {
+        let action: Action = label.parse().unwrap();
+        assert!(b.make(b.find(action).unwrap()));
+        g.apply(action).unwrap();
+    }
+    let mut rebuilt = ChessPosition::from_game(&g);
+    rebuilt.set_evaluator(&model);
+    assert_eq!(
+        sums(b.neural.as_ref().unwrap()),
+        sums(rebuilt.neural.as_ref().unwrap())
+    );
+}

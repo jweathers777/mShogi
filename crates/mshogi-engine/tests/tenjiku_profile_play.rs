@@ -41,6 +41,7 @@ fn played(case: &str, game: &t::Game) -> (t::Game, t::Action, TenjikuTelemetry) 
     let request = ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: 1,
             session_version: 2,

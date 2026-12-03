@@ -68,6 +68,7 @@ fn all_faces_handed_hands_forced_choices_and_orientation_are_explicit() {
         &mut c,
         SessionOperation::Preferences {
             settings: GameSettings {
+                chess_model: None,
                 play_mode: PlayMode::HumanEngine,
                 orientation: TaggedSide::Tori(t::Side::Gote),
                 analysis_defaults:

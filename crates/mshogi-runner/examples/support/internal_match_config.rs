@@ -20,6 +20,8 @@ pub struct Args {
     clock: Option<FischerClock>,
     /// The candidate's clock is this multiple of the shared clock (time odds).
     candidate_time_factor: u64,
+    candidate_model: Option<mshogi_engine::ChessModelId>,
+    baseline_model: Option<mshogi_engine::ChessModelId>,
 }
 impl Args {
     fn read(mut values: Vec<String>) -> (Self, RulesProfile) {
@@ -28,6 +30,8 @@ impl Args {
         let mut opening_index = 0;
         let mut random_plies = 0;
         let mut candidate_depth = None;
+        let mut candidate_model = None;
+        let mut baseline_model = None;
         let mut swapped = None;
         let mut base = None;
         let mut increment = None;
@@ -46,6 +50,12 @@ impl Args {
                 "--openings" => openings = Some(value),
                 "--opening-index" => opening_index = value.parse().unwrap(),
                 "--random-plies" => random_plies = value.parse().unwrap(),
+                "--candidate-model" => {
+                    candidate_model = Some(value.parse().expect("candidate Chess model SHA-256"))
+                }
+                "--baseline-model" => {
+                    baseline_model = Some(value.parse().expect("baseline Chess model SHA-256"))
+                }
                 "--candidate-depth" => candidate_depth = Some(value.parse().unwrap()),
                 "--swapped" => swapped = Some(value.parse().unwrap()),
                 "--clock-base-ms" => base = Some(value.parse().unwrap()),
@@ -78,6 +88,8 @@ impl Args {
                 openings,
                 opening_index,
                 random_plies,
+                candidate_model,
+                baseline_model,
                 candidate_depth,
                 swapped: swapped.expect("color selection required"),
                 clock,
@@ -152,7 +164,8 @@ impl Args {
                 base_ms: c.base_ms * self.candidate_time_factor,
                 increment_ms: c.increment_ms * self.candidate_time_factor,
             });
-        let player = |id: &str, executable: &str, depth: u16, nodes: u64| Player {
+        let player = |id: &str, executable: &str, depth: u16, nodes: u64, chess_model| Player {
+            chess_model,
             clock: None,
             id: id.into(),
             executable: std::fs::canonicalize(executable)
@@ -205,6 +218,7 @@ impl Args {
                                 64
                             }),
                         self.values[4].parse().unwrap(),
+                        self.candidate_model,
                     )
                 },
                 player(
@@ -212,6 +226,7 @@ impl Args {
                     &self.values[2],
                     self.values[5].parse().unwrap(),
                     self.values[6].parse().unwrap(),
+                    self.baseline_model,
                 ),
             ],
             openings: vec![Opening {

@@ -326,6 +326,7 @@ impl<G: SessionGame> GameSession<G> {
                 let orientation = G::side_of(settings.orientation)
                     .ok_or("The orientation side does not belong to this game.")?;
                 Change::Settings(GameSettings {
+                    chess_model: settings.chess_model,
                     play_mode: self.document.settings().play_mode,
                     orientation,
                     analysis_defaults: settings.analysis_defaults,
@@ -895,6 +896,7 @@ impl DesktopController {
         let historical = state.viewed.is_some();
         self.runtime.next_request += 1;
         let context = ExecutionContext {
+            chess_model: state.document.settings().chess_model,
             purpose: if operation.is_some() {
                 let target = ExecutionTarget {
                     selection_id: self.runtime.selection_id,
@@ -1214,6 +1216,7 @@ mod retention_tests {
         let mut state = Box::new(GameSession::<Tori>::restore(document, &mut || false).unwrap());
         for id in 1..=(KEPT_RESULTS as u64 + 4) {
             let context = ExecutionContext {
+                chess_model: None,
                 purpose: ExecutionPurpose::EngineTurn {},
                 request_id: id,
                 session_version: 1,

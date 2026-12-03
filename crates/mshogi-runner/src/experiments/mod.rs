@@ -36,7 +36,7 @@ pub fn template(executable: &str) -> Result<Config, RunnerError> {
         .to_str()
         .ok_or_else(|| err("executable path must be UTF8"))?
         .to_owned();
-    let players=[("candidate",1,512),("baseline-low",1,128),("baseline-deeper",2,512)].into_iter().map(|(id,depth,nodes)|Player{id:id.into(),executable:executable.clone(),build_provenance:"unverified declaration: replace with actual source/compiler/build receipt; executable SHA is observed automatically".into(),limits:PROFILES.iter().map(|p|ProfileLimits{profile:*p,work:WorkLimits{ time_ms: None,depth,nodes}}).collect(),clock:None}).collect();
+    let players=[("candidate",1,512),("baseline-low",1,128),("baseline-deeper",2,512)].into_iter().map(|(id,depth,nodes)|Player{chess_model: None,id:id.into(),executable:executable.clone(),build_provenance:"unverified declaration: replace with actual source/compiler/build receipt; executable SHA is observed automatically".into(),limits:PROFILES.iter().map(|p|ProfileLimits{profile:*p,work:WorkLimits{ time_ms: None,depth,nodes}}).collect(),clock:None}).collect();
     let openings = PROFILES
         .iter()
         .map(|p| {
@@ -79,6 +79,9 @@ pub struct ProfileLimits {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Player {
+    /// Content identity of the model to request in Chess games.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chess_model: Option<mshogi_engine::ChessModelId>,
     /// Stable comparison label.
     pub id: String,
     /// Exact existing internal-search executable; no shell/PATH search.
@@ -258,6 +261,14 @@ impl Config {
                     "invalid/duplicate player identity or nonabsolute executable",
                 ));
             }
+            if p.chess_model.is_some()
+                && !p
+                    .limits
+                    .iter()
+                    .any(|l| l.profile == RulesProfile::ChessMatchV1)
+            {
+                return Err(err("a Chess model requires Chess work limits"));
+            }
             let mut profiles = BTreeSet::new();
             for limits in &p.limits {
                 if !profiles.insert(limits.profile.id())
@@ -344,6 +355,28 @@ impl Config {
     }
 }
 impl Player {
+    fn model_for(&self, profile: RulesProfile) -> Option<mshogi_engine::ChessModelId> {
+        (profile == RulesProfile::ChessMatchV1)
+            .then_some(self.chess_model)
+            .flatten()
+    }
+    fn model_identity(&self) -> String {
+        self.chess_model.map_or_else(
+            || {
+                if self
+                    .limits
+                    .iter()
+                    .any(|l| l.profile == RulesProfile::ChessMatchV1)
+                {
+                    mshogi_search::chess_eval::EVALUATOR_ID.into()
+                } else {
+                    "executable-embedded".into()
+                }
+            },
+            |id| id.to_string(),
+        )
+    }
+
     pub(super) fn work(&self, profile: RulesProfile) -> Result<WorkLimits, RunnerError> {
         self.limits
             .iter()
@@ -420,6 +453,7 @@ fn admit_bounded(
         .root()
         .map_err(|e| format!("transition evidence: {e}"))?;
     let context = ExecutionContext {
+        chess_model: None,
         purpose: ExecutionPurpose::EngineTurn {},
         request_id: u64::MAX,
         session_version: u64::MAX,
@@ -669,7 +703,7 @@ impl Report {
                 || id.executable.sha256.is_none()
                 || id.executable.error.is_some()
                 || id.model.is_some()
-                || id.model_identity.as_deref() != Some("executable-embedded")
+                || id.model_identity != Some(p.model_identity())
             {
                 return Err(err("effective executable/model declaration mismatch"));
             }
@@ -698,6 +732,7 @@ impl Report {
                 let player = expected.player(&state);
                 let c = &step.request;
                 if step.player != player
+                    || c.chess_model != self.config.players[player].model_for(c.game.profile())
                     || c.game != state.root().map_err(err)?.record
                     || c.limits
                         != clock_work(
@@ -779,6 +814,7 @@ fn decode_step(raw: &serde_json::Value, state: &game::MatchState) -> Result<Step
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct ContextWire {
+        chess_model: Option<mshogi_engine::ChessModelId>,
         purpose: ExecutionPurpose,
         request_id: u64,
         session_version: u64,
@@ -810,6 +846,7 @@ fn decode_step(raw: &serde_json::Value, state: &game::MatchState) -> Result<Step
         clock: wire.clock,
         elapsed_ns: wire.elapsed_ns,
         request: ExecutionContext {
+            chess_model: wire.request.chess_model,
             purpose: wire.request.purpose,
             request_id: wire.request.request_id,
             session_version: wire.request.session_version,

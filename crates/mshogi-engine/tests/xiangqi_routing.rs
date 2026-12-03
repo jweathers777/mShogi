@@ -36,6 +36,7 @@ fn warned() -> x::Game {
 }
 fn request(g: &x::Game) -> ExecutionContext {
     ExecutionContext {
+        chess_model: None,
         purpose: ExecutionPurpose::EngineTurn {},
         request_id: 17,
         session_version: 11,
@@ -224,6 +225,7 @@ fn response_acceptance_requires_every_identity_setting_and_full_history() {
     foreign.result = ExecutionResult::Chess {
         result: ChessResult::Incomplete {
             telemetry: Telemetry {
+                chess_model: None,
                 selective_depth: 0,
                 score: None,
                 completed_depth: 0,

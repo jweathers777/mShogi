@@ -10,7 +10,7 @@ Supported commands:
 
 | Input | Behavior |
 | --- | --- |
-| `uci` | `id name`, `id author`, the `ClaimPolicy` and `Hash` options, then `uciok` |
+| `uci` | `id name`, `id author`, the `ClaimPolicy`, `Hash` and `ChessEvaluator` options, then `uciok` |
 | `isready` | Immediate `readyok`, including while search is running |
 | `ucinewgame` | Cancel/supersede old work and reset to the standard position under the selected policy |
 | `position startpos [moves ...]` | Replay complete UCI actions from the standard start |
@@ -23,6 +23,7 @@ Supported commands:
 | `quit` | Request shutdown and exit without joining an active search |
 | `setoption name ClaimPolicy value explicit` / `auto` | Select the legacy game record policy, cancel current work and reset the game; send a fresh `position` afterward. Neither value enables optional claims in UCI search |
 | `setoption name Hash value N` | Set the transposition table to 1–4,096 MiB (default 64). Retire current search and keep the position. |
+| `setoption name ChessEvaluator value classical` or `<sha256>` | Verify and select the evaluator. Successful selection retires current work and reports the active identity with `info string ChessEvaluator`. Learned search results also report the digest. |
 | `debug on` / `off` | Accepted without an extra diagnostic stream |
 | `register` | Accepted without a registration exchange |
 
@@ -92,3 +93,5 @@ Run `cargo test -p mshogi-console --test uci --locked` for live-process
 coverage of handshake, search limits, timing, claims, terminal roots,
 cancellation, supersession and diagnostic output. The
 [Chess match runner](match-runner.md) documents recorded external matches.
+
+Install model resources as described in [Chess model training and export](m5/model-training.md#use-a-model-in-the-engine).

@@ -9,6 +9,7 @@ use std::{
 
 fn context() -> ExecutionContext {
     ExecutionContext {
+        chess_model: None,
         purpose: ExecutionPurpose::EngineTurn {},
         request_id: 1,
         session_version: 3,
@@ -36,6 +37,7 @@ fn execute(context: ExecutionContext) -> ExecutionResponse {
 fn incomplete() -> ChessResult {
     ChessResult::Incomplete {
         telemetry: Telemetry {
+            chess_model: None,
             score: None,
             completed_depth: 0,
             selective_depth: 0,
@@ -114,6 +116,7 @@ fn selective_continuation_bound_is_explicit_and_cannot_exceed_path_limit() {
         .map(|s| s.parse().unwrap())
         .collect();
     let telemetry = Telemetry {
+        chess_model: None,
         score: Some(0),
         completed_depth: 1,
         selective_depth: 3,

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T11:02:00Z'
+updated_date: '2026-12-03T11:15:00Z'
 labels:
   - model:large
   - effort:high
@@ -47,4 +47,6 @@ Implement and verify the checked Rust model loader and incremental search evalua
 
 <!-- SECTION:NOTES:BEGIN -->
 MSH-55.1 design handoff. Use the Rust encoder from MSH-55.2 and the actual test export and integer PyTorch reference from MSH-55.3, which directly blocks native parity. Own the loader, full and incremental evaluation, cache invalidation when selecting a model, and all product paths. Bundle a model as a resource file. Exercise synthetic weights before a qualified model exists.
+
+Handoff on codex/msh-55.4-chess-neural-evaluation. Native loader, incremental search, console/UCI, desktop model settings and resources, and experiment selection implemented. All seven export vectors, special-move and reset regressions, UCI/desktop child tests and frontend checks passed. SHA-256 uses the existing MIT/Apache-2.0 sha2 dependency. Next: fresh review, equal-work measurements, affected-platform CI and full integration checks.
 <!-- SECTION:NOTES:END -->

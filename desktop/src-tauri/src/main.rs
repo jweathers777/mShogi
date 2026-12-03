@@ -515,8 +515,17 @@ fn initial_controller(fixture: &str) -> Result<DesktopController, Box<dyn std::e
     DesktopController::verification(engine, chess_fixture).map_err(Into::into)
 }
 #[cfg(not(feature = "desktop-verification"))]
-fn initial_controller() -> Result<DesktopController, Box<dyn std::error::Error>> {
-    Ok(DesktopController::new(engine_path()?)?)
+fn initial_controller(resources: PathBuf) -> Result<DesktopController, Box<dyn std::error::Error>> {
+    let models = std::env::var_os("MSHOGI_MODEL_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| resources.join("models"));
+    Ok(DesktopController::with_bridge(
+        mshogi_engine::EngineBridge::with_model_directory(
+            engine_path()?,
+            Default::default(),
+            Some(models),
+        )?,
+    )?)
 }
 fn desktop_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     // Cocoa's predefined Quit calls NSApplication::terminate directly. A custom
@@ -682,7 +691,7 @@ fn main() {
             }
             #[cfg(not(feature = "desktop-verification"))]
             {
-                let controller = initial_controller()?;
+                let controller = initial_controller(app.path().resource_dir()?)?;
                 app.manage(controller.lifecycle());
                 app.manage(Mutex::new(controller));
             }

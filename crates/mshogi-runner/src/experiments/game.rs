@@ -451,6 +451,7 @@ mod tests {
 
     fn telemetry() -> Telemetry {
         Telemetry {
+            chess_model: None,
             selective_depth: 0,
             score: None,
             completed_depth: 0,
@@ -462,6 +463,7 @@ mod tests {
 
     fn move_telemetry(action: chess::Action) -> Telemetry {
         Telemetry {
+            chess_model: None,
             selective_depth: 1,
             score: Some(0),
             completed_depth: 1,
@@ -543,6 +545,7 @@ mod tests {
         let unresolved = ExecutionResult::Chess {
             result: ChessResult::Incomplete {
                 telemetry: Telemetry {
+                    chess_model: None,
                     status: StopReason::Unresolved,
                     ..telemetry()
                 },
@@ -615,6 +618,7 @@ mod tests {
             result: ChessResult::Claim {
                 claim,
                 telemetry: Telemetry {
+                    chess_model: None,
                     selective_depth: 1,
                     score: Some(0),
                     completed_depth: 1,

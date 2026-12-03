@@ -37,6 +37,7 @@ fn game() -> c::Game {
 }
 fn context(g: &c::Game) -> ExecutionContext {
     ExecutionContext {
+        chess_model: None,
         purpose: ExecutionPurpose::EngineTurn {},
         request_id: 42,
         session_version: 9,

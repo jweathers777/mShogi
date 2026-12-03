@@ -14,6 +14,7 @@ fn request(game: &Game, id: u64) -> ExecutionRequest {
     ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: id,
             session_version: id,
@@ -206,6 +207,7 @@ fn actual_cross_game_cancel_replacement_and_historical_selection_retire_old_work
     let chess = ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: 3,
             session_version: 3,

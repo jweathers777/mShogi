@@ -86,6 +86,14 @@ impl EngineBridge {
     }
     /// Create a bridge with explicit watchdogs (also useful for fixture tests).
     pub fn with_options(path: PathBuf, options: BridgeOptions) -> io::Result<Self> {
+        Self::with_model_directory(path, options, None)
+    }
+    /// Run the engine with models from a host-resolved resource directory.
+    pub fn with_model_directory(
+        path: PathBuf,
+        options: BridgeOptions,
+        models: Option<PathBuf>,
+    ) -> io::Result<Self> {
         if options.watchdog.is_zero() || options.cleanup.is_zero() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -100,7 +108,7 @@ impl EngineBridge {
         let worker_shared = shared.clone();
         thread::Builder::new()
             .name("mshogi-engine-supervisor".into())
-            .spawn(move || worker(worker_shared, path, options))?;
+            .spawn(move || worker(worker_shared, path, options, models))?;
         Ok(Self { shared })
     }
     /// Replace prior work atomically without launching or serializing on caller.
@@ -187,7 +195,7 @@ impl Drop for EngineBridge {
         self.shutdown();
     }
 }
-fn worker(shared: Arc<Shared>, path: PathBuf, options: BridgeOptions) {
+fn worker(shared: Arc<Shared>, path: PathBuf, options: BridgeOptions, models: Option<PathBuf>) {
     // The engine process of this bridge. It lasts until a failure, a
     // cancellation or shutdown, so the engine keeps its state between searches.
     let mut engine: Option<Process> = None;
@@ -223,7 +231,7 @@ fn worker(shared: Arc<Shared>, path: PathBuf, options: BridgeOptions) {
         // Context serialization/cloning remains off the cancellation metadata lock.
         let response = match cleanup_error {
             Some(detail) => cleanup_failure(&pending.context, detail),
-            None => run(&path, options, &pending, &mut engine),
+            None => run(&path, options, &pending, &mut engine, models.as_deref()),
         };
         let mut state = shared.state.lock().expect("engine metadata mutex");
         if !state.shutdown
@@ -265,7 +273,7 @@ impl From<io::Error> for SpawnError {
     }
 }
 impl Process {
-    fn spawn(path: &PathBuf) -> Result<Self, SpawnError> {
+    fn spawn(path: &PathBuf, models: Option<&std::path::Path>) -> Result<Self, SpawnError> {
         let path = std::fs::canonicalize(path)?;
         if !std::fs::metadata(&path)?.is_file() {
             return Err(io::Error::new(
@@ -275,6 +283,9 @@ impl Process {
             .into());
         }
         let mut command = Command::new(path);
+        if let Some(models) = models {
+            command.env("MSHOGI_MODEL_DIR", models);
+        }
         command
             .arg("internal-search")
             .stdin(Stdio::piped())
@@ -446,6 +457,7 @@ fn run(
     options: BridgeOptions,
     pending: &Pending,
     engine: &mut Option<Process>,
+    models: Option<&std::path::Path>,
 ) -> ExecutionResponse {
     if pending.cancelled.load(Ordering::Acquire) {
         return pending
@@ -456,7 +468,7 @@ fn run(
     loop {
         let (mut process, kept) = match engine.take() {
             Some(process) => (process, true),
-            None => match Process::spawn(path) {
+            None => match Process::spawn(path, models) {
                 Ok(process) => (process, false),
                 Err(SpawnError::Start(error)) => {
                     return pending.context.failure(FailureKind::Start, error);
@@ -591,6 +603,7 @@ mod tests {
         ExecutionRequest {
             protocol: PROTOCOL_VERSION,
             context: ExecutionContext {
+                chess_model: None,
                 purpose: ExecutionPurpose::EngineTurn {},
                 request_id: id,
                 session_version: 0,

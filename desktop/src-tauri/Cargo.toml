@@ -16,6 +16,7 @@ desktop-verification = ["mshogi-desktop-session/desktop-verification"]
 tauri-build = { version = "=2.7.4", features = [] }
 
 [dependencies]
+mshogi-engine = { path = "../../crates/mshogi-engine" }
 tauri = { version = "=2.12.5", features = [] }
 tauri-plugin-dialog = "=2.8.3"
 mshogi-desktop-session = { path = "../../crates/mshogi-desktop-session" }

@@ -189,3 +189,5 @@ Do not copy, rename or re-sign an application for each fixture. Fixture selectio
 is an external startup file and must be changed while the app is stopped.
 Normal app launches continue to use the primary checkout's normal package.
 Computer Use approvals are owned by the user/platform, not this helper.
+
+Chess evaluator selection, resource installation and model packaging are described in [Chess model training and export](../docs/m5/model-training.md#use-a-model-in-the-engine).

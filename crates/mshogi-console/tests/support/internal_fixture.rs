@@ -143,6 +143,7 @@ fn main() {
         ExecutionResult::Chess {
             result: ChessResult::Incomplete {
                 telemetry: Telemetry {
+                    chess_model: None,
                     selective_depth: 0,
                     score: None,
                     completed_depth: 0,

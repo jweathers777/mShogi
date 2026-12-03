@@ -13,7 +13,11 @@ pub struct Engine {
 }
 impl Engine {
     pub fn new(args: &[&str]) -> Self {
+        Self::with_env(args, &[])
+    }
+    pub fn with_env(args: &[&str], env: &[(&str, &std::path::Path)]) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_mshogi"))
+            .envs(env.iter().copied())
             .args(args)
             .current_dir(std::env::temp_dir())
             .stdin(Stdio::piped())

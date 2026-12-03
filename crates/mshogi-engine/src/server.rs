@@ -26,6 +26,7 @@ use std::{
 #[derive(Default)]
 pub(crate) struct Session {
     kind: Option<GameKind>,
+    model: Option<(crate::ChessModelId, mshogi_search::chess_model::Evaluator)>,
     engine: Slot<Box<dyn Reset>>,
 }
 impl Session {
@@ -314,12 +315,28 @@ fn execute_chess(context: &ExecutionContext, session: &mut Session) -> ChessResu
             "analysis target provenance disagrees with its exact history",
         );
     }
+    let evaluator = if let Some(id) = context.chess_model {
+        if session
+            .model
+            .as_ref()
+            .is_none_or(|(loaded, _)| *loaded != id)
+        {
+            match crate::ChessModelId::select(Some(id)) {
+                Ok(model) => session.model = Some((id, model)),
+                Err(error) => return ChessResult::failure(FailureKind::InvalidRequest, error),
+            }
+        }
+        session.model.as_ref().unwrap().1.clone()
+    } else {
+        mshogi_search::chess_model::Evaluator::Classical
+    };
     let mut state = session
         .engine
         .acquire(&context.game, context.limits.time_ms.is_some(), || {
             Box::new(ChessEngine::default())
         });
     let engine: &mut ChessEngine = session_engine(&mut state);
+    engine.set_evaluator(evaluator);
     let limits = SearchLimits {
         depth: context.limits.depth,
         nodes: Some(context.limits.nodes),
@@ -329,7 +346,9 @@ fn execute_chess(context: &ExecutionContext, session: &mut Session) -> ChessResu
         allow_draw_claims: true,
     };
     match engine.search(&game, limits, options, || false) {
-        Ok(result) => ChessResult::searched(result.result, result.selective_depth),
+        Ok(result) => {
+            ChessResult::searched(result.result, result.selective_depth, context.chess_model)
+        }
         Err(error) => ChessResult::failure(FailureKind::Search, error),
     }
 }

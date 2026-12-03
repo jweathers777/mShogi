@@ -57,6 +57,7 @@ pub struct EngineResult {
 /// the move-ordering statistics.
 pub struct ChessEngine {
     searcher: Searcher<ChessPosition>,
+    evaluator: crate::chess_model::Evaluator,
 }
 impl Default for ChessEngine {
     fn default() -> Self {
@@ -67,9 +68,23 @@ impl ChessEngine {
     /// Make an engine with a table of about `megabytes`.
     pub fn new(megabytes: usize) -> Self {
         Self {
+            evaluator: Default::default(),
             searcher: Searcher::new(megabytes.clamp(1, MAX_TABLE_MEGABYTES)),
         }
     }
+    /// Switch evaluators atomically and discard all model-dependent search state.
+    pub fn set_evaluator(&mut self, evaluator: crate::chess_model::Evaluator) {
+        if self.evaluator.identity() != evaluator.identity() {
+            self.evaluator = evaluator;
+            self.new_game();
+        }
+    }
+
+    /// Identity of the evaluator used for the next search.
+    pub fn evaluator(&self) -> &crate::chess_model::Evaluator {
+        &self.evaluator
+    }
+
     /// Table size in megabytes.
     pub fn table_megabytes(&self) -> usize {
         self.searcher.table_megabytes()
@@ -161,6 +176,7 @@ impl ChessEngine {
             }
         }
         let mut position = ChessPosition::from_game(game);
+        position.set_evaluator(&self.evaluator);
         let time = options.time.map(|t| t.after_elapsed(started.elapsed()));
         let outcome = self.searcher.search(
             &mut position,

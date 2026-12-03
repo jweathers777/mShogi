@@ -5,6 +5,7 @@ use mshogi_engine::*;
 use std::io::Cursor;
 fn request(game: &AdjudicatedGame) -> ExecutionContext {
     ExecutionContext {
+        chess_model: None,
         purpose: ExecutionPurpose::EngineTurn {},
         request_id: 1,
         session_version: 7,

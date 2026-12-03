@@ -36,6 +36,7 @@ fn record(profile: t::Profile) -> CanonicalRecord {
 
 fn context(profile: t::Profile) -> ExecutionContext {
     ExecutionContext {
+        chess_model: None,
         purpose: ExecutionPurpose::EngineTurn {},
         request_id: 129,
         session_version: 7,

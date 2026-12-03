@@ -48,10 +48,20 @@ export function ApplicationView({ snapshot, session, onNewGame, onOpen, blocked 
     board={<GameBoard snapshot={snapshot} disabled={disabled || capacity || !snapshot.capabilities.board_action}
       inspectionDisabled={disabled} command={command} />}
     notices={<GameRecovery snapshot={snapshot} error={session.error} disabled={disabled} command={command} />}
-    analysis={<GameAnalysis snapshot={snapshot} defaults={settings.analysis_defaults} disabled={disabled || capacity} command={command}
+    analysis={<>{snapshot.game === "chess" && <form key={settings.chess_model ?? "classical"} onSubmit={event => {
+      event.preventDefault();
+      const value = new FormData(event.currentTarget).get("chess-model")?.toString().trim() ?? "";
+      const updated = { ...settings };
+      if (value) updated.chess_model = value;
+      else delete updated.chess_model;
+      void command({ kind: "preferences", settings: updated });
+    }}>
+      <label>Chess evaluator<input name="chess-model" defaultValue={settings.chess_model ?? ""} placeholder="Classical (or enter model SHA-256)" pattern="[a-f0-9]{64}" maxLength={64} disabled={disabled || snapshot.historical} /></label>
+      <button className="quiet" disabled={disabled || snapshot.historical}>Apply evaluator</button>
+    </form>}<GameAnalysis snapshot={snapshot} defaults={settings.analysis_defaults} disabled={disabled || capacity} command={command}
       maxDepth={snapshot.game === "chess" ? 8 : 64}
       maxNodes={5000000} minNodes={snapshot.game === "chess" ? 0 : 1}
-      unavailable={!exactPrefix ? "Analysis is unavailable between a move and its following event. Select a completed event or return to live." : undefined} />}
+      unavailable={!exactPrefix ? "Analysis is unavailable between a move and its following event. Select a completed event or return to live." : undefined} /></>}
     history={<GameHistory snapshot={snapshot} disabled={disabled} command={command} />}
     gameActions={<GameActions snapshot={snapshot} disabled={disabled || capacity} resignDisabled={disabled} command={command} confirm={setConfirmation} />}
     support={<button className="support-trigger" data-support-trigger aria-label="About mShogi" title="About mShogi" disabled={disabled} onClick={() => setSupportOpen(true)}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M12 10v7" fill="none" stroke="currentColor" strokeWidth="1.8" /><circle cx="12" cy="7" r="1" fill="currentColor" /></svg></button>}

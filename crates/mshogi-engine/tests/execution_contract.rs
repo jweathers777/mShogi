@@ -12,6 +12,7 @@ fn request() -> ExecutionRequest {
     ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: 1,
             session_version: 7,

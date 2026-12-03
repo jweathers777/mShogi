@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use std::io::Cursor;
 fn context(game: &t::Game) -> ExecutionContext {
     ExecutionContext {
+        chess_model: None,
         purpose: ExecutionPurpose::EngineTurn {},
         request_id: 42,
         session_version: 9,

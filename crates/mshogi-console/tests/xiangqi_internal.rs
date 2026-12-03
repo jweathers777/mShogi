@@ -31,6 +31,7 @@ fn request(id: u64, game: &xq::Game) -> ExecutionRequest {
     ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: id,
             session_version: 19,
@@ -58,6 +59,7 @@ fn chess_request(id: u64) -> ExecutionRequest {
     ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: id,
             session_version: 19,

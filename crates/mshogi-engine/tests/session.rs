@@ -24,6 +24,7 @@ fn request(id: u64, game: &AdjudicatedGame, time_ms: Option<u64>) -> ExecutionRe
     ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: id,
             session_version: 1,

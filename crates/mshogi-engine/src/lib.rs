@@ -12,9 +12,11 @@ pub use adapter::{
 };
 pub use analysis::*;
 mod bridge;
+mod chess_model;
 pub mod game;
 pub mod incremental;
 mod server;
+pub use chess_model::ChessModelId;
 mod shared;
 pub use bridge::{BridgeOptions, EngineBridge, SubmitError};
 pub use game::{
@@ -127,6 +129,9 @@ impl From<SearchStatus> for StopReason {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Telemetry {
+    /// Verified model used by the search. Absent for the classical evaluator.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chess_model: Option<ChessModelId>,
     /// Root side-to-move heuristic perspective in centipawn units (pawn=100).
     /// Mate scores use the MATE_SCORE distance convention.
     pub score: Option<i32>,
@@ -311,8 +316,13 @@ impl ChessResult {
             failure: EngineFailure::new(kind, message),
         }
     }
-    pub(crate) fn searched(result: SearchResult, selective_depth: u16) -> Self {
+    pub(crate) fn searched(
+        result: SearchResult,
+        selective_depth: u16,
+        chess_model: Option<ChessModelId>,
+    ) -> Self {
         let telemetry = Telemetry {
+            chess_model,
             score: result.score,
             completed_depth: result.completed_depth,
             selective_depth,

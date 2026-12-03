@@ -50,6 +50,9 @@ def search(args, record, engine=None, depth=None):
     limits = [depth or args.depth, args.nodes]
     if getattr(args, 'movetime', None):
         limits.append(args.movetime)
+    model = getattr(args, 'chess_model', None) if engine is None else getattr(args, 'baseline_model', None)
+    if model:
+        limits.extend(['--chess-model', model])
     result = run_experiment(args, 'search', record, engine or args.engine, *limits)
     if result['kind'] != args.game:
         raise ValueError(f"engine returned {result['kind']} for {args.game}")
@@ -67,7 +70,7 @@ def board_action(result, game):
 
 def evidence(args):
     return {'profile': profile(args.game, args.profile), 'helper': engine_identity(args.helper),
-            'engine': engine_identity(args.engine), 'depth': args.depth, 'nodes': args.nodes}
+            'engine': engine_identity(args.engine), 'chess_model': getattr(args, 'chess_model', None), 'depth': args.depth, 'nodes': args.nodes}
 
 
 def openings(args):
@@ -347,6 +350,7 @@ def options(sub):
         p.set_defaults(func=func)
         p.add_argument('--out', required=True)
         if func in (openings, probe, judge, signature, bench, blunders):
+            p.add_argument('--chess-model', help='Chess model SHA-256 in the engine resource directory')
             p.add_argument('--engine', default='target/release/mshogi')
             p.add_argument('--depth', type=positive, required=func != bench)
             p.add_argument('--nodes', type=positive, required=True)
@@ -354,6 +358,8 @@ def options(sub):
             p.add_argument('reports', nargs='+', type=Path, help='match reports, optionally gzip compressed')
         if func in (openings, suite, signature, bench):
             p.add_argument('--source', required=func != openings)
+        if func == signature:
+            p.add_argument('--baseline-model', help='Chess model SHA-256 for the comparison engine')
         if func == bench:
             p.add_argument('--repeat', type=positive, default=3)
         elif func == blunders:

@@ -30,6 +30,7 @@ fn request(record: &CanonicalRecord, id: u64, timed: bool) -> ExecutionRequest {
     ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: id,
             session_version: id,

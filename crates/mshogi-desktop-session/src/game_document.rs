@@ -14,6 +14,9 @@ use std::marker::PhantomData;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameSettings<S> {
+    /// Selected Chess model. An absent value selects the classical evaluator.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chess_model: Option<mshogi_engine::ChessModelId>,
     /// Persisted ownership of the two participants.
     pub play_mode: crate::PlayMode,
     /// Game side displayed at the bottom.
@@ -27,6 +30,7 @@ impl<S> GameSettings<S> {
     /// The same settings with another orientation type.
     pub fn map<T>(self, f: impl FnOnce(S) -> T) -> GameSettings<T> {
         GameSettings {
+            chess_model: self.chess_model,
             play_mode: self.play_mode,
             orientation: f(self.orientation),
             analysis_defaults: self.analysis_defaults,
@@ -174,6 +178,7 @@ impl<G: GameAdapter> ValidatedGameDocument<G> {
             record,
             human,
             settings: GameSettings {
+                chess_model: None,
                 play_mode,
                 orientation: human,
                 analysis_defaults: G::ANALYSIS_DEFAULTS,
@@ -220,6 +225,9 @@ impl<G: GameAdapter> ValidatedGameDocument<G> {
     }
     fn accept(payload: Payload<G>) -> Result<Self, GameDocumentError> {
         type E<G> = Errors<G>;
+        if payload.settings.chess_model.is_some() && G::KIND != mshogi_core::game::GameKind::Chess {
+            return Err(E::<G>::invalid("Chess models apply only to Chess"));
+        }
         crate::game_adapter::analysis_limits::<G>(payload.settings.analysis_defaults)
             .map_err(E::<G>::invalid)?;
         let bytes = document::encode(G::KIND, &payload).map_err(E::<G>::invalid)?;

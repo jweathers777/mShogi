@@ -14,12 +14,17 @@ pub fn index(perspective: Color, piece: Piece, square: Square) -> u16 {
         PieceKind::Queen => 4,
         PieceKind::King => 5,
     };
-    let rank = if perspective == Color::White {
-        square.rank()
-    } else {
-        7 - square.rank()
-    };
-    (6 * u16::from(piece.color != perspective) + kind) * 64 + u16::from(rank * 8 + square.file())
+    board_index(
+        usize::from(perspective == Color::Black),
+        usize::from(piece.color == Color::Black),
+        kind,
+        usize::from(square.rank() * 8 + square.file()),
+    ) as u16
+}
+
+/// Shared indexing for the rules encoder and the search board (White = 0).
+pub(crate) fn board_index(perspective: usize, color: usize, kind: usize, square: usize) -> usize {
+    (6 * usize::from(color != perspective) + kind) * 64 + (square ^ (56 * perspective))
 }
 
 /// Two sorted active-index lists in mover-first order.

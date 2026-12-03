@@ -11,6 +11,7 @@ pub mod chess_engine;
 pub mod chess_eval;
 pub mod chess_features;
 mod chess_kpk;
+pub mod chess_model;
 pub mod chu;
 mod repetition;
 pub mod root;

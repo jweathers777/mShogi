@@ -162,6 +162,7 @@ fn chess_move_result(pv: &[&str]) -> mshogi_engine::ExecutionResult {
         result: mshogi_engine::ChessResult::Move {
             action,
             telemetry: mshogi_engine::Telemetry {
+                chess_model: None,
                 selective_depth: pv.len() as u16,
                 score: Some(0),
                 completed_depth: pv.len() as u16,
@@ -180,6 +181,7 @@ fn chess_corrupt_pv_incomplete_and_scores_are_not_accepted() {
         mshogi_engine::ExecutionResult::Chess {
             result: mshogi_engine::ChessResult::Incomplete {
                 telemetry: mshogi_engine::Telemetry {
+                    chess_model: None,
                     selective_depth: 1,
                     score: Some(0),
                     completed_depth: 1,
@@ -230,6 +232,7 @@ fn chess_corrupt_pv_incomplete_and_scores_are_not_accepted() {
 fn observation_decoder_keeps_duplicates_visible() {
     let root = standard_root(RulesProfile::ChessMatchV1).unwrap();
     let context = ExecutionContext {
+        chess_model: None,
         purpose: ExecutionPurpose::EngineTurn {},
         request_id: 1,
         session_version: 1,
@@ -401,6 +404,7 @@ fn fischer_allocation_charge_and_replay_refuse_tampering() {
     let mut report = run_with_stop(&c, &mut || true).unwrap().as_report().clone();
     let player = 0;
     let request = ExecutionContext {
+        chess_model: None,
         purpose: ExecutionPurpose::EngineTurn {},
         request_id: 1,
         session_version: 1,
@@ -484,6 +488,7 @@ fn successful_shogi_clock_steps_replay_both_players_and_colors() {
             );
             request_id += 1;
             let context = ExecutionContext {
+                chess_model: None,
                 purpose: ExecutionPurpose::EngineTurn {},
                 request_id,
                 session_version: request_id,

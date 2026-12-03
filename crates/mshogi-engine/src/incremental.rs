@@ -420,6 +420,7 @@ mod tests {
         Arc::new(ExecutionRequest {
             protocol: PROTOCOL_VERSION,
             context: ExecutionContext {
+                chess_model: None,
                 purpose: ExecutionPurpose::EngineTurn {},
                 request_id: id,
                 session_version: id,
@@ -687,6 +688,7 @@ mod tests {
         Arc::new(ExecutionRequest {
             protocol: PROTOCOL_VERSION,
             context: ExecutionContext {
+                chess_model: None,
                 purpose: ExecutionPurpose::EngineTurn {},
                 request_id: id,
                 session_version: id,
@@ -805,6 +807,7 @@ mod tests {
             let request = Arc::new(ExecutionRequest {
                 protocol: PROTOCOL_VERSION,
                 context: ExecutionContext {
+                    chess_model: None,
                     purpose: ExecutionPurpose::EngineTurn {},
                     request_id: id,
                     session_version: id,
@@ -867,6 +870,7 @@ mod tests {
             let request = Arc::new(ExecutionRequest {
                 protocol: PROTOCOL_VERSION,
                 context: ExecutionContext {
+                    chess_model: None,
                     purpose: ExecutionPurpose::EngineTurn {},
                     request_id: id,
                     session_version: id,

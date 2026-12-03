@@ -11,6 +11,7 @@ fn context(id: u64, shogi: bool) -> ExecutionRequest {
     ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: id,
             session_version: 2,
@@ -91,6 +92,7 @@ fn real_entrypoint_executes_both_games() {
         ExecutionResult::Chess {
             result: ChessResult::Incomplete {
                 telemetry: Telemetry {
+                    chess_model: None,
                     score: None,
                     nodes: 0,
                     ..

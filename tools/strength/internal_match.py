@@ -116,6 +116,10 @@ def run_game(args, seed, swapped, out):
                str(args.candidate_nodes), str(args.baseline_depth), str(args.baseline_nodes),
                '1' if args.calibrate else str(args.max_steps), str(args.game_wall_ms), str(config),
                '--swapped', str(swapped).lower()]
+    for role in ('candidate', 'baseline'):
+        model = getattr(args, f'{role}_model', None)
+        if model:
+            command.extend([f'--{role}-model', model])
     if getattr(args, 'depth', None) is not None:
         command.extend(['--candidate-depth', str(args.depth)])
     if args.base is not None:
@@ -203,9 +207,12 @@ def options(parser, *, selfplay=False):
     game_options(parser)
     if selfplay:
         parser.add_argument('--engine', required=True)
+        parser.add_argument('--chess-model', help='Chess model SHA-256 for both participants')
         parser.add_argument('--depth', type=int, help='fixed search depth for both self-play participants')
     else:
         parser.add_argument('--candidate', required=True)
+        parser.add_argument('--candidate-model', help='candidate Chess model SHA-256')
+        parser.add_argument('--baseline-model', help='baseline Chess model SHA-256')
         parser.add_argument('--baseline', required=True)
     parser.add_argument('--candidate-nodes', type=int)
     parser.add_argument('--base', type=float, help='Fischer initial time in seconds')
@@ -251,6 +258,7 @@ def configure(args, parser):
         parser.error('--late-ply must be nonnegative')
     if args.selfplay:
         args.candidate = args.baseline = args.engine
+        args.candidate_model = args.baseline_model = getattr(args, "chess_model", None)
         if args.baseline_nodes is not None or args.baseline_depth is not None or args.candidate_time_factor != 1:
             parser.error('self-play uses identical work for both participants')
         max_depth = 8 if args.game == 'chess' else 64

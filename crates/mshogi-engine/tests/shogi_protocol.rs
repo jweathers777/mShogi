@@ -18,6 +18,7 @@ fn game(sfen: &str) -> Game {
 }
 fn request(game: &Game) -> ExecutionContext {
     ExecutionContext {
+        chess_model: None,
         purpose: ExecutionPurpose::EngineTurn {},
         request_id: 1,
         session_version: 7,

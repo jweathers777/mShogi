@@ -33,6 +33,7 @@ pub struct RequestContext {
     id: RequestId,
     version: u64,
     base: GameRecord,
+    evaluator: String,
     limits: SearchLimits,
     time: Option<TimeBudget>,
     allow_draw_claims: bool,
@@ -49,6 +50,10 @@ impl RequestContext {
     /// Exact canonical known game, including initial state, history and claims.
     pub const fn base(&self) -> &GameRecord {
         &self.base
+    }
+    /// Evaluator identity captured with this request.
+    pub fn evaluator(&self) -> &str {
+        &self.evaluator
     }
     /// Recorded deterministic search limits.
     pub const fn limits(&self) -> SearchLimits {
@@ -119,6 +124,7 @@ impl fmt::Display for StaleResult {
 impl Error for StaleResult {}
 
 struct Pending {
+    evaluator: crate::chess_model::Evaluator,
     started: Instant,
     context: Arc<RequestContext>,
     game: AdjudicatedGame,
@@ -203,6 +209,25 @@ impl SearchCoordinator {
         time: Option<TimeBudget>,
         allow_draw_claims: bool,
     ) -> Result<RequestContext, SubmitError> {
+        self.submit_with_evaluator(
+            game,
+            version,
+            limits,
+            time,
+            allow_draw_claims,
+            Default::default(),
+        )
+    }
+    /// Submit with the verified evaluator captured in this worker request.
+    pub fn submit_with_evaluator(
+        &self,
+        game: &AdjudicatedGame,
+        version: u64,
+        limits: SearchLimits,
+        time: Option<TimeBudget>,
+        allow_draw_claims: bool,
+        evaluator: crate::chess_model::Evaluator,
+    ) -> Result<RequestContext, SubmitError> {
         let started = Instant::now();
         if !(1..=crate::search::MAX_DEPTH).contains(&limits.depth) {
             return Err(SubmitError::Search(SearchError::InvalidDepth(limits.depth)));
@@ -218,11 +243,13 @@ impl SearchCoordinator {
             id,
             version,
             base: game.record(),
+            evaluator: evaluator.identity().to_owned(),
             limits,
             time,
             allow_draw_claims,
         });
         let pending = Pending {
+            evaluator,
             started,
             context: context.clone(),
             game: game.clone(),
@@ -397,6 +424,7 @@ fn worker(shared: Arc<Shared>) {
         if new_game {
             engine.new_game();
         }
+        engine.set_evaluator(pending.evaluator);
         let searched = engine.search(
             &pending.game,
             pending.context.limits,

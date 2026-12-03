@@ -275,3 +275,20 @@ fn each_returned_move_is_a_legal_action() {
     }
     assert!(searched > 100);
 }
+
+#[test]
+fn switching_models_discards_search_state_in_both_directions() {
+    let game = AdjudicatedGame::new(ClaimPolicy::ExplicitOnly);
+    let mut kept = ChessEngine::new(1);
+    let classical = run(&mut kept, &game, depth(3));
+    let model = crate::chess_model::tests::fixture();
+    kept.set_evaluator(model.clone());
+    let mut fresh = ChessEngine::new(1);
+    fresh.set_evaluator(model);
+    assert_eq!(
+        run(&mut kept, &game, depth(3)),
+        run(&mut fresh, &game, depth(3))
+    );
+    kept.set_evaluator(Default::default());
+    assert_eq!(run(&mut kept, &game, depth(3)), classical);
+}

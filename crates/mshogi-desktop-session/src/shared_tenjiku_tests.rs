@@ -248,6 +248,7 @@ fn strict_profile_dispatch_fresh_new_other_profile_and_stale_contexts_in_both_di
             game: GameKind::Tenjiku,
             operation: SessionOperation::Preferences {
             settings: GameSettings {
+                chess_model: None,
                 play_mode: PlayMode::HumanEngine,
                 orientation: TaggedSide::Tenjiku(c::Side::Sente),
                 analysis_defaults: <crate::game_adapter::Tenjiku as crate::game_adapter::GameAdapter>::ANALYSIS_DEFAULTS,
@@ -842,6 +843,7 @@ fn stopped_product_reopen_and_failed_files_preserve_whole_profile_prior_file_and
             &mut ctl,
             SessionOperation::Preferences {
             settings: GameSettings {
+                chess_model: None,
                 play_mode: PlayMode::HumanEngine,
                 orientation: TaggedSide::Tenjiku(c::Side::Gote),
                 analysis_defaults: <crate::game_adapter::Tenjiku as crate::game_adapter::GameAdapter>::ANALYSIS_DEFAULTS,

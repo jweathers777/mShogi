@@ -59,7 +59,7 @@ export function ChessAnalysisContent({ snapshot }: { snapshot: GameSnapshot }) {
         {analysis.result?.kind === "move" && <p>Suggested move: {readableAction(analysis.result.action)} · not played</p>}
         {analysis.result?.kind === "claim" && <p>Suggested {choiceDescription({ kind: "claim", claim: analysis.result.claim })} · not exercised</p>}
         {analysis.result?.kind === "finished" && <p>{conclusionName({ chess: analysis.result.outcome })}. This analyzed position is concluded; no live-game command was issued.</p>}
-        {telemetry && <><p className="analysis-score">{scoreDescription(telemetry.score, turn)}</p><dl className="shogi-telemetry"><div><dt>Completed depth</dt><dd>{telemetry.completed_depth}</dd></div><div><dt>Selective depth</dt><dd>{telemetry.selective_depth}</dd></div><div><dt>Nodes</dt><dd>{telemetry.nodes.toLocaleString()}</dd></div></dl>{telemetry.principal_variation.length > 0 && <p>Suggested continuation · not played: {telemetry.principal_variation.map(choiceDescription).join(" · ")}</p>}</>}
+        {telemetry && <><p>Evaluator · {telemetry.chess_model ?? "Classical"}</p><p className="analysis-score">{scoreDescription(telemetry.score, turn)}</p><dl className="shogi-telemetry"><div><dt>Completed depth</dt><dd>{telemetry.completed_depth}</dd></div><div><dt>Selective depth</dt><dd>{telemetry.selective_depth}</dd></div><div><dt>Nodes</dt><dd>{telemetry.nodes.toLocaleString()}</dd></div></dl>{telemetry.principal_variation.length > 0 && <p>Suggested continuation · not played: {telemetry.principal_variation.map(choiceDescription).join(" · ")}</p>}</>}
       </>}
     </div>}
   </>;
@@ -69,5 +69,5 @@ export function ChessSessionEvidence({ observation, rejected = false }: { observ
   const result = observation.result.kind === "chess" ? observation.result.result : null;
   const purpose = observation.context.purpose;
   if (!result) return null;
-  return <>{purpose.kind !== "engine_turn" && <p>{purpose.target.label} · historical session observation, not a pending request</p>}{result.kind === "claim" ? <p>{choiceDescription({ kind: "claim", claim: result.claim })} · not exercised by this observation</p> : result.kind === "failure" ? <p>Process failure. No chess outcome is implied.</p> : result.kind === "incomplete" ? <p>Incomplete search · no completed action</p> : null}</>;
+  return <>{result.kind !== "failure" && <p>Evaluator · {result.telemetry.chess_model ?? "Classical"}</p>}{purpose.kind !== "engine_turn" && <p>{purpose.target.label} · historical session observation, not a pending request</p>}{result.kind === "claim" ? <p>{choiceDescription({ kind: "claim", claim: result.claim })} · not exercised by this observation</p> : result.kind === "failure" ? <p>Process failure. No chess outcome is implied.</p> : result.kind === "incomplete" ? <p>Incomplete search · no completed action</p> : null}</>;
 }

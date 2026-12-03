@@ -36,6 +36,7 @@ fn request(game: CanonicalRecord, id: u64, limits: WorkLimits) -> Arc<ExecutionR
     Arc::new(ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: id,
             session_version: id,
@@ -344,6 +345,7 @@ fn classic_game(mode: &str) -> mshogi_runner::experiments::ValidatedReport {
     let adapter = installed.adapter().to_str().unwrap().to_owned();
     let profile = RulesProfile::ChuJcsa2019V1;
     let player = |id: &str| Player {
+        chess_model: None,
         id: id.into(),
         executable: adapter.clone(),
         build_provenance: "classic adapter test with the scripted fixture".into(),

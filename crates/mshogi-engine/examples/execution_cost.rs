@@ -28,6 +28,7 @@ fn measure(
     let request = Arc::new(ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: 1,
             session_version: 1,

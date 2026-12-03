@@ -56,6 +56,7 @@ mod failure_observation_tests {
         ] {
             let observation = ExecutionObservation::new(
                 ExecutionContext {
+                    chess_model: None,
                     purpose: ExecutionPurpose::EngineTurn {},
                     request_id: 1,
                     session_version: 1,

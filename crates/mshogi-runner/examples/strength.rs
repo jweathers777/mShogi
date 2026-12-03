@@ -19,13 +19,19 @@ use std::{
     time::{Duration, Instant},
 };
 
-fn search(engine: &str, record: CanonicalRecord, limits: WorkLimits) -> Result<Value> {
+fn search(
+    engine: &str,
+    record: CanonicalRecord,
+    limits: WorkLimits,
+    chess_model: Option<mshogi_engine::ChessModelId>,
+) -> Result<Value> {
     let watchdog = Duration::from_secs(60);
     let cleanup = Duration::from_secs(2);
     let bridge = EngineBridge::with_options(engine.into(), BridgeOptions { watchdog, cleanup })?;
     bridge.submit(ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: 1,
             session_version: 1,
@@ -124,7 +130,15 @@ fn project(text: &str, profile: RulesProfile, mode: &str, count: usize) -> Resul
 }
 
 fn main() -> Result<()> {
-    let args: Vec<_> = std::env::args().skip(1).collect();
+    let mut args: Vec<_> = std::env::args().skip(1).collect();
+    let mut chess_model = None;
+    if args.first().is_some_and(|s| s == "search")
+        && let [.., flag, id] = args.as_slice()
+        && flag == "--chess-model"
+    {
+        chess_model = Some(id.parse()?);
+        args.truncate(args.len() - 2);
+    }
     if args.first().is_some_and(|op| op == "config") {
         return config::Args::write(args);
     }
@@ -152,7 +166,7 @@ fn main() -> Result<()> {
         }
         [op,engine,depth,nodes,time @ ..] if op == "search" && time.len() <= 1 => {
             let record = CanonicalRecord::from_json(&text)?;
-            println!("{}",search(engine,record,WorkLimits{depth:depth.parse()?,nodes:nodes.parse()?,time_ms:time.first().map(|v| v.parse()).transpose()?})?);
+            println!("{}",search(engine,record,WorkLimits{depth:depth.parse()?,nodes:nodes.parse()?,time_ms:time.first().map(|v| v.parse()).transpose()?},chess_model)?);
         }
         [op,profile,mode,count] if op == "report" => project(&text,serde_json::from_value(json!(profile))?,mode,count.parse()?)?,
         _ => return Err("expected position PROFILE SEED PLIES prepare|prove, search ENGINE DEPTH NODES, or report PROFILE export|judge COUNT".into()),

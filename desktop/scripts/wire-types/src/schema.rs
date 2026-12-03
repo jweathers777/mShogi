@@ -75,7 +75,7 @@ impl Renderer<'_> {
                 let ident = last.ident.to_string();
                 match ident.as_str() {
                     "bool" => "boolean".into(),
-                    "String" | "str" => "string".into(),
+                    "ChessModelId" | "String" | "str" => "string".into(),
                     "u8" | "u16" | "u32" | "u64" | "usize" | "i32" | "i64" => "number".into(),
                     "Vec" => format!("Array<{}>", args[0]),
                     "Option" => format!("{} | null", args[0]),

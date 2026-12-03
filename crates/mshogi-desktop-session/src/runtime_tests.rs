@@ -170,6 +170,7 @@ fn direct_identity_refusals_publish_facts_without_mutating_the_game() {
     assert!(
         c.test_chess_operation(SessionOperation::Preferences {
             settings: crate::game_document::GameSettings {
+                chess_model: None,
                 play_mode: PlayMode::HumanEngine,
                 orientation: TaggedSide::Chess(Color::Black),
                 analysis_defaults: AnalysisOperation { depth: 1, nodes: 1 },

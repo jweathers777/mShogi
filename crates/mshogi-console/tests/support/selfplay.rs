@@ -110,6 +110,7 @@ pub fn bounded<G: SelfplayGame>(
         actual(&ExecutionRequest {
             protocol: PROTOCOL_VERSION,
             context: ExecutionContext {
+                chess_model: None,
                 purpose: ExecutionPurpose::EngineTurn {},
                 request_id: id,
                 session_version: id,

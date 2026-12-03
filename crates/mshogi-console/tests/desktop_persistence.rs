@@ -54,6 +54,7 @@ fn minimal_document_reopens_paused_and_historical_analysis_uses_only_its_prefix(
             controller.shared_token(),
             SessionOperation::Preferences {
                 settings: game_document::GameSettings {
+                    chess_model: None,
                     play_mode: PlayMode::HumanEngine,
                     orientation: TaggedSide::Chess(Color::Black),
                     analysis_defaults: AnalysisOperation {
@@ -171,6 +172,7 @@ fn failed_save_and_corrupt_open_preserve_the_valid_file_and_live_document() {
             controller.shared_token(),
             SessionOperation::Preferences {
                 settings: game_document::GameSettings {
+                    chess_model: None,
                     play_mode: PlayMode::HumanEngine,
                     orientation: TaggedSide::Chess(Color::Black),
                     analysis_defaults: AnalysisOperation {

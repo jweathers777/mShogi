@@ -7,6 +7,7 @@ use std::io::Cursor;
 
 fn request(game: &AdjudicatedGame) -> ExecutionContext {
     ExecutionContext {
+        chess_model: None,
         purpose: ExecutionPurpose::EngineTurn {},
         request_id: 1,
         session_version: 7,
@@ -112,6 +113,7 @@ fn actual_chess_play_claim_terminal_incomplete_and_analysis_are_preserved() {
         chess_result(zero),
         ChessResult::Incomplete {
             telemetry: Telemetry {
+                chess_model: None,
                 score: None,
                 nodes: 0,
                 ..

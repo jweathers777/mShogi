@@ -173,6 +173,7 @@ pub struct ChessPosition {
     pub(crate) material: [i32; 2],
     pub(crate) placement: [(i32, i32); 2],
     pub(crate) phase: i32,
+    neural: Option<crate::chess_model::Accumulator>,
     stack: Vec<Undo>,
     /// Hashes of all earlier positions: the game before the root, then the path.
     keys: Vec<u64>,
@@ -225,6 +226,7 @@ impl ChessPosition {
             material: [0; 2],
             placement: [(0, 0); 2],
             phase: 0,
+            neural: None,
             stack: Vec::with_capacity(256),
             keys: Vec::with_capacity(512),
             root_keys: 0,
@@ -273,6 +275,22 @@ impl ChessPosition {
         result.root_keys = result.keys.len();
         result.since_null = u16::MAX;
         result
+    }
+
+    /// Rebuild the two perspective sums once from the current root.
+    pub fn set_evaluator(&mut self, evaluator: &crate::chess_model::Evaluator) {
+        self.neural = match evaluator {
+            crate::chess_model::Evaluator::Classical => None,
+            crate::chess_model::Evaluator::Learned(model) => {
+                let mut sums = crate::chess_model::Accumulator::new(model.clone());
+                for sq in 0..64 {
+                    if let Some((color, kind)) = self.kind_at(sq) {
+                        sums.change::<true>(color, kind, sq);
+                    }
+                }
+                Some(sums)
+            }
+        };
     }
 
     /// Action for a move of this board.
@@ -358,6 +376,9 @@ impl ChessPosition {
 
     #[inline]
     fn put(&mut self, color: usize, kind: usize, sq: usize) {
+        if let Some(sums) = &mut self.neural {
+            sums.change::<true>(color, kind, sq);
+        }
         self.pieces[color][kind] |= bit(sq);
         self.occupied[color] |= bit(sq);
         self.board[sq] = (color * 6 + kind) as u8;
@@ -371,6 +392,9 @@ impl ChessPosition {
     }
     #[inline]
     fn remove(&mut self, color: usize, kind: usize, sq: usize) {
+        if let Some(sums) = &mut self.neural {
+            sums.change::<false>(color, kind, sq);
+        }
         self.pieces[color][kind] &= !bit(sq);
         self.occupied[color] &= !bit(sq);
         self.board[sq] = EMPTY;
@@ -878,6 +902,11 @@ impl SearchPosition for ChessPosition {
     }
 
     fn evaluate(&self) -> i32 {
+        if let Some(sums) = &self.neural
+            && self.all().count_ones() > 5
+        {
+            return sums.score(self.side);
+        }
         crate::chess_eval::evaluate(self)
     }
 

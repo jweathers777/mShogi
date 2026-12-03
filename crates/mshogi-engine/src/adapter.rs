@@ -472,6 +472,7 @@ mod tests {
 
     fn context(game: CanonicalRecord, limits: WorkLimits) -> ExecutionContext {
         ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: 1,
             session_version: 1,

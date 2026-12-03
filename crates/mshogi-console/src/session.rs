@@ -22,6 +22,9 @@ pub const SHELL_HELP: &str =
     "Commands (one per line; blank lines and lines starting with # are ignored):
   position startpos        Load the standard starting position
   position fen <FEN>       Load a six-field FEN position
+  evaluator [classical|SHA256]  Show or select the Chess evaluator
+  search <depth> <nodes>   Search the position with the selected evaluator
+  eval                     Show the static score for the side to move
   fen                      Print the canonical FEN
   show                     Print the board and every position field
   legal                    List legal actions in divide order
@@ -40,14 +43,27 @@ pub const SHELL_HELP: &str =
 Actions are lowercase coordinates: e2e4, e7e8q (q/r/b/n promotion),
 castling as the king's move (e1g1), en passant as the pawn's move.";
 
+pub(crate) fn select_evaluator(
+    value: &str,
+) -> Result<mshogi_search::chess_model::Evaluator, String> {
+    let model = if value == "classical" {
+        None
+    } else {
+        Some(value.parse()?)
+    };
+    mshogi_engine::ChessModelId::select(model)
+}
+
 /// Adapter state delegates every rule-relevant history field to the library.
 pub struct Session {
+    evaluator: mshogi_search::chess_model::Evaluator,
     game: Game,
 }
 
 impl Session {
     pub fn new() -> Self {
         Self {
+            evaluator: Default::default(),
             game: Game::new(ClaimPolicy::ExplicitOnly),
         }
     }
@@ -71,6 +87,56 @@ impl HumanSession for Session {
         out: &mut String,
     ) -> Result<(), String> {
         match command {
+            "evaluator" => {
+                match args {
+                    [] => {}
+                    [id] => self.evaluator = select_evaluator(id)?,
+                    _ => return Err("usage: evaluator [classical|SHA256]".into()),
+                }
+                writeln!(out, "evaluator {}", self.evaluator.identity()).unwrap();
+            }
+            "search" => {
+                let [depth, nodes] = args else {
+                    return Err("usage: search <depth> <nodes>".into());
+                };
+                let limits = mshogi_search::search::SearchLimits {
+                    depth: number(depth).ok_or("invalid depth")?,
+                    nodes: Some(number(nodes).ok_or("invalid nodes")?),
+                };
+                let game = mshogi_core::chess::AdjudicatedGame::replay_record(&self.game.record())
+                    .map_err(diagnostic)?;
+                let mut engine = mshogi_search::chess_engine::ChessEngine::default();
+                engine.set_evaluator(self.evaluator.clone());
+                let result = engine
+                    .search(&game, limits, Default::default(), || false)
+                    .map_err(diagnostic)?
+                    .result;
+                writeln!(
+                    out,
+                    "search evaluator {} depth {} nodes {} score {:?} decision {:?}",
+                    self.evaluator.identity(),
+                    result.completed_depth,
+                    result.nodes,
+                    result.score,
+                    result.decision
+                )
+                .unwrap();
+            }
+            "eval" => {
+                use mshogi_search::alphabeta::SearchPosition;
+                no_args(command, args)?;
+                let mut board = mshogi_search::chess_bitboard::ChessPosition::from_position(
+                    self.game.position(),
+                );
+                board.set_evaluator(&self.evaluator);
+                writeln!(
+                    out,
+                    "eval {} cp evaluator {}",
+                    board.evaluate(),
+                    self.evaluator.identity()
+                )
+                .unwrap();
+            }
             "position" => self.load(rest, out)?,
             "fen" => {
                 no_args(command, args)?;
@@ -145,7 +211,10 @@ impl HumanSession for Session {
                     .into(),
             );
         }
-        self.replace(Self { game: replay.game })?;
+        self.replace(Self {
+            game: replay.game,
+            evaluator: self.evaluator.clone(),
+        })?;
         writeln!(out, "fen {}", self.game.position()).unwrap();
         Ok(())
     }
@@ -160,7 +229,10 @@ impl Session {
             }
             _ => return Err("usage: position startpos | position fen <FEN>".into()),
         };
-        self.replace(Self { game })?;
+        self.replace(Self {
+            game,
+            evaluator: self.evaluator.clone(),
+        })?;
         writeln!(out, "fen {}", self.game.position()).unwrap();
         Ok(())
     }
@@ -184,7 +256,10 @@ impl Session {
             game.apply(action)
                 .map_err(|error| failure(error.to_string()))?;
         }
-        self.replace(Self { game })?;
+        self.replace(Self {
+            game,
+            evaluator: self.evaluator.clone(),
+        })?;
         writeln!(out, "fen {}", self.game.position()).unwrap();
         Ok(())
     }

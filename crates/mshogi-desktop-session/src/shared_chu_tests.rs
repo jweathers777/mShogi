@@ -225,6 +225,7 @@ fn atomic_file_reopen_history_branch_and_normal_product_gate() {
         &mut ctl,
         SessionOperation::Preferences {
             settings: GameSettings {
+                chess_model: None,
                 play_mode: PlayMode::HumanEngine,
                 orientation: TaggedSide::Chu(c::Side::Gote),
                 analysis_defaults:
@@ -275,6 +276,7 @@ fn atomic_file_reopen_history_branch_and_normal_product_gate() {
         &mut ctl,
         SessionOperation::Preferences {
             settings: GameSettings {
+                chess_model: None,
                 play_mode: PlayMode::HumanEngine,
                 orientation: TaggedSide::Chu(c::Side::Gote),
                 analysis_defaults:

@@ -70,6 +70,10 @@ fn handshake_readiness_and_live_stop_keep_stdout_protocol_only() {
         engine.line(),
         "option name Hash type spin default 64 min 1 max 4096"
     );
+    assert_eq!(
+        engine.line(),
+        "option name ChessEvaluator type string default classical"
+    );
     assert_eq!(engine.line(), "uciok");
     engine.raw("ucinewgame\nisready\nposition startpos\ngo infinite\nisready\n");
     assert_eq!(engine.line(), "readyok");
@@ -342,4 +346,34 @@ fn losing_rook_score(info: &str) -> bool {
         .and_then(|s| s.split_whitespace().next())
         .and_then(|s| s.parse::<i32>().ok())
         .is_some_and(|score| score < -400)
+}
+
+#[test]
+fn selects_verified_model_reports_it_and_retires_running_search() {
+    let dir = support::cli::Dir::new();
+    let sha = "0f954084e7d966bb1d23e21b781e023e88cd1658b96fd724628199b38454cebf";
+    std::fs::write(
+        dir.0.join(format!("{sha}.nnue")),
+        include_bytes!("../../../tools/learning/fixture/synthetic.nnue"),
+    )
+    .unwrap();
+    let mut engine = Engine::with_env(&["uci"], &[("MSHOGI_MODEL_DIR", &dir.0)]);
+    engine.send("go infinite");
+    engine.send(&format!("setoption name ChessEvaluator value {sha}"));
+    assert_eq!(engine.line(), format!("info string ChessEvaluator {sha}"));
+    engine.send("go depth 1");
+    let (mv, info) = engine.best();
+    legal(START, &mv);
+    assert!(info.contains(&format!("info string ChessEvaluator {sha}")));
+    engine.send("setoption name ChessEvaluator value classical");
+    assert_eq!(
+        engine.line(),
+        format!(
+            "info string ChessEvaluator {}",
+            mshogi_search::chess_eval::EVALUATOR_ID
+        )
+    );
+    engine.send("go depth 1");
+    legal(START, &engine.best().0);
+    assert!(engine.finish_chess().is_empty());
 }

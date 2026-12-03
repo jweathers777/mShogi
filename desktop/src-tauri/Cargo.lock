@@ -1801,6 +1801,7 @@ name = "mshogi-desktop"
 version = "0.1.0"
 dependencies = [
  "mshogi-desktop-session",
+ "mshogi-engine",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
@@ -1832,6 +1833,7 @@ name = "mshogi-search"
 version = "0.1.0"
 dependencies = [
  "mshogi-core",
+ "sha2",
 ]
 
 [[package]]

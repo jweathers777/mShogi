@@ -21,7 +21,7 @@ pub fn run_with_stop(
         .map(|p| EngineIdentity {
             executable: crate::common::identity(&p.executable),
             model: None,
-            model_identity: Some("executable-embedded".into()),
+            model_identity: Some(p.model_identity()),
         })
         .collect();
     if identities
@@ -110,6 +110,7 @@ pub fn run_with_stop(
             let request = ExecutionRequest {
                 protocol: PROTOCOL_VERSION,
                 context: ExecutionContext {
+                    chess_model: config.players[player].model_for(before.record.profile()),
                     purpose: ExecutionPurpose::EngineTurn {},
                     request_id: id,
                     session_version: id,

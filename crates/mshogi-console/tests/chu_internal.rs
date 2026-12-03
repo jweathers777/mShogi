@@ -24,6 +24,7 @@ fn request(id: u64, g: &c::Game, analysis: bool) -> ExecutionRequest {
     ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: if analysis {
                 ExecutionPurpose::MoveAnalysis {
                     target: ExecutionTarget {

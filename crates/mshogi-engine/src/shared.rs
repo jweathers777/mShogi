@@ -55,6 +55,9 @@ pub enum ExecutionPurpose {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExecutionContext {
+    /// Selected Chess model SHA-256. An absent value selects classical evaluation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chess_model: Option<crate::ChessModelId>,
     /// Explicit command/observation purpose.
     pub purpose: ExecutionPurpose,
     /// Fresh monotonically increasing bridge request identity.
@@ -74,6 +77,9 @@ impl ExecutionContext {
         }
 
         let kind = self.game.game_kind();
+        if self.chess_model.is_some() && kind != GameKind::Chess {
+            return false;
+        }
         let target_valid = |target: &ExecutionTarget| {
             let turn = for_game!(kind, G => G::record(&self.game)
                 .map(|record| G::tagged_side(G::record_side(record))), chess => Some(target.turn));
@@ -250,6 +256,7 @@ impl ExecutionObservation {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct ContextWire {
+            chess_model: Option<crate::ChessModelId>,
             purpose: ExecutionPurpose,
             request_id: u64,
             session_version: u64,
@@ -296,6 +303,7 @@ impl ExecutionObservation {
         Ok(Self {
             schema_version: wire.schema_version,
             context: ExecutionContext {
+                chess_model: context.chess_model,
                 purpose: context.purpose,
                 request_id: context.request_id,
                 session_version: context.session_version,
@@ -327,6 +335,9 @@ impl ExecutionObservation {
             ExecutionResult::Failure { failure } => failure.message.len() <= MAX_STDERR_BYTES,
             ExecutionResult::Chess { result } => {
                 submitted.game.game_kind() == GameKind::Chess
+                    && result
+                        .telemetry()
+                        .is_none_or(|t| t.chess_model == submitted.chess_model)
                     && result.matches_limits(submitted.limits)
             }
             result => for_game!(submitted.game.game_kind(),

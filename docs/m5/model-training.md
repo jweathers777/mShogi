@@ -97,6 +97,39 @@ endgame evaluator on boards with five or fewer pieces. Reproduce the two
 files with `python -m tools.learning.train synthetic --out DIR` in the locked
 environment. [Integer PyTorch reference](../../tools/learning/network.py)
 
+## Use a model in the engine
+
+Use the full lowercase SHA-256 from the model manifest as the selection.
+Place the verified export in `models/<sha256>.nnue` beside the console
+executable, or set `MSHOGI_MODEL_DIR` to the directory that holds the
+digest-named files. The engine verifies the file against the selected
+digest and format before searching. A missing or invalid model produces an
+error. The classical evaluator is the default.
+
+- In the Chess shell, use `evaluator <sha256>`, then `eval` or
+  `search <depth> <nodes>`. Use `evaluator classical` to switch back.
+- In UCI, use `setoption name ChessEvaluator value <sha256>`.
+  The engine reports the active identity and clears model-dependent analysis
+  when it changes. [UCI adapter](../uci.md)
+- In the desktop Chess evaluator field, enter the digest and apply it.
+  Clear the field to select classical evaluation. The document saves the
+  selection for play and analysis. Returned search observations identify
+  the evaluator that produced them. For packaging, stage the qualified
+  model as `desktop/src-tauri/models/<sha256>.nnue` before the normal
+  Tauri build. The host resolves its bundled resource directory on each
+  platform. `MSHOGI_MODEL_DIR` can select an installed candidate directory.
+- In an internal experiment, set a player's optional `chess_model` to the
+  SHA-256. The request, resulting Chess telemetry and match report bind
+  the selected identity to that participant. The strength CLI accepts
+  `--chess-model` for Chess diagnostics and self-play, or
+  `--candidate-model` and `--baseline-model` for matches. Each child
+  resolves the same resource directory or its own sibling `models` directory.
+
+For an inference check, copy the committed synthetic model to the resource
+directory under the `model_sha256` in its known-answer vectors. This fixture
+has no playing-strength qualification. Search always uses the classical
+evaluation on boards with five or fewer pieces.
+
 ## Publish and retrieve
 
 For learning assets that must survive the job, use `fit --publish`. It fetches

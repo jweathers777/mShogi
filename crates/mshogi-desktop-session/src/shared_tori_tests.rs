@@ -169,6 +169,7 @@ fn context(c: &DesktopController, n: u64, analysis: bool) -> ExecutionContext {
     let state = current(c);
     let game = CanonicalRecord::tori(t::GameRecord::from_game(state.selected()).unwrap());
     ExecutionContext {
+        chess_model: None,
         purpose: if analysis {
             ExecutionPurpose::MoveAnalysis {
                 target: ExecutionTarget {
@@ -599,6 +600,7 @@ fn seven_reject_fixtures_actual_open_preserves_live_document_and_execution() {
         &mut c,
         SessionOperation::Preferences {
             settings: GameSettings {
+                chess_model: None,
                 play_mode: PlayMode::HumanEngine,
                 orientation: TaggedSide::Tori(t::Side::Gote),
                 analysis_defaults:
@@ -746,6 +748,7 @@ fn stale_and_cancelled_open_and_save_receipts_never_replace_or_clean_newer_conte
         &mut c,
         SessionOperation::Preferences {
             settings: GameSettings {
+                chess_model: None,
                 play_mode: PlayMode::HumanEngine,
                 orientation: TaggedSide::Tori(t::Side::Gote),
                 analysis_defaults:
@@ -773,6 +776,7 @@ fn stale_and_cancelled_open_and_save_receipts_never_replace_or_clean_newer_conte
         &mut c,
         SessionOperation::Preferences {
             settings: GameSettings {
+                chess_model: None,
                 play_mode: PlayMode::HumanEngine,
                 orientation: TaggedSide::Tori(t::Side::Sente),
                 analysis_defaults:
@@ -898,6 +902,7 @@ fn typed_identity_refusal_and_interrupted_save_keep_complete_accepted_document_d
             &mut c,
             SessionOperation::Preferences {
                 settings: GameSettings {
+                    chess_model: None,
                     play_mode: PlayMode::HumanEngine,
                     orientation: TaggedSide::Tori(t::Side::Gote),
                     analysis_defaults:
@@ -1041,6 +1046,7 @@ fn rejected_outgoing_replacements_preserve_tori_document_and_accepted_execution(
             },
             Some(SessionOperation::Preferences {
                 settings: GameSettings {
+                    chess_model: None,
                     play_mode: PlayMode::HumanEngine,
                     orientation: TaggedSide::Shogi(s::Side::Gote),
                     analysis_defaults: AnalysisOperation {
@@ -1068,6 +1074,7 @@ fn rejected_outgoing_replacements_preserve_tori_document_and_accepted_execution(
             },
             Some(SessionOperation::Preferences {
                 settings: GameSettings {
+                    chess_model: None,
                     play_mode: PlayMode::HumanEngine,
                     orientation: TaggedSide::Xiangqi(mshogi_core::xiangqi::Side::Black),
                     analysis_defaults: AnalysisOperation {

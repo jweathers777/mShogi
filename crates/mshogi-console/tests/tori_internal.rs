@@ -15,6 +15,7 @@ fn real_subprocess_preserves_tori_context_supplies_action_and_roundtrips_observa
     let request = ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: 129,
             session_version: 9,

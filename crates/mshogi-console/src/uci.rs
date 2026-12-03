@@ -30,6 +30,7 @@ struct Running {
     held: Option<SearchCompletion>,
 }
 struct Adapter {
+    evaluator: mshogi_search::chess_model::Evaluator,
     game: AdjudicatedGame,
     policy: ClaimPolicy,
     version: u64,
@@ -71,6 +72,7 @@ pub fn run() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let mut adapter = Adapter {
+        evaluator: Default::default(),
         game: AdjudicatedGame::new(ClaimPolicy::ExplicitOnly),
         policy: ClaimPolicy::ExplicitOnly,
         version: 0,
@@ -149,7 +151,7 @@ impl Adapter {
                     "id name mShogi {} {} {}",
                     env!("CARGO_PKG_VERSION"),
                     mshogi_search::chess_engine::SEARCH_ID,
-                    mshogi_search::chess_eval::EVALUATOR_ID
+                    self.evaluator.identity()
                 )?;
                 writeln!(out, "id author John Weathers")?;
                 writeln!(
@@ -161,6 +163,10 @@ impl Adapter {
                     "option name Hash type spin default {} min 1 max {}",
                     mshogi_search::chess_engine::DEFAULT_TABLE_MEGABYTES,
                     mshogi_search::chess_engine::MAX_TABLE_MEGABYTES
+                )?;
+                writeln!(
+                    out,
+                    "option name ChessEvaluator type string default classical"
                 )?;
                 writeln!(out, "uciok")?;
                 out.flush()?;
@@ -186,7 +192,24 @@ impl Adapter {
             "position" => {
                 parse_position(args, self.policy).and_then(|game| self.replace_game(game))
             }
-            "setoption" => self.set_option(args),
+            "setoption" => {
+                let result = self.set_option(args);
+                if args
+                    .get(1)
+                    .is_some_and(|s| s.eq_ignore_ascii_case("ChessEvaluator"))
+                {
+                    match &result {
+                        Ok(()) => writeln!(
+                            out,
+                            "info string ChessEvaluator {}",
+                            self.evaluator.identity()
+                        )?,
+                        Err(e) => writeln!(out, "info string ChessEvaluator error {e}")?,
+                    }
+                    out.flush()?;
+                }
+                result
+            }
             "go" => parse_go(args, self.game.position().side_to_move()).and_then(|go| {
                 let started = Instant::now();
                 let deadline = go
@@ -199,12 +222,13 @@ impl Adapter {
                     .transpose()?;
                 let context = self
                     .worker
-                    .submit_with_claim_availability(
+                    .submit_with_evaluator(
                         &self.game,
                         self.version,
                         go.limits,
                         go.time.map(|t| t.with_response_margin()),
                         false,
+                        self.evaluator.clone(),
                     )
                     .map_err(|e| e.to_string())?;
                 self.running = Some(Running {
@@ -231,6 +255,16 @@ impl Adapter {
         Ok(())
     }
     fn set_option(&mut self, args: &[&str]) -> Result<(), String> {
+        if let [name, option, value, id] = args
+            && name.eq_ignore_ascii_case("name")
+            && option.eq_ignore_ascii_case("ChessEvaluator")
+            && value.eq_ignore_ascii_case("value")
+        {
+            let evaluator = crate::session::select_evaluator(id)?;
+            self.invalidate()?;
+            self.evaluator = evaluator;
+            return Ok(());
+        }
         if args.len() == 4
             && args[0].eq_ignore_ascii_case("name")
             && args[1].eq_ignore_ascii_case("Hash")
@@ -342,6 +376,13 @@ impl Adapter {
                     info.push_str(&pv.join(" "));
                 }
                 writeln!(out, "{info}")?;
+                if completion.context().evaluator() != mshogi_search::chess_eval::EVALUATOR_ID {
+                    writeln!(
+                        out,
+                        "info string ChessEvaluator {}",
+                        completion.context().evaluator()
+                    )?;
+                }
                 match result.decision {
                     Some(SearchDecision::Choose(SearchChoice::Move(action))) => best = Some(action),
                     Some(SearchDecision::Choose(SearchChoice::Claim(_))) => {

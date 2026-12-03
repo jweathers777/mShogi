@@ -380,6 +380,7 @@ fn strict_payload_context_and_transport_preserve_identity_through_real_execution
     assert!(CanonicalRecord::from_json(&conflict).is_err());
     reopen(&g);
     let context = ExecutionContext {
+        chess_model: None,
         purpose: ExecutionPurpose::EngineTurn {},
         request_id: 41,
         session_version: 7,

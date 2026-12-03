@@ -228,6 +228,10 @@ impl DesktopController {
     }
     /// Launch the supervisor worker, without starting a child or doing pipe I/O.
     pub fn new(engine_path: PathBuf) -> io::Result<Self> {
+        Self::with_bridge(EngineBridge::new(engine_path)?)
+    }
+    /// Start a desktop session with the configured bundled engine supervisor.
+    pub fn with_bridge(bridge: EngineBridge) -> io::Result<Self> {
         Ok(Self {
             shared: shared::SharedState::default(),
             lifecycle: std::sync::Arc::new(ApplicationLifecycle::default()),
@@ -246,7 +250,7 @@ impl DesktopController {
                 state.phase = EnginePhase::Idle;
                 ActiveGame::Chess(Box::new(state))
             },
-            bridge: EngineBridge::new(engine_path)?,
+            bridge,
             files: persistence::FileWorker::new()?,
             io_state: IoState::default(),
             admissions: persistence::FileWorker::new()?,

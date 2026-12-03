@@ -137,3 +137,32 @@ fn decoded_documents_return_the_validated_game_for_every_generic_game() {
         check::<Tenjiku>(tenjiku::Game::standard(profile), 1);
     }
 }
+
+#[test]
+fn chess_document_preserves_the_model_and_other_games_reject_it() {
+    use crate::{chess_record::ChessRecord, game_adapter::Chess};
+    use mshogi_core::chess::{AdjudicatedGame, ClaimPolicy, Color};
+    let id = Some(
+        "0f954084e7d966bb1d23e21b781e023e88cd1658b96fd724628199b38454cebf"
+            .parse()
+            .unwrap(),
+    );
+    let record = AdjudicatedGame::new(ClaimPolicy::ExplicitOnly).record();
+    let doc = ValidatedGameDocument::<Chess>::new(ChessRecord::new(&record), Color::White).unwrap();
+    let selected = doc
+        .with_settings(GameSettings {
+            chess_model: id,
+            ..*doc.settings()
+        })
+        .unwrap();
+    let reopened = ValidatedGameDocument::<Chess>::decode(selected.bytes(), &mut || false).unwrap();
+    assert_eq!(reopened.settings().chess_model, id);
+    let doc = standard();
+    assert!(
+        doc.with_settings(GameSettings {
+            chess_model: id,
+            ..*doc.settings()
+        })
+        .is_err()
+    );
+}

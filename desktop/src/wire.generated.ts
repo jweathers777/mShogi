@@ -305,6 +305,7 @@ export type EnginePhase = "idle"
   | "incomplete";
 
 export type ExecutionContext = {
+  chess_model?: string;
   purpose: ExecutionPurpose;
   request_id: number;
   session_version: number;
@@ -352,7 +353,12 @@ export type GameKind = "chess"
   | "chu"
   | "tenjiku";
 
-export type GameSettings<S> = { play_mode: PlayMode; orientation: S; analysis_defaults: AnalysisOperation };
+export type GameSettings<S> = {
+  chess_model?: string;
+  play_mode: PlayMode;
+  orientation: S;
+  analysis_defaults: AnalysisOperation;
+};
 
 export type IntersectionTopology = { points: Array<string>; river_between_ranks: [number, number]; palaces: Array<Palace> };
 
@@ -730,6 +736,7 @@ export type TaggedSide = (WireSide & { game_kind: "chess"; side: Color })
   | (WireSide & { game_kind: "tenjiku"; side: TenjikuSide });
 
 export type Telemetry = {
+  chess_model?: string;
   score: number | null;
   completed_depth: number;
   selective_depth: number;

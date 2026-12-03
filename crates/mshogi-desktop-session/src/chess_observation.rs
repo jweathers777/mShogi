@@ -50,6 +50,7 @@ mod tests {
             AdjudicatedGame::from_fen("7k/8/5KQ1/8/8/8/8/8 w - - 0 1", ClaimPolicy::ExplicitOnly)
                 .unwrap();
         let context = ExecutionContext {
+            chess_model: None,
             request_id: 1,
             session_version: 1,
             game: CanonicalRecord::chess(game.record()),
@@ -63,6 +64,7 @@ mod tests {
         let result = ChessResult::Move {
             action: "g6g7".parse().unwrap(),
             telemetry: mshogi_engine::Telemetry {
+                chess_model: None,
                 score: Some(999_999),
                 completed_depth: 1,
                 selective_depth: 1,

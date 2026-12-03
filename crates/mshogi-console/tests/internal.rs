@@ -11,6 +11,7 @@ fn request(id: u64) -> ExecutionRequest {
     ExecutionRequest {
         protocol: PROTOCOL_VERSION,
         context: ExecutionContext {
+            chess_model: None,
             purpose: ExecutionPurpose::EngineTurn {},
             request_id: id,
             session_version: 2,
@@ -296,5 +297,46 @@ fn cancelling_an_idle_engine_clears_state_before_immediate_or_delayed_resubmit()
     bridge.cancel();
     thread::sleep(Duration::from_millis(30));
     assert_eq!(timed_nodes(&bridge, 5), cold);
+    stop(&bridge);
+}
+
+#[test]
+fn desktop_child_verifies_model_resource_and_binds_scores_to_selection() {
+    let dir = support::cli::Dir::new();
+    let sha = "0f954084e7d966bb1d23e21b781e023e88cd1658b96fd724628199b38454cebf";
+    std::fs::write(
+        dir.0.join(format!("{sha}.nnue")),
+        include_bytes!("../../../tools/learning/fixture/synthetic.nnue"),
+    )
+    .unwrap();
+    let bridge = mshogi_engine::EngineBridge::with_model_directory(
+        env!("CARGO_BIN_EXE_mshogi").into(),
+        Default::default(),
+        Some(dir.0.clone()),
+    )
+    .unwrap();
+    for (i, id) in [
+        Some(sha.parse().unwrap()),
+        None,
+        Some("a".repeat(64).parse().unwrap()),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut request = request(i as u64 + 1);
+        request.context.chess_model = id;
+        request.context.limits.time_ms = Some(500);
+        bridge.submit(request.clone()).unwrap();
+        let response = wait(&bridge);
+        assert!(response.matches(&request));
+        let ExecutionResult::Chess { result } = &response.observation.result else {
+            panic!("missing Chess result")
+        };
+        if i == 2 {
+            assert!(matches!(result, ChessResult::Failure { .. }));
+        } else {
+            assert_eq!(result.telemetry().unwrap().chess_model, id);
+        }
+    }
     stop(&bridge);
 }

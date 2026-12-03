@@ -96,12 +96,50 @@ class BootstrapTests(unittest.TestCase):
         )
         self.assertIsNone(matches.validated(store, 'test', original)['score'])
 
+    def test_child_diagnostics_reuse_density_and_measure_the_actual_export(self):
+        store, evidence = Evidence(), Evidence()
+        store['development/base.json'] = encode(
+            dict(
+                selected='winner',
+                enters_qualification=False,
+                research_decision={'action': 'stronger-trajectories'},
+            )
+        )
+        store['clock-density.json'] = encode({'slots': 2})
+        cfg = dict(extension_series='base', image='pinned-image')
+        with (
+            patch.object(
+                matches, 'stage_players', return_value=[{'model_identity': 'child'}, {}]
+            ) as stage,
+            patch.object(matches, 'physical_cpus', return_value=[1, 3]),
+            patch.object(generation, 'load_catalog', return_value={'performance': []}),
+            patch.object(performance, 'integer_parity', return_value={'model': 'child'}),
+            patch.object(performance, 'diagnostics', return_value={'avoided': 4}),
+            patch.object(
+                performance, 'bench', side_effect=lambda player, root, cpu, work: root['id']
+            ),
+        ):
+            performance.verify_child(store, cfg, Path('.'), evidence)
+            stage.assert_called_once_with(store, Path('.'), 'winner-extension')
+            key = 'diagnostics/winner-extension/performance.json'
+            record = decode(evidence[key])
+            candidate, classical = record['fixed_work']['2']
+            self.assertTrue(candidate)
+            self.assertCountEqual(candidate, classical)
+            self.assertEqual(len(candidate), 2 * len(set(candidate)))
+            self.assertEqual((record['slots'], record['parity']['model']), (2, 'child'))
+            self.assertEqual(performance.verify_child(store, cfg, Path('.'), evidence), record)
+            with self.assertRaisesRegex(ValueError, 'different model or configuration'):
+                performance.verify_child(store, cfg | {'image': 'changed'}, Path('.'), evidence)
+        self.assertEqual(decode(store['clock-density.json']), {'slots': 2})
+
     def test_batch_count_uses_declared_distribution_not_a_second_independent_stride(self):
         for op, settings, wrong in [
             ('generate', {'tasks': 8}, 4),
             ('audit', {'tasks': 8}, 16),
             ('performance', {'candidates': ['a', 'b']}, 1),
             ('audit-decision', {'tasks': 8}, 8),
+            ('child-performance', {}, 2),
         ]:
             with self.assertRaisesRegex(ValueError, 'declares'):
                 batch.specification(encode(dict(operation=op, **settings)), 'uri', {}, wrong)

@@ -94,6 +94,10 @@ repeat by its attempt number. For each completed attempt, give the density
 decision worker the Batch job name, attempt number and allocation duration
 in seconds. The comparison reports admitted pairs per VM-hour with matched
 startup and teardown overhead, alongside fixed-work NPS, depth and flags.
+For a child fit from the selected development model, run `child-performance`
+with its `extension_series`. The worker verifies the new export, checks
+blunders and tactics, and measures both engines at the selected occupancy.
+It preserves the original density decision for all equal-clock matches.
 
 Inspect an interrupted or failed game against its retained evidence before
 resuming the series. A `technical-review.json` beside a failed attempt

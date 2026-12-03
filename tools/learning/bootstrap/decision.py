@@ -181,8 +181,7 @@ def development(store, cfg, work, evidence):
     }
     speed = {}
     for name in names:
-        source = cfg.get('parent_names', {}).get(name, name)
-        perf = decode(evidence.get(f'diagnostics/{source}/performance.json'))
+        perf = decode(evidence.get(f'diagnostics/{name}/performance.json'))
         samples = perf['fixed_work'][str(cfg['slots'])][0]
         speed[name] = statistics.median(v['nps'] for v in samples)
     result = rank(results, speed)

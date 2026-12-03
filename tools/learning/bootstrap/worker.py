@@ -120,6 +120,10 @@ def main():
                 decision.development if cfg['operation'] == 'development' else decision.selection
             )
             result = execute(store, cfg, Path(temp), GCSStore(cfg['evidence']))
+        elif cfg['operation'] == 'child-performance' and index == 0:
+            from .performance import verify_child
+
+            result = verify_child(store, cfg, Path(temp), GCSStore(cfg['evidence']))
         elif cfg['operation'] in ('match', 'performance'):
             from . import matches, performance
 

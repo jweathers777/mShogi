@@ -174,6 +174,78 @@ def integer_parity(work, player, roots, probe='/opt/engines/chess_teacher'):
     )
 
 
+def fixed_samples(players, roots, cpu, count, rep, work):
+    measured = [[], []]
+    # Give both engines each root across the two rounds.
+
+    def one(slot):
+        samples = []
+        for j, root in enumerate(roots):
+            player = (j + slot + rep) % 2
+            samples.append(
+                (
+                    player,
+                    bench(
+                        players[player],
+                        root,
+                        cpu[(slot + rep) % len(cpu)] if count == 1 else cpu[slot],
+                        work,
+                    ),
+                )
+            )
+        return samples
+
+    with ThreadPoolExecutor(count) as pool:
+        for rows in pool.map(one, range(count)):
+            for player, sample in rows:
+                measured[player].append(sample)
+    return measured
+
+
+def verify_child(store, cfg, work, evidence):
+    """Check a new export at the campaign's already selected practical occupancy."""
+    parent = decode(store.get(f'development/{cfg["extension_series"]}.json'))
+    name = parent['selected'] + '-extension'
+    if parent['enters_qualification'] or parent['research_decision']['action'] not in (
+        'stronger-trajectories',
+        'more-coverage',
+    ):
+        raise ValueError('development did not authorize a child fit')
+    slots = decode(store.get('clock-density.json'))['slots']
+    players = matches.stage_players(store, work, name)
+    cpu = matches.physical_cpus()
+    if not 1 <= slots <= len(cpu):
+        raise ValueError('selected density exceeds exposed physical cores')
+    cat = generation.load_catalog(store, cfg)
+    key = f'diagnostics/{name}/performance.json'
+    if evidence.exists(key):
+        found = decode(evidence.get(key))
+        if (found['parity']['model'], found['slots'], found['image']) != (
+            players[0]['model_identity'], slots, cfg['image']
+        ):
+            raise ValueError('child diagnostic belongs to a different model or configuration')
+        return found
+    parity = integer_parity(work, players[0], cat['performance'])
+    tactical = diagnostics(evidence, work, name, players)
+    roots = decode((catalog.SOURCE / 'bench-chess-v1.json').read_bytes())['positions']
+    observed = [[], []]
+    for rep in range(2):
+        measured = fixed_samples(players, roots, cpu, slots, rep, work)
+        for side, samples in zip(observed, measured, strict=True):
+            side.extend(samples)
+    result = dict(
+        candidate=name,
+        parity=parity,
+        diagnostics=tactical,
+        slots=slots,
+        cpu=cpu[:slots],
+        image=cfg['image'],
+        fixed_work={str(slots): observed},
+    )
+    assets.put(evidence, key, encode(result))
+    return dict(candidate=name, parity=parity, diagnostics=tactical, slots=slots)
+
+
 def measure(store, cfg, work, index, evidence):
     entry = time.monotonic()
     cat = generation.load_catalog(store, cfg)
@@ -189,28 +261,10 @@ def measure(store, cfg, work, index, evidence):
     blocks = {n: [] for n in observed}
     for rep in range(2):
         for count in (observed if rep == 0 else reversed(observed)):
-            # Swap which engine gets each root, and reverse block order in round two.
-            def one(slot):
-                samples = []
-                for j, root in enumerate(roots):
-                    player = (j + slot + rep) % 2
-                    samples.append(
-                        (
-                            player,
-                            bench(
-                                players[player],
-                                root,
-                                cpu[(slot + rep) % len(cpu)] if count == 1 else cpu[slot],
-                                work,
-                            ),
-                        )
-                    )
-                return samples
-
-            with ThreadPoolExecutor(count) as pool:
-                for rows in pool.map(one, range(count)):
-                    for player, sample in rows:
-                        observed[count][player].append(sample)
+            for side, samples in zip(
+                observed[count], fixed_samples(players, roots, cpu, count, rep, work), strict=True
+            ):
+                side.extend(samples)
             series = f'density-{name}-{count}-{rep}-{cfg.get("attempt",1)}'
             settings = cfg | dict(
                 candidate=name,

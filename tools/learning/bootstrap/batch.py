@@ -25,6 +25,7 @@ def specification(settings, uri, cloud, tasks):
         'audit-decision',
         'fit-diagnostics',
         'density-decision',
+        'child-performance',
         'fixed-work-result',
         'development',
         'selection',

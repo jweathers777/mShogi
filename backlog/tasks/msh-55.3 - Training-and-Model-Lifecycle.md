@@ -1,10 +1,11 @@
 ---
 id: MSH-55.3
 title: Training and Model Lifecycle
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T09:40:00Z'
+updated_date: '2026-12-03T10:15:00Z'
 labels:
   - model:medium
   - effort:high

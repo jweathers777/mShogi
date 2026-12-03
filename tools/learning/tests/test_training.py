@@ -15,6 +15,11 @@ FIXTURE = Path(__file__).resolve().parents[1] / 'fixture'
 
 
 class MemoryStore(DatasetStore):
+    def get(self, name):
+        if name not in self:
+            raise FileNotFoundError(name)
+        return super().get(name)
+
     def list(self, prefix):
         return sorted(key for key in self if key.startswith(prefix))
 
@@ -30,7 +35,7 @@ def make_dataset(root):
                 writers[part].add(dict(inputs=[[index, 320, 767], [327, 384 + index, 760]],
                                        teacher_cp=(index - 10) * 25, result_to_move=(i % 3) / 2))
         manifest = dict(schema=assets.SCHEMA, parents=[], game=network.GAME, profile=network.PROFILE,
-                        encoding=network.ENCODING, shards={k: writer.flush() for k, writer in writers.items()})
+                        encoding=network.ENCODING, engine_revision='a' * 40, shards={k: writer.flush() for k, writer in writers.items()})
         return assets.install(staging, root, manifest)
 
 
@@ -63,6 +68,13 @@ class TrainingTests(unittest.TestCase):
         expected_step = lifecycle.read_checkpoint(self.root, training_id, 3)
         resumed_step = lifecycle.read_checkpoint(fresh, training_id, 3, store)
         self.assertStateEqual(expected_step, resumed_step)
+        manifest_path = f'{prefix}/3/manifest.json'
+        published = store[manifest_path]
+        lifecycle.save_checkpoint(fresh, *expected_step, remote=store)
+        self.assertEqual(store[manifest_path], published)
+        expected_step[1]['model']['bias'][0] += 1
+        with self.assertRaisesRegex(ValueError, 'conflicting immutable'):
+            lifecycle.save_checkpoint(fresh, *expected_step, remote=store)
         actual = trainer.train(fresh, self.config, store, resume=True)
         self.assertEqual(actual, expected)
         self.assertEqual(trainer.train(fresh, self.config, store, resume=True), expected)
@@ -120,6 +132,12 @@ class TrainingTests(unittest.TestCase):
         model = dict(sha256=result['model_id'], export_id=result['export_id'])
         candidate = dict(baseline, status='candidate', parent_generation=parent,
                          model=model, datasets=[self.config['dataset']])
+        with self.assertRaisesRegex(ValueError, 'identify their parent'):
+            lifecycle.save_generation(self.root, dict(candidate, parent_generation=None), remote=store)
+        wrong_baseline = lifecycle.save_generation(self.root, dict(baseline, engine_revision='b' * 40),
+                                                   b'other engine build', store)
+        with self.assertRaisesRegex(ValueError, 'producing baseline'):
+            trainer.train(self.root, dict(self.config, parent_generation=wrong_baseline), store)
         candidate_id = lifecycle.save_generation(self.root, candidate, remote=store)
         promoted = dict(candidate, status='qualified', candidate_generation=candidate_id, match={'wins': 5})
         qualified = lifecycle.save_generation(self.root, promoted, remote=store)
@@ -152,7 +170,10 @@ class TrainingTests(unittest.TestCase):
         data, cases = network.synthetic()
         self.assertEqual(data, (FIXTURE / 'synthetic.nnue').read_bytes())
         self.assertEqual(cases, decode((FIXTURE / 'synthetic-vectors.json').read_bytes()))
-        self.assertEqual([vector['score_cp'] for vector in cases['positions']], [1, -1, 20_000, -20_000, 0])
+        # b2 gives signed half ties. c2 saturates the head. d2 clamps
+        # 254-64 to 127; e2 uses the bias to reduce 127 to 63.
+        self.assertEqual([vector['score_cp'] for vector in cases['positions']],
+                         [1, -1, 20_000, -20_000, 512, 254, 0])
         with self.assertRaisesRegex(ValueError, 'payload length'):
             network.read_model(data + b'\0')
         with self.assertRaisesRegex(ValueError, 'out-of-range'):

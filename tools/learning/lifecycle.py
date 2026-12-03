@@ -4,6 +4,8 @@ import re
 import tempfile
 from pathlib import Path
 
+import torch
+
 from tools.experiments.core import decode, digest, encode
 from tools.experiments.gcp import GCSStore
 from .assets import BUCKET, LIMIT, checked_id, install_file, put
@@ -74,8 +76,6 @@ def _checkpoint_key(training_id, step):
 
 
 def save_checkpoint(root, spec, state, remote=None):
-    import torch
-
     training_id = digest(encode(spec))
     step = state['step']
     buffer = io.BytesIO()
@@ -83,13 +83,32 @@ def save_checkpoint(root, spec, state, remote=None):
     data = buffer.getvalue()
     state_id = digest(data)
     key = _checkpoint_key(training_id, step)
-    _publish(root, key, dict(training_id=training_id, step=step, training=spec, state_sha256=state_id),
-             {f'state-{state_id}.pt': data}, remote)
+    metadata = dict(training_id=training_id, step=step, training=spec, state_sha256=state_id)
+    try:
+        _publish(root, key, metadata, {f'state-{state_id}.pt': data}, remote)
+    except ValueError as conflict:
+        # A concurrent retry can serialize the same logical state differently.
+        try:
+            _, published = read_checkpoint(root, training_id, step, remote)
+        except FileNotFoundError:
+            raise conflict from None
+        if not _same_state(state, published):
+            raise
+
+
+def _same_state(left, right):
+    if isinstance(left, torch.Tensor):
+        return isinstance(right, torch.Tensor) and left.dtype == right.dtype and torch.equal(left, right)
+    if isinstance(left, dict):
+        return (isinstance(right, dict) and left.keys() == right.keys()
+                and all(_same_state(value, right[key]) for key, value in left.items()))
+    if isinstance(left, (list, tuple)):
+        return (type(left) is type(right) and len(left) == len(right)
+                and all(_same_state(x, y) for x, y in zip(left, right)))
+    return left == right
 
 
 def read_checkpoint(root, training_id, step, remote=None):
-    import torch
-
     def state_file(metadata):
         return (f"state-{checked_id(metadata['state_sha256'])}.pt",)
 
@@ -162,6 +181,8 @@ def _validate_generation(record):
         return
     if record['status'] not in ('candidate', 'qualified'):
         raise ValueError('unknown generation status')
+    if record['parent_generation'] is None:
+        raise ValueError('learned generations must identify their parent generation')
     model = record['model']
     if not isinstance(model, dict) or set(model) != {'sha256', 'export_id'}:
         raise ValueError('generation must identify its model export')

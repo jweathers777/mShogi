@@ -163,6 +163,10 @@ def train(root, raw_config, remote=None, *, resume=False, stop_at_step=None):
         model_id = None if parent['model'] is None else parent['model']['sha256']
         if model_id != config['parent_model']:
             raise ValueError('parent model differs from its generation record')
+        source = datasets[-1].manifest
+        if source.get('parent_generation') is None and (parent['status'] != 'baseline'
+                or parent['engine_revision'] != source['engine_revision']):
+            raise ValueError('classical dataset requires its producing baseline')
     latest = lifecycle.latest_checkpoint(root, training_id, remote)
     if latest is not None and not resume:
         raise ValueError('training already has a checkpoint; resume it explicitly')

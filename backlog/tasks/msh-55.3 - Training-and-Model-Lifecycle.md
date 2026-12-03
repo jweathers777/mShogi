@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T10:26:00Z'
+updated_date: '2026-12-03T10:32:00Z'
 labels:
   - model:medium
   - effort:high
@@ -52,4 +52,6 @@ MSH-55.2 fixture: read tools/learning/fixture/dataset-id and follow docs/m5/trai
 Checkpoint on codex/msh-55.3-training-lifecycle. Implemented the CPU trainer, wire format, synthetic fixture, asset lifecycle and Batch worker. Next: verify the published fixture locally and in one C3 Batch task, then review and integrate.
 
 Batch fixture feasibility: 21 rows × 8 epochs, 30 validation rows × 8, 22 held-out rows. Local resume and export took under 1 s. The task performs no games or search, so game nodes, clocks, ply and wall limits do not apply. Allow 300 s for one c3-standard-4 worker and zero retries in this smoke check. At $0.201608/VM-hour, 15 minutes including setup is about $0.05. Allow $0.45 for image build and storage, under $0.50 total.
+
+Fresh review: enforce a recorded parent for learned generations, check the producing classical revision, detect activation/bias omissions in the native parity fixture, and reuse logically equal checkpoints when concurrent writers serialize them differently. Fixed the first CI run’s environment discovery by installing the existing native module from the trainer directory. Next: verify rerun, completed Batch assets and integration on codex/msh-55.3-training-lifecycle.
 <!-- SECTION:NOTES:END -->

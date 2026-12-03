@@ -36,7 +36,9 @@ validation passes without improvement. Zero disables early stopping.
 `checkpoint_batches` sets an additional checkpoint interval. Zero saves at
 validation boundaries and explicit pauses. For labels from a learned engine,
 identify the producing `parent_generation` and `parent_model`. For a
-classical parent, give its generation ID and a null `parent_model`.
+classical parent, give the producing baseline generation ID and a null
+`parent_model`. Fixture fits can omit both. A learned generation record
+requires a verified parent.
 
 A training ID hashes the canonical settings, dataset lineage, trainer source
 hashes, dependency lock and CPU/Python/PyTorch runtime. Keep the same pinned

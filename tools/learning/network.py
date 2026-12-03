@@ -120,9 +120,12 @@ def synthetic():
     model.rows.weight[9, 0] = 2
     model.rows.weight[433, 0] = -2
     model.rows.weight[10, 1:] = 2
+    model.rows.weight[11, 1] = 2
+    model.rows.weight[12, 1] = 1
     model.bias[1] = -0.5
-    model.head.weight[0, 0] = 0.5
-    model.head.weight[0, 64] = -0.5
+    model.head.weight[0, 0] = 0.25
+    model.head.weight[0, 64] = -0.75
+    model.head.bias[0] = 0.25
     model.head.weight[0, 1:64] = 32767 / HEAD_SCALE
     model.head.weight[0, 65:] = -32767 / HEAD_SCALE
     positions = [
@@ -130,6 +133,8 @@ def synthetic():
         ('7k/8/2n5/8/8/8/1P6/K7 b - - 0 1', [[82, 327, 433, 760], [9, 320, 490, 767]]),
         ('7k/8/2n5/8/8/8/2P5/K7 w - - 0 1', [[10, 320, 490, 767], [82, 327, 434, 760]]),
         ('7k/8/2n5/8/8/8/2P5/K7 b - - 0 1', [[82, 327, 434, 760], [10, 320, 490, 767]]),
+        ('7k/8/2n5/8/8/8/3P4/K7 w - - 0 1', [[11, 320, 490, 767], [82, 327, 435, 760]]),
+        ('7k/8/2n5/8/8/8/4P3/K7 w - - 0 1', [[12, 320, 490, 767], [82, 327, 436, 760]]),
         ('7k/8/8/8/8/8/8/K7 w - - 0 1', [[320, 767], [327, 760]]),
     ]
     data = export(model)

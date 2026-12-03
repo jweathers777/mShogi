@@ -6,7 +6,7 @@ use mshogi_search::{
     alphabeta::MATE_BOUND,
     chess_engine::{ChessEngine, MAX_TABLE_MEGABYTES},
     chess_features,
-    search::{MAX_DEPTH, SearchChoice, SearchDecision, SearchLimits, SearchResult},
+    search::{MAX_DEPTH, SearchChoice, SearchDecision, SearchLimits, SearchResult, SearchStatus},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -15,7 +15,9 @@ use std::collections::BTreeMap;
 pub type Result<T> = std::result::Result<T, String>;
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Opening {
+    root_fen: Option<String>,
     fen: Option<String>,
     record: Option<Value>,
     #[serde(default)]
@@ -41,6 +43,13 @@ impl Opening {
         };
         for action in &self.moves {
             game.apply(*action).map_err(|e| e.to_string())?;
+        }
+        if self
+            .root_fen
+            .as_ref()
+            .is_some_and(|fen| *fen != game.position().to_fen())
+        {
+            return Err("root_fen differs from the replayed opening".into());
         }
         Ok(game)
     }
@@ -101,6 +110,7 @@ pub fn play(opening: &Opening, seed: u64, settings: &Settings) -> Result<Value> 
     let mut game = opening.replay()?;
     let mut moves = Vec::new();
     let mut claim = None;
+    let mut fallback_plies = Vec::new();
     let mut samples = Vec::new();
     let mut skips = BTreeMap::<&str, usize>::new();
     let mut play_work = Vec::new();
@@ -124,6 +134,15 @@ pub fn play(opening: &Opening, seed: u64, settings: &Settings) -> Result<Value> 
                     json!({"actor":request.actor,"reason":request.reason,"intended":request.intended}),
                 );
                 break;
+            }
+            None if played.status == SearchStatus::NodeLimit && played.completed_depth == 0 => {
+                // Same policy as UCI when the work limit interrupts the first iteration.
+                fallback_plies.push(ply);
+                game.position()
+                    .legal_actions()
+                    .into_iter()
+                    .min_by_key(ToString::to_string)
+                    .ok_or("ongoing root has no legal move")?
             }
             _ => {
                 return Err(format!(
@@ -198,7 +217,7 @@ pub fn play(opening: &Opening, seed: u64, settings: &Settings) -> Result<Value> 
         samples.clear();
     }
     Ok(
-        json!({"moves":moves,"claim":claim,"outcome":replayed.outcome(),"first_score_twice":result,"play_work":play_work,
+        json!({"moves":moves,"claim":claim,"outcome":replayed.outcome(),"first_score_twice":result,"play_work":play_work,"fallback_plies":fallback_plies,
         "teacher_work":teacher_work,"skips":skips,"samples":samples}),
     )
 }

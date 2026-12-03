@@ -20,6 +20,24 @@ def input_key(inputs):
     return bytes.fromhex(digest(encode(inputs)))
 
 
+def position(opening):
+    # Known catalog metadata never changes the native root. Reject other fields
+    # rather than interpreting a foreign position or a match envelope as the standard start.
+    fields = {'fen', 'record', 'root_fen', 'moves'}
+    extra = opening.keys() - fields - {'id', 'family', 'group', 'name', 'screen_score'}
+    if extra:
+        raise ValueError(f'unsupported opening fields: {sorted(extra)}')
+    return {k:v for k,v in opening.items() if k in fields}
+
+
+def register_game(ids, roots, opening_id, family, key):
+    part = partition(family)
+    if ids.setdefault(opening_id, (family, key)) != (family, key):
+        raise ValueError(f'opening ID changed root or family: {opening_id}')
+    if roots.setdefault(key, part) != part:
+        raise ValueError(f'opening root assigned to different splits: {opening_id}')
+
+
 def catalog(path, profile):
     data = decode(path.read_bytes())
     if data.get('profile', profile) != profile:
@@ -84,9 +102,11 @@ def build(db, staging, root, native, openings, reserved, origin, reservation, se
         create table inherited(identity blob primary key, part text not null);
         create table candidates(seq integer primary key, identity blob, part text, row blob);
     """)
-    reserved_families, reserved_inputs = set(), set()
+    reserved_families, reserved_inputs, reserved_ids = set(), set(), set()
+    known_ids, known_roots = {}, {}
     for batch in batches(reserved, batch_size):
-        for row, inputs in zip(batch, native.encode_roots(batch), strict=True):
+        for row, inputs in zip(batch, native.encode_roots([position(row) for row in batch]), strict=True):
+            reserved_ids.add(row['id'])
             reserved_families.add(row['family'])
             reserved_inputs.add(input_key(inputs))
             writers['reserved'].add({'opening': row, 'input': inputs})
@@ -96,12 +116,16 @@ def build(db, staging, root, native, openings, reserved, origin, reservation, se
         if (m['game'], m['profile'], m['encoding']) != (native.GAME, native.PROFILE, native.FEATURES):
             raise ValueError('incompatible parent dataset')
         for row in dataset.rows('reserved'):
+            reserved_ids.add(row['opening']['id'])
             reserved_families.add(row['opening']['family'])
             reserved_inputs.add(input_key(row['input']))
     for dataset in lineage:
         for game in dataset.rows('games'):
-            if game['family'] in reserved_families or bytes.fromhex(game['root_input_sha256']) in reserved_inputs:
+            key = game['root_input_sha256']
+            if (game['opening_id'] in reserved_ids or game['family'] in reserved_families
+                    or bytes.fromhex(key) in reserved_inputs):
                 raise ValueError('qualification reservation overlaps a parent game')
+            register_game(known_ids, known_roots, game['opening_id'], game['family'], key)
         for part in PARTS:
             for row in dataset.rows(part):
                 identity = input_key(row['inputs'])
@@ -116,16 +140,17 @@ def build(db, staging, root, native, openings, reserved, origin, reservation, se
         allowed = []
         seeds = []
         keys = []
-        for opening, inputs in zip(batch, native.encode_roots(batch), strict=True):
+        for opening, inputs in zip(batch, native.encode_roots([position(row) for row in batch]), strict=True):
             writers['openings'].add(opening)
             key = input_key(inputs)
-            if opening['family'] in reserved_families or key in reserved_inputs:
+            if opening['id'] in reserved_ids or opening['family'] in reserved_families or key in reserved_inputs:
                 counts['reserved_openings'] += 1
                 continue
+            register_game(known_ids, known_roots, opening['id'], opening['family'], key.hex())
             allowed.append(opening)
             keys.append(key.hex())
             seeds.append(int(digest(encode([seed, opening['id']]))[:16], 16))
-        games = native.generate_games(allowed, seeds, settings)
+        games = native.generate_games([position(row) for row in allowed], seeds, settings)
         for opening, game, game_seed, key in zip(allowed, games, seeds, keys, strict=True):
             family = opening['family']
             part = partition(family)
@@ -136,6 +161,7 @@ def build(db, staging, root, native, openings, reserved, origin, reservation, se
             counts['games'] += 1
             counts['concluded' if game['outcome'] is not None else 'unfinished'] += 1
             counts['plies'] += len(game['moves'])
+            counts['fallback_plies'] += len(game['fallback_plies'])
             counts['play_nodes'] += sum(work[1] for work in game['play_work'])
             counts['teacher_nodes'] += sum(work[2] for work in game['teacher_work'])
             skips.update(game['skips'])

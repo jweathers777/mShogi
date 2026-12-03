@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T09:33:00Z'
+updated_date: '2026-12-03T09:37:00Z'
 labels:
   - model:large
   - effort:high
@@ -48,4 +48,6 @@ Every learned generation and every later game needs positions labeled by mShogi 
 MSH-55.1 design handoff. Own the training-only batch Python binding to the Rust rules/search, the single Rust Chess piece-square index function, and deterministic single-trajectory self-play with deeper labels. Store compact source games and split shards under learning/. Keep the existing Texel outcome pipeline available. Test cross-split input and qualification-root exclusion and a dataset round trip. Supply a small fixture dataset for MSH-55.3.
 
 Checkpoint on codex/msh-55.2-training-data: implemented the Rust batch binding and sparse encoder, family and input separation, parent dataset checks, and immutable dataset storage. Next: verify focused tests and fixture generation, publish and fetch the fixture, run platform and integration checks.
+
+The first smoke run exhausted its play budget before depth one at ply 64. Use the existing UCI legal fallback and record each fallback ply. Fresh review added checks for opening identities across generations, foreign root shapes, and independent signed label expectations. PyO3 (MIT/Apache-2.0), pythonize (MIT), and maturin (MIT/Apache-2.0) isolate the Python build and convert typed batches. Next: repeat fixture generation and storage round trip.
 <!-- SECTION:NOTES:END -->

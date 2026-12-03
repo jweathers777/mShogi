@@ -1,10 +1,11 @@
 ---
 id: MSH-55.2
 title: Training Data Infrastructure
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-02T19:34:00Z'
+updated_date: '2026-12-03T09:23:00Z'
 labels:
   - model:large
   - effort:high

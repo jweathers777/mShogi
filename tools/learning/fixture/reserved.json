@@ -1,0 +1,7 @@
+{
+  "profile": "mshogi.chess.match.v1",
+  "source": "Opening reserved to test exclusion in the small fixture",
+  "openings": [
+    {"id":"french-1","family":"french","moves":["e2e4","e7e6","d2d4","d7d5"]}
+  ]
+}

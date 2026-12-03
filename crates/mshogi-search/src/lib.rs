@@ -9,6 +9,7 @@ pub mod alphabeta;
 pub mod chess_bitboard;
 pub mod chess_engine;
 pub mod chess_eval;
+pub mod chess_features;
 mod chess_kpk;
 pub mod chu;
 mod repetition;

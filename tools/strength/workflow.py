@@ -95,7 +95,7 @@ def openings(args):
         score = t.get('score')
         if (board_action(result, args.game) is not None and t['completed_depth'] == args.depth
                 and score is not None and abs(score) <= args.balance):
-            accepted.append({'id': item['id'], 'group': item.get('group', item['id']),
+            accepted.append({'id': item['id'], 'group': item.get('family') or item.get('group') or item['id'],
                              'record': record, 'screen_score': score})
         if len(accepted) == args.count:
             break

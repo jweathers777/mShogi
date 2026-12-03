@@ -1,0 +1,9 @@
+{
+  "profile": "mshogi.chess.match.v1",
+  "source": "Short legal lines for the training data fixture",
+  "openings": [
+    {"id":"italian-1","family":"italian","moves":["e2e4","e7e5","g1f3","b8c6","f1c4"]},
+    {"id":"london-1","family":"london","moves":["d2d4","d7d5","c1f4"]},
+    {"id":"dutch-1","family":"dutch-defense","moves":["d2d4","f7f5","g2g3"]}
+  ]
+}

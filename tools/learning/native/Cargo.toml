@@ -1,0 +1,20 @@
+[package]
+name = "mshogi-learning"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# The product builds and ships without a Python toolchain.
+[workspace]
+
+[lib]
+name = "mshogi_learning"
+crate-type = ["cdylib"]
+
+[dependencies]
+mshogi-core = { path = "../../../crates/mshogi-core" }
+mshogi-search = { path = "../../../crates/mshogi-search" }
+pyo3 = { version = "=0.27.2", features = ["extension-module", "abi3-py311"] }
+pythonize = "=0.27.0"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.145"

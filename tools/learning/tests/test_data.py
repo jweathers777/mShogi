@@ -1,0 +1,125 @@
+import collections
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from tools.experiments.core import decode, digest, encode
+from tools.learning import assets, generate
+
+FIXTURE = Path(__file__).resolve().parents[1] / 'fixture'
+START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+
+class MemoryStore(dict):
+    def get(self, name):
+        return self[name]
+
+    def put(self, name, data):
+        if name in self:
+            return False
+        self[name] = data
+        return True
+
+
+class DatasetTests(unittest.TestCase):
+    def test_partitions_and_conflicting_teacher_observations(self):
+        self.assertEqual([generate.partition(s) for s in ('italian', 'dutch-defense', 'london')],
+                         ['train', 'validation', 'test'])
+        # Same actual model inputs, even if the labels, game or root rights differ.
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.execute('create table candidates(seq integer primary key, identity blob, part text, row blob)')
+        for key, part, cp in [(1,'train',1), (2,'train',2), (1,'test',3), (2,'train',4), (3,'validation',5)]:
+            db.execute('insert into candidates(identity,part,row) values (?,?,?)',
+                       (key, part, encode({'cp': cp})))
+        with tempfile.TemporaryDirectory() as temp:
+            writers = {p: assets.Shards(Path(temp), p) for p in assets.PARTS}
+            counts = collections.Counter()
+            generate.split_samples(db, writers, counts)
+            self.assertEqual(dict(counts), dict(cross_split=2, within_split=1, train=1, validation=1))
+            self.assertEqual(decode(writers['train'].raw.getvalue()), {'cp':2})
+
+    def test_shard_round_trip_corruption_and_create_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            staging = root/'stage'
+            staging.mkdir()
+            writers = {kind: assets.Shards(staging, kind, target=20) for kind in assets.KINDS}
+            for n in range(5):
+                writers['train'].add({'n':n})
+            manifest = dict(schema=assets.SCHEMA, parents=[], shards={k:w.flush() for k,w in writers.items()})
+            dataset_id = assets.install(staging, root, manifest)
+            store = MemoryStore()
+            assets.publish(root, dataset_id, store)
+            assets.publish(root, dataset_id, store)
+            self.assertEqual(next(reversed(store)), dataset_id+'/manifest.json')
+            assets.fetch(root/'copy', dataset_id, store)
+            dataset = assets.Dataset(root/'copy', dataset_id)
+            self.assertEqual(list(dataset.rows('train')), [{'n':n} for n in range(5)])
+            shard = manifest['shards']['train'][0]['name']
+            store[f'{dataset_id}/{shard}'] = b'wrong'
+            with self.assertRaisesRegex(ValueError, 'conflicting immutable'):
+                assets.publish(root, dataset_id, store)
+            with self.assertRaisesRegex(ValueError, 'checksum'):
+                assets.fetch(root/'damaged', dataset_id, store)
+            self.assertFalse((root/'damaged'/dataset_id/'manifest.json').exists())
+            with self.assertRaisesRegex(ValueError, 'checksum'):
+                assets.checked_manifest(b'{}', dataset_id)
+
+    def test_native_rules_scores_and_complete_iteration(self):
+        import mshogi_learning as native
+        inputs = native.encode_roots([{'fen':'7k/8/2n5/8/8/8/1P6/K7 b - - 0 1'}])
+        self.assertEqual(list(inputs[0]), [[82,327,433,760], [9,320,490,767]])
+        # Castling rights and move counters affect the rules, but are absent from this encoding.
+        self.assertEqual(native.encode_roots([{'fen':START}]), native.encode_roots([{'fen':START.replace('KQkq - 0 1','- - 7 9')}]))
+        with self.assertRaises(ValueError):
+            native.encode_roots([{'moves':['e2e5']}])
+        settings = dict(play_nodes=1024,play_depth=2,teacher_nodes=4096,teacher_depth=3,table_mb=1,max_plies=1)
+        # One quiet move gives Fool's Mate. Its score is in the mate band.
+        game, = native.generate_games([{'moves':['f2f3','e7e5','g2g4']}], [1], settings)
+        self.assertEqual((game['moves'],game['first_score_twice'],game['outcome']), (['d8h4'],0,{'checkmate':{'winner':'black'}}))
+        self.assertEqual((game['skips'],game['samples']), ({'mate_score':1}, []))
+        # One full knight cycle repeated twice permits a current threefold claim.
+        record = dict(envelope_version=1,game_kind='chess',payload=dict(schema_version=1,
+            rules_profile=native.PROFILE,initial_fen=START,history_origin='standard_start',claim_policy='auto_claim',events=[]))
+        game, = native.generate_games([{'record':record,'moves':['g1f3','g8f6','f3g1','f6g8']*2}], [1], settings)
+        self.assertEqual((game['moves'], game['first_score_twice'], game['claim']['reason']), ([],1,'threefold'))
+        unfinished, = native.generate_games([{}], [1], settings)
+        self.assertIsNone(unfinished['outcome'])
+        self.assertEqual(unfinished['samples'], [])
+        self.assertEqual(unfinished['skips']['unfinished_game_samples'], 1)
+
+    def test_generation_provenance_reserved_roots_and_ancestry(self):
+        import mshogi_learning as native
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            op = root/'openings.json'
+            res = root/'reserved.json'
+            op.write_bytes(encode({'openings':[{'id':'g','family':'italian','moves':['e2e4']},
+                {'id':'sibling','family':'french','moves':['d2d4']},
+                {'id':'alias','family':'other','fen':START.replace('KQkq', '-')}]}))
+            res.write_bytes(encode({'openings':[{'id':'q','family':'french','fen':START}]}))
+            settings = dict(play_nodes=1024,play_depth=2,teacher_nodes=4096,teacher_depth=3,table_mb=1,max_plies=2)
+            # Developer builds can exercise the logic without publishing a teacher revision.
+            with patch.object(native, 'REVISION', 'a'*40):
+                first = generate.generate(root, op, res, settings, 17)
+                self.assertEqual(first, generate.generate(root, op, res, settings, 17, batch_size=1))
+                dataset = assets.Dataset(root, first)
+                provenance = dataset.manifest
+                self.assertEqual(provenance['openings']['sha256'], digest(op.read_bytes()))
+                self.assertEqual(provenance['qualification']['sha256'], digest(res.read_bytes()))
+                self.assertEqual((provenance['engine_revision'], provenance['seed'], provenance['settings']),
+                                 ('a'*40, 17, settings))
+                self.assertEqual(provenance['counts']['reserved_openings'], 2)
+                game, = dataset.rows('games')
+                self.assertEqual((game['opening_id'],game['family']), ('g','italian'))
+                res.write_bytes(encode({'openings':[{'id':'x','family':'italian','moves':['g2g3']}]}))
+                with self.assertRaisesRegex(ValueError, 'parent game'):
+                    generate.generate(root, op, res, settings, 18, [first])
+
+
+if __name__ == '__main__':
+    unittest.main()

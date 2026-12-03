@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T09:23:00Z'
+updated_date: '2026-12-03T09:33:00Z'
 labels:
   - model:large
   - effort:high
@@ -36,8 +36,16 @@ Every learned generation and every later game needs positions labeled by mShogi 
 - [ ] #6 Tests with independently expected results cover encoding, labels, provenance and splits. No game other than Chess must change to start using the path.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Use a training-only PyO3 batch adapter for rules-owned Chess replay, fixed-work self-play, deeper labels, and shared sparse features. 2. Package source games and split samples with immutable provenance, qualification and model-input exclusions, verified retrieval, and a reusable reader. 3. Exercise independent expectations, repeat generation, publish and fetch a small fixture, measure its yield and throughput, and run integration and platform checks.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 MSH-55.1 design handoff. Own the training-only batch Python binding to the Rust rules/search, the single Rust Chess piece-square index function, and deterministic single-trajectory self-play with deeper labels. Store compact source games and split shards under learning/. Keep the existing Texel outcome pipeline available. Test cross-split input and qualification-root exclusion and a dataset round trip. Supply a small fixture dataset for MSH-55.3.
+
+Checkpoint on codex/msh-55.2-training-data: implemented the Rust batch binding and sparse encoder, family and input separation, parent dataset checks, and immutable dataset storage. Next: verify focused tests and fixture generation, publish and fetch the fixture, run platform and integration checks.
 <!-- SECTION:NOTES:END -->

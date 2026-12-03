@@ -58,6 +58,28 @@ float loss. The CLI result gives the validation history, selected checkpoint,
 test loss, model SHA-256 and export ID. Model qualification uses playing
 strength as specified in the learning program.
 
+## Compare candidates on one assessment split
+
+For an architecture or corpus comparison, set `defer_test` to `true`.
+The trainer selects on validation, publishes the selected linear export and
+leaves test metrics out of the result. For nested corpora, `validation_dataset`
+can identify an ancestor or descendant with the same producing generation.
+Use the same assessment dataset for every contender. It supplies validation
+rows only during fitting. The research worker compares quantized predictions
+on those same rows and averages paired differences within opening families.
+
+Use `topology: "linear"` for the native format below. The experimental
+`"residual8"` head adds eight clipped hidden units across both perspectives
+and a direct linear skip. Its trainer checkpoints and quantized predictions
+can be compared before implementing a playing engine for an admitted model.
+
+Set `initialize_from` to an object containing a compatible `training_id` and
+`step` to start a new fit from those weights. The new run has its own dataset,
+optimizer, random state, epoch and validation history. `--resume` continues an
+interrupted fit at its saved batch and restores its optimizer and random state.
+The bootstrap selects a single model on independent equal-clock development
+games before reporting its test-set error.
+
 ## Model file for Rust
 
 The model is a little-endian binary identified by the SHA-256 of all bytes.

@@ -110,3 +110,43 @@ engine descends from a model generation. The generator inherits reservations,
 checks opening IDs and root assignments, and drops samples already present
 in any ancestral partition. It rejects parents whose existing data conflict.
 Read each accepted lineage through the ancestry iterator.
+
+
+## Parallel classical bootstrap
+
+The Chess bootstrap reserves training, development and qualification opening
+families before generation. The original source catalog retains complete move
+prefixes. The native producer runs one independent game per fixed seed.
+Generation tasks store small ordered chunks, including the complete moves,
+outcome, actual search work and original labels. The merge worker verifies
+opening IDs and seeds, then sends the games through the same family reservation
+and global input deduplication as serial generation. A later dataset can name
+the prefix dataset as its parent. Independent validation and qualification
+families remain reserved across generations.
+
+Each Batch job reads a content-identified JSON settings object. It identifies
+the operation, frozen revision, pinned image, durable source prefix, temporary
+evidence prefix and operation settings. A production job takes `first` and
+exclusive `end` catalog indexes, task count, workers per task, teacher nodes
+and opening catalog digest. The task index chooses disjoint chunks. Rerunning
+the same job reads completed chunks and checks their settings before resuming.
+Density calibration compares their exact bytes at each worker count.
+
+To reconstruct the Batch specification from a retained settings object, supply
+the project cloud configuration with the machine, subnet and wall limit. Upload
+the exact settings bytes to the named URI before submission.
+
+```sh
+python -m tools.learning.bootstrap.batch --settings settings.json \
+  --manifest "$MANIFEST_URI" --cloud cloud.json --tasks 8 > batch.json
+gcloud batch jobs submit "$JOB" --config=batch.json --location=us-central1 --project=mshogi
+```
+
+The [bootstrap worker recipe](../../tools/learning/bootstrap/Dockerfile) uses
+the frozen Linux Chess engine, native producer and classical search helper.
+To build a new worker, put that Dockerfile at the root of a scratch Cloud Build
+context. Copy `tools/learning/bootstrap/` into the context as `bootstrap/`
+and copy the five Python modules named by the recipe beside it. Use Cloud
+Build and record the resulting digest in the settings object. The baseline
+generation carries the verified original executable. Keep the durable source
+and model information as specified in the [learning program](learned-evaluation.md#durable-learning-assets).

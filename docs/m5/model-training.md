@@ -80,6 +80,31 @@ interrupted fit at its saved batch and restores its optimizer and random state.
 The bootstrap selects a single model on independent equal-clock development
 games before reporting its test-set error.
 
+## Measure a candidate
+
+The bootstrap match worker replays each game through the native runner. Its
+series settings identify both executables, the exported model, opening catalog,
+clock or node limits, colors and CPU density. Cached evidence must match the
+request. The fixed-node diagnostic and equal-clock development comparison
+can use the same reserved development families under distinct series names.
+Formal qualification uses a separate opening partition.
+
+Run density measurements on reserved performance families. Identify each
+repeat by its attempt number. For each completed attempt, give the density
+decision worker the Batch job name, attempt number and allocation duration
+in seconds. The comparison reports admitted pairs per VM-hour with matched
+startup and teardown overhead, alongside fixed-work NPS, depth and flags.
+
+Inspect an interrupted or failed game against its retained evidence before
+resuming the series. A `technical-review.json` beside a failed attempt
+identifies `failure_sha256`, the technical `reason` and the `disposition`.
+An `unscored` disposition preserves the failed attempt and advances the ordered
+opening sequence. `retry-before-play` requires recorded evidence that the game
+never started. For a replayed flag or protocol issue, the review beside the game
+result identifies its `report_sha256`. An accepted `genuine-clock-loss`
+requires a scored, verified clock conclusion and a clean protocol record.
+A missing or mismatched disposition leaves that observation pending.
+
 ## Model file for Rust
 
 The model is a little-endian binary identified by the SHA-256 of all bytes.

@@ -124,6 +124,14 @@ and global input deduplication as serial generation. A later dataset can name
 the prefix dataset as its parent. Independent validation and qualification
 families remain reserved across generations.
 
+A merge takes the `first` and exclusive `end` indexes, the parent dataset
+IDs and a `producers` list. Each producer entry identifies the original Batch
+settings by `uri` and `sha256`. The worker retains a verified copy under
+`producers/<sha256>.json` in the durable source prefix. The published dataset
+records each game's source settings, complete opening identity and original
+chunk digest. Early production chunks that predate source identities also
+undergo native replay of every stored input and the complete continuation.
+
 Each Batch job reads a content-identified JSON settings object. It identifies
 the operation, frozen revision, pinned image, durable source prefix, temporary
 evidence prefix and operation settings. A production job takes `first` and

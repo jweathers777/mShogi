@@ -57,21 +57,16 @@ def diagnostics(evidence,work,name,players):
     model=players[0]['model_identity']
     os.environ['MSHOGI_MODEL_DIR']=str(work/'models')
     args=type('Options',(),vars(catalog.TOOLS)|dict(suite=catalog.SOURCE/'chess-blunders-msh161.json',split=None,
-              chess_model=None if model==matches.CLASSICAL else model,movetime=None,out=work/'blunder.json',
+              chess_model=None if model==matches.CLASSICAL else model,movetime=None,out=work/f'blunders-{name}.json',
               depth=16,nodes=50_000))()
     workflow.blunders(args)
-    raw=(work/'blunder.json').read_bytes()
+    raw=args.out.read_bytes()
     assets.put(evidence,f'diagnostics/{name}/blunders.json',raw)
     # Every listed answer is verified by native legal move generation and adjudication.
-    tactics=[
-        ('fool',['f2f3','e7e5','g2g4']),
-        ('scholar',['e2e4','e7e5','f1c4','b8c6','d1h5','g8f6']),
-        ('rank',['f2f4','e7e5','g2g4']),
-        ('mirror',['e2e4','f7f6','d2d4','g7g5']),
-    ]
     tested=[]
-    for label,moves in tactics:
-        r=workflow.position(args,{'moves':moves},prove=True)
+    for op in catalog.tactical_roots():
+        label=op['id']
+        r=workflow.position(args,op,prove=True)
         if not r['answers']:
             raise ValueError(f'no rules-proved immediate win at {label}')
         move=workflow.board_action(workflow.search(args,r['root']['record']),'chess')
@@ -80,59 +75,95 @@ def diagnostics(evidence,work,name,players):
     return dict(avoided=data['avoided'],reference_matches=data['matched_reference'],positions=len(data['rows']),tactics=tested)
 
 
+def integer_parity(work,player,roots):
+    from tools.learning import network
+    import mshogi_learning as native
+    model=Path(player['model_path']).read_bytes()
+    identity=player['model_identity']
+    cmd=['evaluator '+identity]
+    histories=[]
+    for op in roots:
+        moves=op['moves']
+        cmd.extend(['position startpos','move '+' '.join(moves[:-1]),'eval','move '+moves[-1],'eval','undo','eval'])
+        histories.extend([dict(moves=moves[:-1]),dict(moves=moves),dict(moves=moves[:-1])])
+    args=[player['path'],'--game','chess','shell']
+    run=subprocess.run(args,input='\n'.join(cmd+['quit'])+'\n',env=dict(os.environ,MSHOGI_MODEL_DIR=str(work/'models')),
+                       capture_output=True,text=True,check=True)
+    scores=[int(line.split()[1]) for line in run.stdout.splitlines() if line.startswith('eval ') and line.endswith(identity)]
+    inputs=native.encode_roots(histories)
+    if min(len(x[0]) for x in inputs)<=5:
+        raise ValueError('parity positions must use the learned evaluator above its ending boundary')
+    if scores!=network.integer_scores(model,inputs):
+        raise ValueError('actual native integer scores differ after move or undo')
+    return dict(model=identity,positions=len(scores),families=len(roots))
+
+
 def measure(store,cfg,work,index,evidence):
     cat=generation.load_catalog(store,cfg)
     name=cfg['candidates'][index]
     players=matches.stage_players(store,work,name)
     cpu=matches.physical_cpus()
     roots=decode((catalog.SOURCE/'bench-chess-v1.json').read_bytes())['positions']
-    observed={}
-    for count in (1,2) if len(cpu)>=2 else (1,):
-        entries=[[],[]]
-        # Each CPU sees both engines at both occupancies. Identical roots and
-        # fresh engine processes isolate load from opening or model changes.
-        for rep in range(2):
+    observed={n:[[],[]] for n in range(1,min(2,len(cpu))+1)}
+    blocks={n:[] for n in observed}
+    for rep in range(2):
+        for count in (observed if rep==0 else reversed(observed)):
+            # Swap which engine gets each root, and reverse block order in round two.
             def one(slot):
-                # Apply the same permutation to each run while interleaving engines.
-                observations=[]
+                samples=[]
                 for j,root in enumerate(roots):
                     player=(j+slot+rep)%2
-                    observations.append((player,bench(players[player],root,cpu[slot],work)))
-                return observations
+                    samples.append((player,bench(players[player],root,cpu[slot],work)))
+                return samples
             with ThreadPoolExecutor(count) as pool:
                 for rows in pool.map(one,range(count)):
                     for player,sample in rows:
-                        entries[player].append(sample)
-        observed[count]=entries
+                        observed[count][player].append(sample)
+            series=f'density-{name}-{count}-{rep}-{cfg.get("attempt",1)}'
+            settings=cfg|dict(candidate=name,slots=count,partition='performance',series=series,
+                              first=rep*2,end=rep*2+2,tasks=1)
+            key=f'diagnostics/{name}/{series}.json'
+            if evidence.exists(key):
+                blocks[count].append(decode(evidence.get(key)))
+                continue
+            prefix=f'matches/{series}/{name}/{rep*2:05}/0'
+            if evidence.exists(prefix+'/report.json.gz'):
+                raise ValueError('incomplete timing block; use a new diagnostic attempt')
+            start=time.monotonic()
+            matches.run(store,settings,work,0,evidence)
+            seconds=time.monotonic()-start
+            by_engine=[[],[]]
+            flags=[]
+            for j in range(rep*2,rep*2+2):
+                for swap in range(2):
+                    r=decode(evidence.get(f'matches/{series}/{name}/{j:05}/{swap}/result.json'))
+                    if r['score'] is None:
+                        raise ValueError('incomplete performance pair')
+                    flags.append(r['flag_review'])
+                    for i,turns in enumerate(r['telemetry']):
+                        by_engine[i].extend(t[0] for t in turns)
+            block=dict(seconds=seconds,depths=by_engine,flags=sum(flags),pairs=2)
+            assets.put(evidence,key,encode(block))
+            blocks[count].append(block)
     timing={}
-    # Repeat the same four color games at both densities; screen technical
-    # flags and retain all reports. These families never earn development Elo.
-    for count in observed:
-        start=time.monotonic()
-        series=f'density-{name}-{count}'
-        settings=cfg|dict(candidate=name,slots=count,partition='performance',series=series,
-                          first=0,end=2,tasks=1)
-        matches.run(store,settings,work,0,evidence)
-        seconds=time.monotonic()-start
-        by_engine=[[],[]]
-        for j in range(2):
-            for swap in range(2):
-                r=decode(evidence.get(f'matches/{series}/{name}/{j:05}/{swap}/result.json'))
-                if r['score'] is None:
-                    raise ValueError('incomplete performance pair')
-                for i,turns in enumerate(r['telemetry']):
-                    by_engine[i].extend(t[0] for t in turns)
-        timing[count]=dict(seconds=seconds,depth=[statistics.median(v) for v in by_engine])
+    for count,rows in blocks.items():
+        seconds=sum(b['seconds'] for b in rows)
+        timing[count]=dict(seconds=seconds,depth=[statistics.median(v for b in rows for v in b['depths'][i]) for i in range(2)],
+                           flags=sum(b['flags'] for b in rows),pairs=sum(b['pairs'] for b in rows))
     comparison=dict(recommended=1)
     if 2 in timing:
         nps={k:[statistics.median(r['nps'] for r in side) for side in sample] for k,sample in observed.items()}
         ratio=[b/a for a,b in zip(nps[1],nps[2],strict=True)]
         speedup=timing[1]['seconds']/timing[2]['seconds']
         relative=ratio[0]/ratio[1]
-        fair=(min(ratio)>=.95 and abs(relative-1)<=.03 and speedup>1
+        fair=(min(ratio)>=.95 and abs(relative-1)<=.03 and speedup>1 and timing[2]['flags']<=timing[1]['flags']
               and min(b-a for a,b in zip(timing[1]['depth'],timing[2]['depth'],strict=True))>=-1)
         comparison=dict(recommended=2 if fair else 1,speedup=speedup,nps_ratio=ratio,relative=relative)
-    result=dict(candidate=name,cpu=cpu,timing=timing,comparison=comparison,
+    parity=integer_parity(work,players[0],cat['performance'])
+    if index==0:
+        classical=diagnostics(evidence,work,'classical',players[1:])
+        assets.put(evidence,'diagnostics/classical/summary.json',encode(classical))
+    result=dict(parity=parity,candidate=name,cpu=cpu,timing=timing,comparison=comparison,
                 fixed_work=observed,diagnostics=diagnostics(evidence,work,name,players))
     assets.put(evidence,f'diagnostics/{name}/performance.json',encode(result))
     return dict(name=name,comparison=comparison,timing=timing,diagnostics=result['diagnostics'])

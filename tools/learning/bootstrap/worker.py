@@ -71,6 +71,14 @@ def main():
             evidence = GCSStore(cfg['evidence'])
             result = (fitting.fit(store,cfg,Path(temp),index,evidence) if cfg['operation']=='fit'
                       else fitting.diagnostics(store,cfg,Path(temp),evidence))
+        elif cfg['operation'] in ('development','selection') and index==0:
+            from . import decision
+            execute = decision.development if cfg['operation']=='development' else decision.selection
+            result = execute(store,cfg,Path(temp),GCSStore(cfg['evidence']))
+        elif cfg['operation'] in ('match','performance'):
+            from . import matches, performance
+            execute = matches.run if cfg['operation']=='match' else performance.measure
+            result = execute(store,cfg,Path(temp),index,GCSStore(cfg['evidence']))
         else:
             raise ValueError(f"unknown bootstrap operation {cfg['operation']}")
     print(json.dumps(dict(**result, seconds=time.monotonic()-start)), flush=True)

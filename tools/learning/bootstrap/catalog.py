@@ -25,6 +25,14 @@ def random_start(item):
     return [entry['event']['action'] for entry in board['root']['record']['payload']['events']]
 
 
+TACTICS = [('fool','f2f3 e7e5 g2g4'), ('scholar','e2e4 e7e5 f1c4 b8c6 d1h5 g8f6'),
+           ('rank','f2f4 e7e5 g2g4'), ('mirror','e2e4 f7f6 d2d4 g7g5')]
+
+
+def tactical_roots():
+    return [dict(id='tactic-'+name, family='tactic-'+name, moves=moves.split()) for name,moves in TACTICS]
+
+
 def exposed():
     rows = []
     for name in ('openings', 'reserved'):

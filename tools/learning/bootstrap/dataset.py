@@ -4,7 +4,7 @@ import gzip
 
 from tools.experiments.core import decode, digest, encode
 from tools.learning import assets, generate
-from . import generation
+from . import catalog, generation
 
 
 def merge(store,cfg,work):
@@ -13,7 +13,7 @@ def merge(store,cfg,work):
     first,end = cfg['first'],cfg['end']
     if not 0 <= first < end <= len(starts) or first % generation.CHUNK:
         raise ValueError('invalid merge range')
-    reserved = cat['qualification']+cat['development']+cat['performance']+cat['exposed']
+    reserved = cat['qualification']+cat['development']+cat['performance']+cat['exposed']+catalog.tactical_roots()
     op,rs = work/'openings.json',work/'reserved.json'
     op.write_bytes(encode(dict(profile=cat['profile'],openings=starts[first:end])))
     rs.write_bytes(encode(dict(profile=cat['profile'],openings=reserved)))

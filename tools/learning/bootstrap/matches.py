@@ -101,6 +101,22 @@ def inspect(report,expected,swap,nodes):
                 conclusion=conclusion,telemetry=telemetry[::-1] if swap else telemetry)
 
 
+def validated(evidence,key,result):
+    if result['issues'] or result['flag_review']:
+        review_key=f'{key}/technical-review.json'
+        if not evidence.exists(review_key):
+            raise ValueError(f'inspect technical or flag evidence at {key}')
+        review=decode(evidence.get(review_key))
+        if (review.get('report_sha256')!=result['report_sha256'] or not review.get('reason')
+                or review.get('disposition') not in ('genuine-clock-loss','unscored')):
+            raise ValueError(f'invalid technical disposition for {key}')
+        if review['disposition']=='unscored':
+            return dict(result,score=None)
+        if result['issues'] or not result['flag_review'] or result['score'] is None:
+            raise ValueError('only a clean verified clock conclusion can count as a clock loss')
+    return result
+
+
 def game(evidence,key,work,opening,players,swap,cpu,nodes):
     local=work/key
     local.mkdir(parents=True,exist_ok=True)
@@ -109,7 +125,7 @@ def game(evidence,key,work,opening,players,swap,cpu,nodes):
     raw_key=f'{key}/report.json.gz'
     result_key=f'{key}/result.json'
     if evidence.exists(result_key):
-        return decode(evidence.get(result_key))
+        return validated(evidence,key,decode(evidence.get(result_key)))
     request=config('bootstrap-'+opening['id'],opening,players,swap,nodes)
     conf.write_bytes(encode(request))
     before=time.monotonic()
@@ -117,6 +133,8 @@ def game(evidence,key,work,opening,players,swap,cpu,nodes):
     if evidence.exists(raw_key):
         report.write_bytes(gzip.decompress(evidence.get(raw_key)))
     else:
+        if evidence.exists(f'{key}/failure.txt'):
+            raise ValueError(f'resolve the failed clocked job at {key} before admitting a replay')
         command=['taskset','-c',str(cpu),RUNNER,'run',str(conf),str(report)]
         try:
             subprocess.run(command,env=env,capture_output=True,check=True,timeout=600)
@@ -130,9 +148,7 @@ def game(evidence,key,work,opening,players,swap,cpu,nodes):
     result.update(opening=opening['id'],family=opening['family'],swapped=swap,
                   seconds=time.monotonic()-before,report_sha256=file_hash(report))
     assets.put(evidence,result_key,encode(result))
-    if result['issues'] or result['flag_review']:
-        raise ValueError(f'inspect technical or flag evidence at {key}')
-    return result
+    return validated(evidence,key,result)
 
 
 def run(store,cfg,work,index,evidence):
@@ -146,6 +162,8 @@ def run(store,cfg,work,index,evidence):
     def worker(slot):
         rows=[]
         for i in range(cfg['first']+(index*count+slot),cfg['end'],cfg['tasks']*count):
+            if cfg['partition']=='qualification' and evidence.exists(f"matches/{cfg['series']}/stop.json"):
+                break
             pair=[]
             prefix=f"matches/{cfg['series']}/{cfg['candidate']}/{i:05}"
             for swap in (False,True):

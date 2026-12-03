@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-03T14:10:00Z'
+updated_date: '2026-12-03T14:25:00Z'
 labels:
   - model:large
   - effort:high
@@ -120,4 +120,6 @@ John approved the campaign in fb216d5 and the US$93 total cap and directed execu
 Execution checkpoint on codex/msh-55.5-classical-bootstrap. Verified the pinned 34,700-line CC0 archive and parser output in learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/. The book has about 4,947 eight-ply/transposition families. Preassign 40% of book families to match screening and fill with seeded 16-ply lines to retain enough disjoint training roots. Native catalog, deterministic parallel production and ordered merge path are in progress. Frozen Cloud Build 466fc885 is active. Two earlier attempts stopped at archive ownership and system-managed pip, corrected in the active build. Historical build usage under $0.10 before this build. Next: verify pinned image, run catalog and production calibration, then the 256-training-game audit.
 
 Cloud checkpoint, baseline 611137b on Iowa c3-standard-4. tools.learning.bootstrap.worker catalog reserved 3,600 formal, 384 development and 48 performance families, disjoint from training. Catalog job used at most $0.028 and VM/disk cleanup passed. Baseline 33cf3c46 is published. calibrate replayed the same 16 production games at 1/2/4 workers in 79.62/41.63/36.65 s. All runs were byte-identical: 1,556 plies, 496 retained samples, 16 finishes, zero fallbacks. Select 4 workers. Estimate $2.10–2.60 base generation before job overhead. Cloud setup and completed C3 work conservatively under $0.50. Raw outputs: gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/. Active msh555-generate-auditprefix covers starts 16–319; at most $1.62 under its one-hour limits. Next: ordered serial comparison and common-history audit for the first 256 training trajectories, then select the remaining teacher tier. Branch codex/msh-55.5-classical-bootstrap.
+
+C3 611137b teacher audit and serial verification: msh555-generate-auditprefix completed 320 games; msh555-compare-serial-v1 reproduced both serial dataset IDs. msh555-audit-v1 and audit-decision-v1 covered 991 preselected histories, 923 finite common labels in 231 training families. Probability MSE versus 524k was .001940 at 32k and .000926 at 131k (paired gain .001014, SE .000149). Outcome Brier improved .001214 (SE .000618). Deep-judged regret fell .00860 (SE .00146) with 16k play. Retain the 131k/depth-16 teacher. Raw audit and production chunks are under the durable sources/bootstrap-611137b/ directory above. Completed cloud use conservatively under $0.90. Instances/disks from completed phases auto-removed. Active msh555-generate-base covers IDs 320–16383 with eight C3 VMs, four workers each; expected generation about $2–3, four-hour job bound $6.46. Next: merge nested datasets and fit three topologies/widths, measuring prefix coverage on the same validation families. Branch codex/msh-55.5-classical-bootstrap.
 <!-- SECTION:NOTES:END -->

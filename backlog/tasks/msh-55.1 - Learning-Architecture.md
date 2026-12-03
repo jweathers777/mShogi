@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-02T19:40:00Z'
+updated_date: '2026-12-03T09:18:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -54,7 +54,7 @@ Inspect the Chess search, replay/export, strength and Batch paths and published 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-29 (John): approved the AGENTS.md rule for durable learning assets; criterion 5 now records the storage plan instead of proposing an AGENTS.md change.
 
-### Proposed MSH-55.5 bootstrap and qualification for John's decision
+### Initial MSH-55.5 bootstrap and qualification estimate (reference sizing)
 
 One campaign on Google Cloud Batch in us-central1, using c3-standard-4 CPUs and a Cloud Build image pinned by digest. Request US$10 total for generation, training and the formal match together. Estimated campaign allowance is $8.96. No training, match or cloud job ran in MSH-55.1. The expected benefit is a cheap static score that learns some consequences of deeper classical search while the final outcome corrects some teacher errors. Whether this improves equal-time play against a strong classical engine is unknown.
 
@@ -68,6 +68,8 @@ One campaign on Google Cloud Batch in us-central1, using c3-standard-4 CPUs and 
 Architecture handoff on codex/msh-55.1-learning-architecture. The design and MSH-55.2–55.7 ownership are recorded. Bucket metadata verified regional Standard storage with a single 60-day Delete rule matching runs/ only. Next: present the compute proposal to John and verify the final documents, task graph and integration.
 
 The coordinator presented the $8.96 estimate, $10 proposed total, qualification rule and future approval boundary to John on 2026-12-02. Campaign approval is pending for MSH-55.5. Documentation checks verified 11 local links/anchors, the six child-task boundaries, the parameter count and export size, cost estimates, game limits and SPRT sizing. Backlog doctor and whitespace checks passed. The repository check selected no product suites.
+
+2026-12-03 (John): Practical playing strength and a repeatable mShogi-only learning method are the objective. The 49,345-parameter design and approximately 197,000 training positions are reference sizing from the first proposal. Its $10 budget is not a sizing objective or campaign approval. MSH-55.5 must justify capacity, corpus and teacher effort against practical strength using evidence from the infrastructure and inference work. John is open to materially more compute when the proposal shows a credible path to stronger engines.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

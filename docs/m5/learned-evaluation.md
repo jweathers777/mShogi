@@ -6,8 +6,11 @@ page holds the durable rules of the program.
 
 ## Goal
 
-mShogi learns increasingly strong play from its own engines. It does not
-depend on knowledge from stronger external engines.
+The main deliverable is a demonstrated, repeatable method for mShogi to
+acquire strategic knowledge and improve practical playing strength from its
+own engines. Training does not require strategic labels from human experts
+or a stronger external engine. Chess is the first game in which this method
+must produce a stronger engine and then improve it again.
 
 - **Bootstrap.** The accepted classical engine of a game gives the first
   training knowledge.
@@ -35,9 +38,12 @@ depend on knowledge from stronger external engines.
 
 ## First Chess evaluator
 
-The first candidate is a sparse, two-perspective network. It estimates the
+The reference design is a sparse, two-perspective network. It estimates the
 side-to-move score in centipawns inside the existing alpha-beta search. The
-classical engine supplies its first games and labels.
+classical engine supplies the first games and labels. Its 49,345 parameters
+give the infrastructure and inference work a concrete starting point. The
+first strength campaign must justify its model capacity and training data
+against the practical strength goal.
 
 ### Why this design
 
@@ -202,12 +208,21 @@ completed game-specific subtasks of MSH-135 that a study needs.
 
 - Architecture, features, losses, dataset sizes and experimental method are
   autonomous engineering and research decisions.
+- Size a strength campaign from its playing-strength objective. Use measured
+  data yield, teacher search quality and cost, training behavior, and native
+  search throughput to justify the model and corpus. Where sizing is uncertain,
+  use evidence from comparable work or a bounded comparison that can inform a
+  larger campaign. Explain what more data, a stronger teacher search, or more
+  model capacity is expected to buy at equal thinking time.
 - A substantial training campaign and each formal strength qualification need
   an owner-approved proposal: estimated cost, feasibility arithmetic, expected
   benefit and stopping criteria. Do not divide a campaign into smaller tasks
-  or runs to avoid this approval. The spending cap of AGENTS.md applies.
-- MSH-55.1 prepares the first substantive computational proposal for
-  discussion with John.
+  or runs to avoid this approval. Propose a higher cap when the evidence gives
+  a credible path to practical gains that needs more compute. Follow the
+  spending, early-warning and resume rules in AGENTS.md.
+- MSH-55.1 records the reference design and first cost estimate. MSH-55.5
+  revises the proposal using the infrastructure and inference measurements
+  and obtains approval before launch.
 
 ## Durable learning assets
 

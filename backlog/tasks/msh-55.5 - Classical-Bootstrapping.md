@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T09:10:00Z'
+updated_date: '2026-12-04T09:14:00Z'
 labels:
   - model:large
   - effort:high
@@ -172,6 +172,8 @@ Approved campaign stopped after its one extension. Against frozen 611137b at equ
 Final verification on 4bec322 passed Rust formatting, workspace Clippy and 1,204 Rust tests (10 ignored) with python3 tools/checks.py run --base origin/main. All 29 local learning tests passed, as did the Rust and learning CI jobs for Linux, macOS and Windows. Backlog doctor and git diff --check passed. The code and handoff remain on codex/msh-55.5-classical-bootstrap.
 
 John requested convergence, learning-rate scheduling and calibration on the retained corpus, followed by practical screening of the strongest candidates. This replaces the fixed epoch-40/four-cell proposal in edd54e8. The proposed development cap is $10 incremental. All 3,600 formal families remain exclusive to a separately approved qualification. Only archived development validation and cost evidence were read. No new training, builds or matches were run. Handoff on codex/msh-55.5-classical-bootstrap. Await approval before dispatch.
+
+John approved proposal b72dfa5 and its incremental $10 development cap. The original qualification holdout stays reserved for a separately approved formal match. On codex/msh-55.5-classical-bootstrap, next restore the epoch-20 full state and verify resumability, then start the measured C3 continuations.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

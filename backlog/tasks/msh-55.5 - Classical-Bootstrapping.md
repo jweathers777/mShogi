@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T15:07:00Z'
+updated_date: '2026-12-04T16:26:00Z'
 labels:
   - model:large
   - effort:high
@@ -234,6 +234,8 @@ Measured 9.9976 total VM-hours from creation to deletion: $2.016 compute + $.041
 Handoff on codex/msh-55.5-classical-bootstrap, In Progress. All 384 fresh development families, their 32 spares, 3,600 formal families and the 106,011-row test are untouched. Decision for John: authorize the $5.20 fresh epoch-38 screen first. The proposed search-leaf ranking campaign has a separate $10 incremental cap if further learning is warranted; any formal qualification needs separate approval. No new-method implementation or formal job was started. AC4/AC5 remain open.
 
 John approved the fresh raw epoch-38 development screen and its US$5.20 incremental cap. No other work is funded. On codex/msh-55.5-classical-bootstrap, play the untouched 497719f8 catalog in its original order, both colors, 60+0.6 against frozen 611137b. First block 192 pairs: seek separate formal approval at 53% or above, stop at 49% or below, otherwise play the next 192 and advance only at cumulative 50.72% or above. The previous identical hardware/clock run finished 384 games including all adjudications, below the existing limits, in 9.998 C3 VM-hours for US$2.107. Forecast US$2.12 per block and US$4.24 if both are needed. Do not mix historical scores. Raw model, all 3,600 formal families and final test remain locked.
+
+First fresh look, 09d6bb9, epoch 38 vs classical at 60+0.6 on eight Iowa C3-4s. All 192 pairs/384 games replayed, no flags, exclusions or spares. Candidate 135W/113D/136L = 49.87%, descriptive paired 95% 46.34–53.40% (−0.9 Elo, −25.5 to +23.6); human 51.37%, seeded 48.51%. The prespecified 49–53% continuation region applies. First block took 9.7772 lifecycle VM-hours and about US$2.0602 with disk/IP; all VMs/disks removed. Expected two-block cumulative ~US$4.12–4.18 versus US$5.20. No active training or qualification. On codex/msh-55.5-classical-bootstrap dispatch indices 192–383 of the unchanged fresh catalog and decide only at 384 valid pairs. Source: learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/epoch38-fresh-v1/first/.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

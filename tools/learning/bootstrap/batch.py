@@ -10,7 +10,9 @@ from tools.experiments.gcp import batch_config
 def specification(settings, uri, cloud, tasks):
     job = decode(settings)
     op = job['operation']
-    if op in ('generate', 'audit', 'match', 'cv-match'):
+    if op.startswith('pv-'):
+        expected = job['tasks'] if op in ('pv-label', 'pv-repeat') else 2 if op == 'pv-fit' else 1
+    elif op in ('generate', 'audit', 'match', 'cv-match'):
         expected = job['tasks']
     elif op == 'fit':
         expected = 1 if 'extension_series' in job else 4
@@ -43,7 +45,7 @@ def specification(settings, uri, cloud, tasks):
         raise ValueError(f'{op} declares {expected} Batch tasks; got {tasks}')
     command = [
         '-m',
-        'tools.learning.bootstrap.worker',
+        'tools.learning.bootstrap.pv_worker' if op.startswith('pv-') else 'tools.learning.bootstrap.worker',
         '--manifest',
         uri,
         '--sha256',

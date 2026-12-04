@@ -19,6 +19,7 @@ def specification(settings, uri, cloud, tasks):
     elif op in (
         'continue-fit',
         'fresh-openings',
+        'shortlist',
         'catalog',
         'extend-catalog',
         'calibrate',

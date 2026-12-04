@@ -5,11 +5,10 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T14:10:00Z'
+updated_date: '2026-12-04T15:07:00Z'
 labels:
   - model:large
   - effort:high
-  - needs-john
 milestone: m-5
 dependencies:
   - MSH-55.3
@@ -233,6 +232,8 @@ Historical clock check d91a5ab, frozen classical 611137b vs raw epoch 38 4ae35a0
 Measured 9.9976 total VM-hours from creation to deletion: $2.016 compute + $.041 disk + $.050 IPv4 = $2.107, $.01097/pair before minor storage, operations and transfer. No new build. All eight instances and disks were removed. The four decision/supply records in learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/historical-audit-v1/ passed byte-for-byte cloud readback. clock-decision.json retains both sides of every pair; research-handoff.json links the job, result, cost, intact learning assets and study scopes. Full replay sources and provider records are under runs/MSH-55.5/historical-audit-v1/. This follow-up changed Backlog only. Backlog doctor and diff checks passed; the changed-path check selected no product suites.
 
 Handoff on codex/msh-55.5-classical-bootstrap, In Progress. All 384 fresh development families, their 32 spares, 3,600 formal families and the 106,011-row test are untouched. Decision for John: authorize the $5.20 fresh epoch-38 screen first. The proposed search-leaf ranking campaign has a separate $10 incremental cap if further learning is warranted; any formal qualification needs separate approval. No new-method implementation or formal job was started. AC4/AC5 remain open.
+
+John approved the fresh raw epoch-38 development screen and its US$5.20 incremental cap. No other work is funded. On codex/msh-55.5-classical-bootstrap, play the untouched 497719f8 catalog in its original order, both colors, 60+0.6 against frozen 611137b. First block 192 pairs: seek separate formal approval at 53% or above, stop at 49% or below, otherwise play the next 192 and advance only at cumulative 50.72% or above. The previous identical hardware/clock run finished 384 games including all adjudications, below the existing limits, in 9.998 C3 VM-hours for US$2.107. Forecast US$2.12 per block and US$4.24 if both are needed. Do not mix historical scores. Raw model, all 3,600 formal families and final test remain locked.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

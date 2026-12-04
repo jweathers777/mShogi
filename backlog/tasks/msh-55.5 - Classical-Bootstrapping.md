@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T09:50:00Z'
+updated_date: '2026-12-04T12:40:00Z'
 labels:
   - model:large
   - effort:high
@@ -190,6 +190,8 @@ Development completed at the approved offline stop against frozen Chess 611137b.
 Retained all 200 new epoch checkpoints and verified the original plus three changed exports by retrieval and byte-identical reconstruction. The new raw epoch-38 candidate generation is b30de1993261. The durable decision and actual paired evidence are gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/convergence-v1/study-stop.json and move-comparison.json.gz. execution.json links all six Batch manifests, images and commands. All six C3 jobs succeeded; no active VM or disk. The three training allocations used $0.071 in C3 leases. Total $0.124 C3 + $0.003 disk + $0.003 IPv4 + $0.017 Cloud Build = $0.147 before small storage/operations/transfer costs, versus $10 incremental approval. The first opening catalog was superseded before use following an independent short-transposition audit. The 40-test learning suite and Linux/macOS/Windows CI passed. An independent reviewer replayed all 1,024 proposed moves and recomputed the admission statistics from all 331 distinct successor judgments. Unchanged Rust product sources retain the prior 1,204-test, 10-ignored verification.
 
 Handoff on codex/msh-55.5-classical-bootstrap. The next research action is an offline audit of the 143 saved disagreement histories and the prior replay-verified 60+0.6 losses, before funding another learner. Compare recurring position types, depth and material/phase patterns using existing records. Earlier matches played the previous model on different positions; the records can identify recurring failure types but cannot establish epoch 38’s playing strength. No further work is authorized in this campaign.
+
+John authorized an offline audit of preserved disagreements and historical 60+0.6 losses, an optional inexpensive epoch-38 development match within an incremental US$10, and a proposal for a substantive learning change. Work on codex/msh-55.5-classical-bootstrap. Preserve fresh development and formal exposure accounting. The new method requires separate approval before implementation.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

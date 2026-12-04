@@ -1,4 +1,5 @@
 """Reserve the move diagnostic and derive ordered training histories from the frozen corpus."""
+
 from collections import Counter, defaultdict, deque
 import gzip
 
@@ -6,7 +7,7 @@ from tools.experiments.core import decode, digest, encode
 from tools.learning import assets, generate, network
 from . import catalog, convergence, generation
 
-PREFIX = "pv-ranking-v1"
+PREFIX = "pv-ranking-v1/verified"
 MODEL = "4ae35a0098d2148f76d62160fde62bb94a7f5b24b33bed97bb3e907264d0ffda"
 CANDIDATE = "cv-" + MODEL[:16]
 ORIGINAL = "30eb44aeb7e81421f1a2aacc91a7c1adb689abed4b05f6fc92c9b7a701ed8cd2"
@@ -50,7 +51,11 @@ def verified_rows(remote, manifest, identity, part):
     for shard in manifest["shards"][part]:
         raw = remote.get(f"{identity}/{shard['name']}")
         lines = gzip.decompress(raw).splitlines()
-        if (len(raw), digest(raw), len(lines)) != (shard["bytes"], shard["sha256"], shard["rows"]):
+        if (len(raw), digest(raw), len(lines)) != (
+            shard["bytes"],
+            shard["sha256"],
+            shard["rows"],
+        ):
             raise ValueError("damaged source shard")
         for line in lines:
             yield decode(line)
@@ -58,24 +63,45 @@ def verified_rows(remote, manifest, identity, part):
 
 def lineage(remote):
     sources = {}
+
     def visit(identity):
         if identity in sources:
             return
-        manifest = assets.checked_manifest(remote.get(identity + "/manifest.json"), identity)
+        manifest = assets.checked_manifest(
+            remote.get(identity + "/manifest.json"), identity
+        )
         for parent in manifest["parents"]:
             visit(parent)
         sources[identity] = manifest
+
     visit(convergence.DATASET)
     return sources
 
 
 def reservations(store):
-    old = generation.load_catalog(store, dict(openings_key="openings-extension.json.gz", openings_sha256=ORIGINAL))
-    a = generation.load_catalog(store, dict(openings_key="convergence-v1/fresh-openings-v2.json.gz", openings_sha256=BANK_A))
+    old = generation.load_catalog(
+        store, dict(openings_key="openings-extension.json.gz", openings_sha256=ORIGINAL)
+    )
+    a = generation.load_catalog(
+        store,
+        dict(
+            openings_key="convergence-v1/fresh-openings-v2.json.gz",
+            openings_sha256=BANK_A,
+        ),
+    )
     panel = decode(store.get("convergence-v1/move-panel.json"))
-    if (len(old["starts"]), len(old["qualification"]), len(a["development"]), len(panel)) != (32768, 3600, 416, 256):
+    if (
+        len(old["starts"]),
+        len(old["qualification"]),
+        len(a["development"]),
+        len(panel),
+    ) != (32768, 3600, 416, 256):
         raise ValueError("incomplete prior reservations")
-    reserved = [r for key in ("qualification", "development", "performance", "exposed") for r in old[key]]
+    reserved = [
+        r
+        for key in ("qualification", "development", "performance", "exposed")
+        for r in old[key]
+    ]
     reserved += a["development"] + panel + catalog.tactical_roots()
     catalog.annotate(reserved)
     families = {r["family"] for r in reserved}
@@ -93,7 +119,9 @@ def selection_order(rows):
     queues = {}
     for source, groups in by_source.items():
         queues[source] = deque(
-            deque(sorted(groups[f], key=lambda r: rank("history", r["id"], r["ply"]))[:24])
+            deque(
+                sorted(groups[f], key=lambda r: rank("history", r["id"], r["ply"]))[:24]
+            )
             for f in sorted(groups, key=lambda x: rank("family", x))
         )
     taken = Counter()
@@ -119,6 +147,7 @@ def selection_order(rows):
 
 def prepare(store, cfg):
     import mshogi_learning as native
+
     starts, excluded, banned = reservations(store)
     roles = {k: PROTECTED for k in banned}
     remote = assets.cloud(network.GAME, network.PROFILE)
@@ -129,13 +158,20 @@ def prepare(store, cfg):
         for part in ("train", "validation"):
             for row in verified_rows(remote, manifest, identity, part):
                 family, name, ply = row["family"], row["game_id"], row["ply"]
-                if starts[name]["family"] != family or generate.partition(family) != part:
+                if (
+                    starts[name]["family"] != family
+                    or generate.partition(family) != part
+                ):
                     raise ValueError("scalar source family mismatch")
                 retained[name][ply] = generate.input_key(row["inputs"])
         for game in verified_rows(remote, manifest, identity, "games"):
             name, family = game["opening_id"], game["family"]
             opening = starts[name]
-            if name in seen or opening["family"] != family or game["root_input_sha256"] != opening["root"]:
+            if (
+                name in seen
+                or opening["family"] != family
+                or game["root_input_sha256"] != opening["root"]
+            ):
                 raise ValueError("original game identity mismatch")
             seen.add(name)
             group = PROTECTED if family in excluded else data_role(family)
@@ -155,8 +191,17 @@ def prepare(store, cfg):
                 if family in excluded or key in banned or ply >= len(moves):
                     continue
                 source = name.split("-")[0]
-                r = dict(id=name, family=family, ply=ply, moves=history["moves"], played=moves[ply],
-                         source=source, role=group, root=hx, dataset=identity)
+                r = dict(
+                    id=name,
+                    family=family,
+                    ply=ply,
+                    moves=history["moves"],
+                    played=moves[ply],
+                    source=source,
+                    role=group,
+                    root=hx,
+                    dataset=identity,
+                )
                 order = rank("ply", name, ply)
                 if group == PROTECTED:
                     if generate.partition(family) != "validation":
@@ -174,20 +219,46 @@ def prepare(store, cfg):
             raise ValueError("scalar game absent from source")
     if set(starts) != seen:
         raise ValueError("original game coverage differs")
-    pools = {s: sorted((r for _,r in diagnostics.values() if r["source"] == s
-                        and roles[bytes.fromhex(r["root"])] == PROTECTED),
-                       key=lambda r: rank("diagnostic", r["family"])) for s in ("book","legal")}
+    pools = {
+        s: sorted(
+            (
+                r
+                for _, r in diagnostics.values()
+                if r["source"] == s and roles[bytes.fromhex(r["root"])] == PROTECTED
+            ),
+            key=lambda r: rank("diagnostic", r["family"]),
+        )
+        for s in ("book", "legal")
+    }
     books = min(243, len(pools["book"]))
-    panel = pools["book"][:books] + pools["legal"][:512-books]
+    panel = pools["book"][:books] + pools["legal"][: 512 - books]
     if len(panel) != 512 or len({r["root"] for r in panel}) != 512:
         raise ValueError("insufficient distinct validation histories")
-    ordered = list(selection_order(r for r in candidates if roles[bytes.fromhex(r["root"])] == r["role"]))
-    refs = [save(store, f"ordered/{i:05}.json.gz", packed(ordered[i:i+SHARD])) for i in range(0,len(ordered),SHARD)]
-    aliases = b"".join(k + bytes([v]) for k,v in sorted(roles.items()))
-    result = dict(dataset=convergence.DATASET, model=MODEL, catalog=ORIGINAL, bank_a=BANK_A,
-                  sources=list(sources), excluded_families=sorted(excluded), panel=save(store, "diagnostic.json.gz", packed(panel)),
-                  aliases=save(store, "aliases.bin.gz", gzip.compress(aliases, mtime=0)), shards=refs,
-                  attempts=len(ordered), diagnostic_book=books, diagnostic_legal=512-books,
-                  original_inputs=len(roles), original_games=len(seen))
+    ordered = list(
+        selection_order(
+            r for r in candidates if roles[bytes.fromhex(r["root"])] == r["role"]
+        )
+    )
+    refs = [
+        save(store, f"ordered/{i:05}.json.gz", packed(ordered[i : i + SHARD]))
+        for i in range(0, len(ordered), SHARD)
+    ]
+    aliases = b"".join(k + bytes([v]) for k, v in sorted(roles.items()))
+    result = dict(
+        dataset=convergence.DATASET,
+        model=MODEL,
+        catalog=ORIGINAL,
+        bank_a=BANK_A,
+        sources=list(sources),
+        excluded_families=sorted(excluded),
+        panel=save(store, "diagnostic.json.gz", packed(panel)),
+        aliases=save(store, "aliases.bin.gz", gzip.compress(aliases, mtime=0)),
+        shards=refs,
+        attempts=len(ordered),
+        diagnostic_book=books,
+        diagnostic_legal=512 - books,
+        original_inputs=len(roles),
+        original_games=len(seen),
+    )
     save(store, "reservation.json", encode(result))
-    return {k:v for k,v in result.items() if k != "shards"}
+    return {k: v for k, v in result.items() if k != "shards"}

@@ -1,4 +1,5 @@
 """Digest-bound entry point for the competing-line study."""
+
 import argparse
 import os
 from pathlib import Path
@@ -26,12 +27,15 @@ def main():
             result = d.prepare(store, cfg)
         elif op in ("pv-label", "pv-merge", "pv-repeat", "pv-reliability"):
             from . import pv_labels
+
             result = pv_labels.run(store, cfg, Path(temp), index)
         elif op == "pv-fit":
             from . import pv_fit
+
             result = pv_fit.run(store, cfg, Path(temp), index)
         elif op in ("pv-select", "pv-openings"):
             from . import pv_selection
+
             result = pv_selection.run(store, cfg, Path(temp), index)
         else:
             raise ValueError("unexpected competing-lines operation")

@@ -5,11 +5,10 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T17:48:00Z'
+updated_date: '2026-12-04T18:29:00Z'
 labels:
   - model:large
   - effort:high
-  - needs-john
 milestone: m-5
 dependencies:
   - MSH-55.3
@@ -243,6 +242,8 @@ Fresh epoch-38 screen completed under John's $5.20 approval. Frozen raw b30de199
 Both Batch jobs succeeded. Independently replayed the 768 full native reports to their verified conclusions, checked all portable requests, models, UCI clocks and opening identities, and reproduced the project's paired estimator. All 384 primary pairs counted, zero flag/unscored games or spares. Both blocks' 16 VM leases and boot disks were deleted. Combined 19.55566 lease-hours = $3.943 compute + $.080 disk + $.098 IPv4 = $4.121 estimated subtotal before minor storage/operations/transfer, about $.01073 per valid pair. No build, training, supplementary catalog, formal job or test prediction. All 384 primary fresh families are now exposed. The 32 score-blind infrastructure spares are unplayed, all 3,600 formal families remain unopened, and the 106,011 test rows stay sealed.
 
 Handoff on codex/msh-55.5-classical-bootstrap, In Progress; AC4 and AC5 remain open. Five decision and cost objects passed exact GCS readback. Durable summary: gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/epoch38-fresh-v1/screen-stop.json. First/second screen records contain every paired family and both games' report hashes. Raw evidence and reproducers are under runs/MSH-55.5/epoch38-fresh-v1/. This follow-up changed Backlog only; doctor, changed-path and whitespace checks passed. Next decision for John is the separate $10 competing-search-lines training proposal. Its clocked finalist needs the prespecified disjoint development population. Classical remains the product baseline. No further work in this screen is pending.
+
+John approved the competing-search-lines training proposal and its US$10 incremental cap. Width 128 was never trained to convergence on the expanded corpus. This study fixes width 64 for the paired and pointwise controls. Treat width/capacity as unresolved in the final recommendations. On codex/msh-55.5-classical-bootstrap reserve the 512-root diagnostic, gather exact finite leaf pairs, apply the yield and teacher checks, then fit both matched arms if eligible. Reserve ~US$4.24 for a qualifying finalist's fresh development play. Full estimated slow-label/support/practical path US$9.95. Do not run formal qualification without separate approval.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

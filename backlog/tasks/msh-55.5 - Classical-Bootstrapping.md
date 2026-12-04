@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T18:29:00Z'
+updated_date: '2026-12-04T18:56:00Z'
 labels:
   - model:large
   - effort:high
@@ -244,6 +244,8 @@ Both Batch jobs succeeded. Independently replayed the 768 full native reports to
 Handoff on codex/msh-55.5-classical-bootstrap, In Progress; AC4 and AC5 remain open. Five decision and cost objects passed exact GCS readback. Durable summary: gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/epoch38-fresh-v1/screen-stop.json. First/second screen records contain every paired family and both games' report hashes. Raw evidence and reproducers are under runs/MSH-55.5/epoch38-fresh-v1/. This follow-up changed Backlog only; doctor, changed-path and whitespace checks passed. Next decision for John is the separate $10 competing-search-lines training proposal. Its clocked finalist needs the prespecified disjoint development population. Classical remains the product baseline. No further work in this screen is pending.
 
 John approved the competing-search-lines training proposal and its US$10 incremental cap. Width 128 was never trained to convergence on the expanded corpus. This study fixes width 64 for the paired and pointwise controls. Treat width/capacity as unresolved in the final recommendations. On codex/msh-55.5-classical-bootstrap reserve the 512-root diagnostic, gather exact finite leaf pairs, apply the yield and teacher checks, then fit both matched arms if eligible. Reserve ~US$4.24 for a qualifying finalist's fresh development play. Full estimated slow-label/support/practical path US$9.95. Do not run formal qualification without separate approval.
+
+Competing-line study on codex/msh-55.5-classical-bootstrap. The corrected blind reservation (pv-ranking-v1/verified/reservation.json) predates all new labels and fixes 243 book and 269 legal validation families. A preliminary blind reservation was superseded after review and remains separate. Four Iowa C3s evaluated the first 1,024 ordered histories in 64-history shards at 30–35 seconds/shard. Reviewed collector and merge admitted 638 unique-family pairs, 564 training and 74 monitoring; independent replay matched all 1,320 qualified tip scores. The estimated maximum steady collection cost is about $1.00, leaving the practical allocation intact. Continue the ordered prefix to 8,192 admitted pairs or the approved limit, then check every sixteenth pair at double work before fitting. Width-128 expanded-corpus convergence remains open.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

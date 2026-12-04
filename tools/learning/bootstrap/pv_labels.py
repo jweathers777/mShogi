@@ -21,7 +21,11 @@ def inputs(store, ref):
     raw = gzip.decompress(d.fetch(store, ref))
     if len(raw) % 33:
         raise ValueError("invalid input role table")
-    return {raw[i : i + 32]: raw[i + 32] for i in range(0, len(raw), 33)}
+    roles = {raw[i : i + 32]: raw[i + 32] for i in range(0, len(raw), 33)}
+    for hx in d.prior_successors(store):
+        key = bytes.fromhex(hx)
+        roles[key] = roles.get(key, 0) | d.PROTECTED
+    return roles
 
 
 def native(model, rows):
@@ -113,6 +117,7 @@ def merge(store, cfg):
     role = inputs(store, res["aliases"])
     used, seen, chosen, provenance, all_aliases = {}, set(), [], [], set()
     counts = Counter()
+    branch_counts = Counter()
     end = cfg["end"]
     if not 0 < end <= len(res["shards"]):
         raise ValueError("invalid consolidation range")
@@ -139,6 +144,17 @@ def merge(store, cfg):
             if len(chosen) == d.TARGET:
                 counts["after_target"] += 1
                 continue
+            for b in obs["branches"]:
+                reason = b["reason"] or "eligible"
+                if reason == "fallback_or_checked_tip":
+                    reason = (
+                        "low_material_fallback"
+                        if len(b["tip"][0]) <= 5
+                        else "checked_tip"
+                    )
+                if reason == "nonfinite_pv" and not b["shallow_depth"]:
+                    reason = "no_completed_iteration"
+                branch_counts[reason] += 1
             code, keys = admit(row, obs, role, used)
             if code == "admitted" and (
                 keys[0] in seen or len(set(b["move"] for b in obs["branches"])) != 2
@@ -154,6 +170,8 @@ def merge(store, cfg):
         families=len({r["family"] for r in chosen}),
         attempted=sum(counts.values()),
         counts=counts,
+        branch_counts=branch_counts,
+        prior_successors=d.PRIOR_SUCCESSORS,
         labels=provenance,
         reservation=cfg["input_sha256"],
         helper_sha256=cfg["helper_sha256"],

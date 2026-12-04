@@ -12,6 +12,11 @@ from tools.learning import generate
 from . import catalog, fresh_openings, generation, pv_data as d
 
 
+def next_month(key):
+    year, month = map(int, key.split("-"))
+    return f"{year + month // 12:04}-{month % 12 + 1:02}"
+
+
 def coordinates(archive, expected, month, limit):
     import chess.pgn
 
@@ -95,6 +100,19 @@ def reserve(store, cfg):
     if len(aliases) % 32:
         raise ValueError("incomplete PV alias table")
     forbidden.update(aliases[i : i + 32].hex() for i in range(0, len(aliases), 32))
+    forbidden.update(d.prior_successors(store))
+    panel_by_family = {
+        r["family"]: r for r in decode(gzip.decompress(d.fetch(store, res["panel"])))
+    }
+    judged = decode(gzip.decompress(d.fetch(store, selection["judgments"])))
+    if len(judged) != 512 or {r["family"] for r in judged} != set(panel_by_family):
+        raise ValueError("could not protect every new move judgment")
+    children = (
+        dict(moves=panel_by_family[r["family"]]["moves"] + [action])
+        for r in judged
+        for action in r.get("judgments", {})
+    )
+    forbidden.update(catalog.identities(children))
     short = {r["root"] for r in old if 0 < len(r.get("moves", [])) < 8}
     candidates = []
     last = None
@@ -102,7 +120,8 @@ def reserve(store, cfg):
         archive = decode(gzip.decompress(d.fetch(store, ref)))
         month = archive["month"]
         if (last is None and month != "2013-01") or (
-            last and (last["parsed"] != last["games"] or month <= last["month"])
+            last
+            and (last["parsed"] != last["games"] or month != next_month(last["month"]))
         ):
             raise ValueError("archive order or exhaustion differs")
         last = archive

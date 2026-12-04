@@ -8,6 +8,8 @@ from tools.learning import assets, generate, network
 from . import catalog, convergence, generation
 
 PREFIX = "pv-ranking-v1/verified"
+ORDER_NAMESPACE = "pv-ranking-v1/verified"
+PRIOR_SUCCESSORS = "aedf24488ef36992f789df6724526531684d4e383accfb28481170e5b8cb29d0"
 MODEL = "4ae35a0098d2148f76d62160fde62bb94a7f5b24b33bed97bb3e907264d0ffda"
 CANDIDATE = "cv-" + MODEL[:16]
 ORIGINAL = "30eb44aeb7e81421f1a2aacc91a7c1adb689abed4b05f6fc92c9b7a701ed8cd2"
@@ -19,7 +21,18 @@ TARGET = 8192
 
 
 def rank(*values):
-    return digest(encode([PREFIX, *values]))
+    return digest(encode([ORDER_NAMESPACE, *values]))
+
+
+def prior_successors(store):
+    rows = decode(
+        fetch(
+            store, dict(key=PREFIX + "/prior-successors.json", sha256=PRIOR_SUCCESSORS)
+        )
+    )
+    if len(set(rows["inputs"])) != 444:
+        raise ValueError("previous successor protection differs")
+    return set(rows["inputs"])
 
 
 def data_role(family):

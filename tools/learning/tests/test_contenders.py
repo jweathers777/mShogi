@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -74,6 +75,17 @@ class ContenderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomplete"):
             calibration.checkpoint_refs(store, {})
         self.assertNotIn(f"{c.PREFIX}/offline-checkpoints.json", store)
+
+    def test_missing_tie_break_pair_cannot_select_a_model(self):
+        rows = [dict(family=str(i), pair_score=0.5) for i in range(96)]
+        missing = [r.copy() for r in rows]
+        missing[-1]["pair_score"] = None
+        with (
+            patch.object(practical, "read", return_value=dict(chosen=["a", "b"])),
+            patch.object(practical, "read_range", side_effect=[rows, missing]),
+            self.assertRaisesRegex(ValueError, "all 96"),
+        ):
+            practical.lock(None, {}, None, None)
 
     def test_equal_time_gate_at_each_look(self):
         self.assertEqual(practical.outcome(192, 0.49), "stop")

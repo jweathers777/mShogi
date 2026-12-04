@@ -104,8 +104,10 @@ def lock(store, cfg, work, evidence):
             and b["pair_score"] is not None
             and a["family"] == b["family"]
         ]
-        if len(common) < 2:
-            raise ValueError("insufficient common families in tie-break")
+        if len(common) != 96:
+            raise ValueError(
+                "all 96 original common families are required; diagnose or stop the tie-break"
+            )
         diff = [b["pair_score"] - a["pair_score"] for a, b in common]
         gain = statistics.mean(diff)
         se = statistics.stdev(diff) / math.sqrt(len(diff))
@@ -199,6 +201,16 @@ def screen(store, cfg, work, evidence):
             ):
                 raise ValueError(
                     "unscored pair needs documented infrastructure evidence"
+                )
+            proof = disposition["evidence"]
+            if (
+                not disposition.get("reason")
+                or not isinstance(proof, dict)
+                or not isinstance(proof.get("key"), str)
+                or digest(evidence.get(proof["key"])) != proof.get("sha256")
+            ):
+                raise ValueError(
+                    "infrastructure diagnosis must link a verified evidence object"
                 )
             i = (384 if source == "human" else 400) + source_counts[source]
             source_counts[source] += 1

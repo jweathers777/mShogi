@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T09:35:00Z'
+updated_date: '2026-12-04T09:39:00Z'
 labels:
   - model:large
   - effort:high
@@ -182,6 +182,8 @@ The pinned shared trunk is running on one Iowa C3. The reviewer independently re
 The real control re-exported identically; the shared trunk completed epochs 21–60 in 224 worker seconds. Best monitoring family MSE was .012706 at epoch 38 versus .013043 at epoch 20. The second block gained −.000027 ± .000039 SE. Both pinned rate branches continue from step 49740, with checkpoints intact. A provisional catalog is superseded by canonical short-prefix and exact original-index checks before play. The selection worker verifies native exports and judges one history per preassigned independent family. Full learning suite passed 36 tests. Next run the corrected catalog and select after rate monitoring ends. Branch codex/msh-55.5-classical-bootstrap.
 
 The .001 reference stopped at epoch 100 after two weak blocks; the .0003 branch reduced to .0001 after the same 40 matched epochs. Calibration now fits actual rounded and clipped native predictions. The worker verifies both matching branch endpoints and freezes checkpoint identities before loading the independent comparison families. Fixed-score branches, technical dispositions and the two-look equal-time procedure are implemented. The 39 focused learning tests pass. Next finish lower-rate monitoring and perform the single offline comparison. Branch codex/msh-55.5-classical-bootstrap.
+
+Convergence decision against frozen 611137b on one C3 per branch: the constant reference stopped at epoch 100, the lower-rate branch at 180 after .0003/.0001/.00003. The final scheduled training MSE was .009733 but monitoring MSE .012984. Both branches chose the shared epoch-38 step 31502 (family MSE .012706 versus .013043 at 20). All 200 added branch-epochs are durable. The corrected catalog 497719f8 replays 1,065,719 original samples, preserves all formal families and reserves 384 new starts plus 32 spares. Total cloud subtotal approximately $0.12 as of 09:37 UTC. The pinned shortlist job is now comparing distinct raw/scaled exports once. The tie-break must include every one of its 96 common pairs and spares require hash-verified independent infrastructure evidence. Next follow the approved practical gate. Branch codex/msh-55.5-classical-bootstrap.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -151,6 +151,12 @@ def advance(lane, schedule, family):
     return dict(gain=gain, family_se=se, useful=useful, rate=before, next_rate=schedule['rate'])
 
 
+def bounded_latest(parent_epoch, through_epoch, steps_per_epoch, latest):
+    if through_epoch <= parent_epoch:
+        raise ValueError('the requested epoch bound must advance the linked checkpoint')
+    return None if latest is None else min(latest, through_epoch * steps_per_epoch)
+
+
 def run(store, cfg, work):
     lane, until = cfg['lane'], cfg['through_epoch']
     if lane not in ('trunk', 'constant', 'scheduled') or type(until) != int or until % BLOCK:
@@ -174,6 +180,7 @@ def run(store, cfg, work):
     spec['continuation'] = dict(lane=lane, parent=ref, source=file_hash(Path(__file__)))
     identity = digest(encode(spec))
     latest = lifecycle.latest_checkpoint(work, identity, tensors)
+    latest = bounded_latest(state['epoch'], until, math.ceil(848713 / config['batch_size']), latest)
     if latest is not None:
         checked, state = lifecycle.read_checkpoint(work, identity, latest, tensors)
         if checked != spec:

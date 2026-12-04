@@ -37,6 +37,12 @@ class ConvergenceTests(unittest.TestCase):
             self.assertEqual(network.export(m), network.export(other))
             self.assertEqual(opt.param_groups[0]['lr'], .0003)
 
+    def test_bounded_request_cannot_mislabel_later_work(self):
+        self.assertEqual(c.bounded_latest(60, 80, 829, 87*829), 80*829)
+        self.assertEqual(c.bounded_latest(60, 100, 829, 87*829), 87*829)
+        with self.assertRaisesRegex(ValueError, 'advance'):
+            c.bounded_latest(60, 60, 829, None)
+
     def test_fast_monitor_is_export_exact(self):
         model = network.Network(64)
         torch.manual_seed(445)

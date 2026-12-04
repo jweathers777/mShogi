@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T09:18:00Z'
+updated_date: '2026-12-04T09:24:00Z'
 labels:
   - model:large
   - effort:high
@@ -176,6 +176,8 @@ John requested convergence, learning-rate scheduling and calibration on the reta
 John approved proposal b72dfa5 and its incremental $10 development cap. The original qualification holdout stays reserved for a separately approved formal match. On codex/msh-55.5-classical-bootstrap, next restore the epoch-20 full state and verify resumability, then start the measured C3 continuations.
 
 The full-state continuation, quantized family monitor and adaptive rate schedule are implemented. Three targeted tests passed, including tensor-identical Adam continuation across an interruption/rate change, integer monitor parity and plateau recovery. Next verify the real control digest on the pinned C3 worker, then compare the shared trunk and matched-rate branches. Branch codex/msh-55.5-classical-bootstrap; no formal access.
+
+The pinned shared trunk is running on one Iowa C3. The reviewer independently reproduced all fixture states and exports after seven interruptions and an LR change; bounded checkpoint retries now cap the restored step at the requested epoch. The January 2013 archive checksum matched and yielded 7,895 distinct coordinate lines from a hash-ranked 8,192 of 121,332 games. The new catalog will replay original sample histories with no access to test shards. Next finish the shared trunk, run the two linked rate branches and reserve fresh development families. Branch codex/msh-55.5-classical-bootstrap.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

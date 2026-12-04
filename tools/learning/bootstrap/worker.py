@@ -74,7 +74,11 @@ def main():
     start = time.monotonic()
     index = int(os.environ.get('BATCH_TASK_INDEX', '0'))
     with tempfile.TemporaryDirectory() as temp:
-        if cfg['operation'] == 'continue-fit' and index == 0:
+        if cfg['operation'] == 'fresh-openings' and index == 0:
+            from .fresh_openings import reserve
+
+            result = reserve(store, cfg)
+        elif cfg['operation'] == 'continue-fit' and index == 0:
             from .convergence import run
 
             result = run(store, cfg, Path(temp))

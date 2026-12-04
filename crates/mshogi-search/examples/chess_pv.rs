@@ -6,7 +6,7 @@ use mshogi_search::{
     chess_engine::ChessEngine,
     chess_features,
     chess_model::{Evaluator, Model},
-    search::{SearchChoice, SearchDecision, SearchLimits, SearchResult},
+    search::{SearchChoice, SearchDecision, SearchLimits, SearchResult, SearchStatus},
 };
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
@@ -69,7 +69,19 @@ fn branch(game: &AdjudicatedGame, action: Action, model: &Evaluator) -> Result<V
     if judgment["kind"] != "finite" {
         return Ok(json!({"move":action,"child":child,"reason":judgment["kind"],"judge":judgment}));
     }
-    let shallow = search(&tip, model, 12, 16_384, 4)?;
+    let bounded = search(&tip, model, 12, 16_384, 4)?;
+    // A node stop can replace the last complete PV with a partial root result.
+    let shallow = if bounded.status == SearchStatus::NodeLimit && bounded.completed_depth > 0 {
+        let completed = search(&tip, model, bounded.completed_depth, 16_384, 4)?;
+        if completed.status != SearchStatus::Complete
+            || completed.completed_depth != bounded.completed_depth
+        {
+            return Err("could not reconstruct the last complete shallow iteration".into());
+        }
+        completed
+    } else {
+        bounded.clone()
+    };
     let mut pv = Vec::new();
     let mut reason = None;
     for choice in &shallow.principal_variation {
@@ -107,7 +119,7 @@ fn branch(game: &AdjudicatedGame, action: Action, model: &Evaluator) -> Result<V
     }
     Ok(
         json!({"move":action,"child":child,"judge":judgment,"reason":reason,"pv":pv,"tip":inputs,
-        "sign":sign,"native_cp":native_cp,"shallow_cp":shallow.score,"shallow_depth":shallow.completed_depth,"shallow_nodes":shallow.nodes}),
+        "sign":sign,"native_cp":native_cp,"shallow_cp":shallow.score,"shallow_depth":shallow.completed_depth,"shallow_nodes":bounded.nodes,"complete_nodes":shallow.nodes}),
     )
 }
 

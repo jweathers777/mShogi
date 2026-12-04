@@ -2,6 +2,7 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import gzip
+import math
 import subprocess
 import time
 
@@ -162,16 +163,20 @@ def reliability(store,cfg):
             return None
         a,b = map(child,repeated)
         # An unexplained incomplete repeat cannot count as agreement.
-        direction = 0 if a is None or b is None else (b>a)-(b<a)
+        direction = None if a is None or b is None else (b>a)-(b<a)
         values.append((r["family"],r["source"],gap,int(direction==((gap>0)-(gap<0)))))
     groups = {}
     for name,predicate in (("material",lambda g:abs(g)>=50),("small",lambda g:0<abs(g)<50),("tied",lambda g:g==0)):
         for source in ("all","book","legal"):
             groups[f"{name}-{source}"] = audit.cluster((f,hit) for f,s,g,hit in values if predicate(g) and (s==source or source=="all"))
     overall = groups["material-all"]
-    passed = overall["se"] is not None and overall["mean"]-1.96*overall["se"] > .5
+    n = overall["families"]
+    # Each independent family contributes one bounded mean in [0,1].
+    lower = max(0., overall["mean"]-math.sqrt(math.log(40)/(2*n))) if n else 0.
+    passed = lower > .5
     output = dict(corpus=cfg["input_sha256"], yield_pass=corpus["fit_yield"], reliability_pass=passed,
-                  fit=bool(corpus["fit_yield"] and passed), groups=groups,repeated=len(values))
+                  fit=bool(corpus["fit_yield"] and passed), groups=groups,repeated=len(values),
+                  material_lower_95=lower, interval="two-sided family Hoeffding")
     d.save(store,"reliability.json",encode(output))
     return output
 

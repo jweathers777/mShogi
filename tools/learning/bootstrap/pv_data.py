@@ -1,5 +1,5 @@
 """Reserve the move diagnostic and derive ordered training histories from the frozen corpus."""
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 import gzip
 
 from tools.experiments.core import decode, digest, encode
@@ -11,7 +11,7 @@ MODEL = "4ae35a0098d2148f76d62160fde62bb94a7f5b24b33bed97bb3e907264d0ffda"
 CANDIDATE = "cv-" + MODEL[:16]
 ORIGINAL = "30eb44aeb7e81421f1a2aacc91a7c1adb689abed4b05f6fc92c9b7a701ed8cd2"
 BANK_A = "497719f8b6267baa7fcd464a76c65ee956ef6285b8cfac480a94dca683a666aa"
-TRAIN, MONITOR, PROTECTED = 1, 2, 4
+TRAIN, MONITOR, PROTECTED, SEALED = 1, 2, 4, 8
 SHARD = 64
 MAX_ATTEMPTS = 32768
 TARGET = 8192
@@ -23,7 +23,7 @@ def rank(*values):
 
 def data_role(family):
     if generate.partition(family) != "train":
-        return PROTECTED
+        return SEALED if generate.partition(family) == "test" else PROTECTED
     return MONITOR if int(rank("monitor", family)[:16], 16) % 10 == 0 else TRAIN
 
 
@@ -96,14 +96,23 @@ def selection_order(rows):
             deque(sorted(groups[f], key=lambda r: rank("history", r["id"], r["ply"]))[:24])
             for f in sorted(groups, key=lambda x: rank("family", x))
         )
+    taken = Counter()
     for n in range(MAX_ATTEMPTS):
         # A balanced fractional accumulator spreads 91 book roots over each 192.
         source = "book" if ((n + 1) * 91 // 192 > n * 91 // 192) else "legal"
         queue = queues[source] or queues["legal" if source == "book" else "book"]
+        while queue and taken[queue[0][0]["family"]] >= 24:
+            queue.popleft()
+        if not queue:
+            queue = queues["legal" if source == "book" else "book"]
+            while queue and taken[queue[0][0]["family"]] >= 24:
+                queue.popleft()
         if not queue:
             break
         family = queue.popleft()
-        yield family.popleft()
+        row = family.popleft()
+        taken[row["family"]] += 1
+        yield row
         if family:
             queue.append(family)
 
@@ -129,7 +138,7 @@ def prepare(store, cfg):
             if name in seen or opening["family"] != family or game["root_input_sha256"] != opening["root"]:
                 raise ValueError("original game identity mismatch")
             seen.add(name)
-            group = data_role(family)
+            group = PROTECTED if family in excluded else data_role(family)
             # Only structural fields of original games are projected, including sealed families.
             moves = game["moves"]
             indices = game["selected_plies"]
@@ -176,7 +185,7 @@ def prepare(store, cfg):
     refs = [save(store, f"ordered/{i:05}.json.gz", packed(ordered[i:i+SHARD])) for i in range(0,len(ordered),SHARD)]
     aliases = b"".join(k + bytes([v]) for k,v in sorted(roles.items()))
     result = dict(dataset=convergence.DATASET, model=MODEL, catalog=ORIGINAL, bank_a=BANK_A,
-                  sources=list(sources), panel=save(store, "diagnostic.json.gz", packed(panel)),
+                  sources=list(sources), excluded_families=sorted(excluded), panel=save(store, "diagnostic.json.gz", packed(panel)),
                   aliases=save(store, "aliases.bin.gz", gzip.compress(aliases, mtime=0)), shards=refs,
                   attempts=len(ordered), diagnostic_book=books, diagnostic_legal=512-books,
                   original_inputs=len(roles), original_games=len(seen))

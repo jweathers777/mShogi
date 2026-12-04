@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T18:56:00Z'
+updated_date: '2026-12-04T19:32:00Z'
 labels:
   - model:large
   - effort:high
@@ -246,6 +246,8 @@ Handoff on codex/msh-55.5-classical-bootstrap, In Progress; AC4 and AC5 remain o
 John approved the competing-search-lines training proposal and its US$10 incremental cap. Width 128 was never trained to convergence on the expanded corpus. This study fixes width 64 for the paired and pointwise controls. Treat width/capacity as unresolved in the final recommendations. On codex/msh-55.5-classical-bootstrap reserve the 512-root diagnostic, gather exact finite leaf pairs, apply the yield and teacher checks, then fit both matched arms if eligible. Reserve ~US$4.24 for a qualifying finalist's fresh development play. Full estimated slow-label/support/practical path US$9.95. Do not run formal qualification without separate approval.
 
 Competing-line study on codex/msh-55.5-classical-bootstrap. The corrected blind reservation (pv-ranking-v1/verified/reservation.json) predates all new labels and fixes 243 book and 269 legal validation families. A preliminary blind reservation was superseded after review and remains separate. Four Iowa C3s evaluated the first 1,024 ordered histories in 64-history shards at 30–35 seconds/shard. Reviewed collector and merge admitted 638 unique-family pairs, 564 training and 74 monitoring; independent replay matched all 1,320 qualified tip scores. The estimated maximum steady collection cost is about $1.00, leaving the practical allocation intact. Continue the ordered prefix to 8,192 admitted pairs or the approved limit, then check every sixteenth pair at double work before fitting. Width-128 expanded-corpus convergence remains open.
+
+The label target was reached at proposal 13,530: 8,192 admitted pairs in 6,422 families. On 512 fixed double-work repeats, family-weighted agreement on ≥50 cp preferences was 94.09% (187 pairs/186 families, conservative lower 95% bound 84.13%). Both matched width-64 fine-tunes plateaued at update 10,240. Their best changed checkpoint was update 2,048. Native held-family pair loss was 0.691327 for epoch 38, 0.692253 for ranking and 0.692054 for pointwise. On 512 preassigned families they changed 177 and 156 moves respectively. Ranking-minus-pointwise judged utility was +0.000577 ±0.000905 family SE. The registered tie-break locks pointwise a2124a2b as the sole clock candidate. Full corpus, states, exports and comparisons are under pv-ranking-v1/verified. Next on codex/msh-55.5-classical-bootstrap: build the independent bank and run its prescribed 192/384-pair screen. No formal/test exposure.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T19:32:00Z'
+updated_date: '2026-12-04T20:56:00Z'
 labels:
   - model:large
   - effort:high
@@ -248,6 +248,8 @@ John approved the competing-search-lines training proposal and its US$10 increme
 Competing-line study on codex/msh-55.5-classical-bootstrap. The corrected blind reservation (pv-ranking-v1/verified/reservation.json) predates all new labels and fixes 243 book and 269 legal validation families. A preliminary blind reservation was superseded after review and remains separate. Four Iowa C3s evaluated the first 1,024 ordered histories in 64-history shards at 30–35 seconds/shard. Reviewed collector and merge admitted 638 unique-family pairs, 564 training and 74 monitoring; independent replay matched all 1,320 qualified tip scores. The estimated maximum steady collection cost is about $1.00, leaving the practical allocation intact. Continue the ordered prefix to 8,192 admitted pairs or the approved limit, then check every sixteenth pair at double work before fitting. Width-128 expanded-corpus convergence remains open.
 
 The label target was reached at proposal 13,530: 8,192 admitted pairs in 6,422 families. On 512 fixed double-work repeats, family-weighted agreement on ≥50 cp preferences was 94.09% (187 pairs/186 families, conservative lower 95% bound 84.13%). Both matched width-64 fine-tunes plateaued at update 10,240. Their best changed checkpoint was update 2,048. Native held-family pair loss was 0.691327 for epoch 38, 0.692253 for ranking and 0.692054 for pointwise. On 512 preassigned families they changed 177 and 156 moves respectively. Ranking-minus-pointwise judged utility was +0.000577 ±0.000905 family SE. The registered tie-break locks pointwise a2124a2b as the sole clock candidate. Full corpus, states, exports and comparisons are under pv-ranking-v1/verified. Next on codex/msh-55.5-classical-bootstrap: build the independent bank and run its prescribed 192/384-pair screen. No formal/test exposure.
+
+Fresh pointwise screen, bank B 2a0b03d7, pointwise a2124a2b versus frozen 611137b at 60+0.6 on eight Iowa C3s. First 192 families/384 games: 138 W, 118 D, 128 L, 51.30% (paired descriptive 95% 47.29–55.31%). Human 57.14%; seeded 46.04%. All games replayed, no flags or spares. Lease $2.112 plus $0.754 development and builds, before small storage charges. The registered continuation is running as msh555-pv-second; count only the disjoint 192–383 block before applying the 50.72% cumulative rule. Durable first look: pv-ranking-v1/verified/screen-192.json. Keep the final test and 3,600 formal families sealed on codex/msh-55.5-classical-bootstrap.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

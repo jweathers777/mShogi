@@ -123,6 +123,16 @@ def _evaluate(model, split, batch_size):
     return total / len(targets)
 
 
+def update_batch(model, optimizer, inputs, targets):
+    """Update a single batch with the same bounded network used by all continuations."""
+    optimizer.zero_grad(set_to_none=True)
+    loss = _loss(model, inputs, targets).mean()
+    loss.backward()
+    optimizer.step()
+    model.constrain()
+    return loss.detach()
+
+
 def _finished(state, config):
     return state['epoch'] == config['epochs'] or (config['patience'] and state['stale'] >= config['patience'])
 
@@ -137,11 +147,7 @@ def _train_steps(root, spec, datasets, model, optimizer, state, remote, stop_at_
         order = torch.randperm(len(targets), generator=generator)
         while state['offset'] < len(order):
             indices = order[state['offset']:state['offset'] + batch_size]
-            optimizer.zero_grad(set_to_none=True)
-            loss = _loss(model, inputs[indices], targets[indices]).mean()
-            loss.backward()
-            optimizer.step()
-            model.constrain()
+            update_batch(model, optimizer, inputs[indices], targets[indices])
             state['offset'] += len(indices)
             state['step'] += 1
             end_epoch = state['offset'] == len(order)

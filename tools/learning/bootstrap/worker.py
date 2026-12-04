@@ -74,7 +74,11 @@ def main():
     start = time.monotonic()
     index = int(os.environ.get('BATCH_TASK_INDEX', '0'))
     with tempfile.TemporaryDirectory() as temp:
-        if cfg['operation'] == 'catalog' and index == 0:
+        if cfg['operation'] == 'continue-fit' and index == 0:
+            from .convergence import run
+
+            result = run(store, cfg, Path(temp))
+        elif cfg['operation'] == 'catalog' and index == 0:
             result = prepare(store, cfg, Path(temp))
         elif cfg['operation'] == 'extend-catalog' and index == 0:
             from .extension import complete

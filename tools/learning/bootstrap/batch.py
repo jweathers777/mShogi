@@ -17,6 +17,7 @@ def specification(settings, uri, cloud, tasks):
     elif op == 'performance':
         expected = len(job['candidates'])
     elif op in (
+        'continue-fit',
         'catalog',
         'extend-catalog',
         'calibrate',

@@ -5,10 +5,11 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T16:26:00Z'
+updated_date: '2026-12-04T17:48:00Z'
 labels:
   - model:large
   - effort:high
+  - needs-john
 milestone: m-5
 dependencies:
   - MSH-55.3
@@ -236,10 +237,16 @@ Handoff on codex/msh-55.5-classical-bootstrap, In Progress. All 384 fresh develo
 John approved the fresh raw epoch-38 development screen and its US$5.20 incremental cap. No other work is funded. On codex/msh-55.5-classical-bootstrap, play the untouched 497719f8 catalog in its original order, both colors, 60+0.6 against frozen 611137b. First block 192 pairs: seek separate formal approval at 53% or above, stop at 49% or below, otherwise play the next 192 and advance only at cumulative 50.72% or above. The previous identical hardware/clock run finished 384 games including all adjudications, below the existing limits, in 9.998 C3 VM-hours for US$2.107. Forecast US$2.12 per block and US$4.24 if both are needed. Do not mix historical scores. Raw model, all 3,600 formal families and final test remain locked.
 
 First fresh look, 09d6bb9, epoch 38 vs classical at 60+0.6 on eight Iowa C3-4s. All 192 pairs/384 games replayed, no flags, exclusions or spares. Candidate 135W/113D/136L = 49.87%, descriptive paired 95% 46.34–53.40% (−0.9 Elo, −25.5 to +23.6); human 51.37%, seeded 48.51%. The prespecified 49–53% continuation region applies. First block took 9.7772 lifecycle VM-hours and about US$2.0602 with disk/IP; all VMs/disks removed. Expected two-block cumulative ~US$4.12–4.18 versus US$5.20. No active training or qualification. On codex/msh-55.5-classical-bootstrap dispatch indices 192–383 of the unchanged fresh catalog and decide only at 384 valid pairs. Source: learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/epoch38-fresh-v1/first/.
+
+Fresh epoch-38 screen completed under John's $5.20 approval. Frozen raw b30de1993261 / model 4ae35a00 vs classical 611137b at 60+0.6 on eight Iowa C3-4s per block, two isolated slots per VM. After the first 49.87% look, the second block scored 127W/124D/133L (49.22%). All 384 fresh color-reversed families together: 262W/237D/269L, 49.5443%, paired descriptive 95% interval 47.11–51.98%, −3.17 Elo (−20.08 to +13.73). Color-pair counts [28,79,171,84,22]. Human-prefix families: 123W/125D/116L, 50.96% across 182 pairs (47.44–54.48%); seeded legal: 139W/112D/153L, 48.27% across 202 pairs (44.91–51.62%). The score missed the preassigned cumulative 50.72% threshold. Stop this candidate's qualification path. This result is consistent with small gains or losses. The historically exposed 52.86% result was not pooled into the fresh score.
+
+Both Batch jobs succeeded. Independently replayed the 768 full native reports to their verified conclusions, checked all portable requests, models, UCI clocks and opening identities, and reproduced the project's paired estimator. All 384 primary pairs counted, zero flag/unscored games or spares. Both blocks' 16 VM leases and boot disks were deleted. Combined 19.55566 lease-hours = $3.943 compute + $.080 disk + $.098 IPv4 = $4.121 estimated subtotal before minor storage/operations/transfer, about $.01073 per valid pair. No build, training, supplementary catalog, formal job or test prediction. All 384 primary fresh families are now exposed. The 32 score-blind infrastructure spares are unplayed, all 3,600 formal families remain unopened, and the 106,011 test rows stay sealed.
+
+Handoff on codex/msh-55.5-classical-bootstrap, In Progress; AC4 and AC5 remain open. Five decision and cost objects passed exact GCS readback. Durable summary: gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/epoch38-fresh-v1/screen-stop.json. First/second screen records contain every paired family and both games' report hashes. Raw evidence and reproducers are under runs/MSH-55.5/epoch38-fresh-v1/. This follow-up changed Backlog only; doctor, changed-path and whitespace checks passed. Next decision for John is the separate $10 competing-search-lines training proposal. Its clocked finalist needs the prespecified disjoint development population. Classical remains the product baseline. No further work in this screen is pending.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-The 32,768-game Chess bootstrap cost about $13. Longer training cost $0.147 before minor charges and selected epoch 38. The historical offline audit and completed equal-time check found that epoch 38 scored 52.86% against classical (142W/122D/120L), up 7.03 points from epoch 20 on the same 192 opening families (paired 95% interval +1.78 to +12.28). The match cost about $2.11. Its absolute interval still includes parity. Epoch 38 is the learned research incumbent. Classical remains the product baseline. The next approval requested is $5.20 for a fresh screen, with a separate $10 proposal for learning from competing search lines if that screen fails. No qualified generation exists yet; MSH-55.5 remains In Progress.
+The 32,768-game Chess bootstrap and convergence study produced the frozen epoch-38 research model. On previously exposed openings it improved by 7.03 score points over epoch 20. The independent fresh development screen then scored 262W/237D/269L against classical over 384 color-reversed families at 60+0.6 (49.54%, descriptive paired 95% 47.11–51.98%, −3.17 Elo). It missed the 50.72% advance threshold. Fresh-screen spend was approximately $4.12 of $5.20; all 768 reports and cloud cleanup were verified. Classical remains the product baseline. The sealed final test and 3,600 formal families remain available; the proposed $10 competing-search-lines study requires a separate approval. MSH-55.5 remains In Progress.
 <!-- SECTION:FINAL_SUMMARY:END -->

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T12:43:00Z'
+updated_date: '2026-12-04T12:52:00Z'
 labels:
   - model:large
   - effort:high
@@ -194,6 +194,12 @@ Retained all 200 new epoch checkpoints and verified the original plus three chan
 Handoff on codex/msh-55.5-classical-bootstrap. The next research action is an offline audit of the 143 saved disagreement histories and the prior replay-verified 60+0.6 losses, before funding another learner. Compare recurring position types, depth and material/phase patterns using existing records. Earlier matches played the previous model on different positions; the records can identify recurring failure types but cannot establish epoch 38’s playing strength. No further work is authorized in this campaign.
 
 John authorized an offline audit of preserved disagreements and historical 60+0.6 losses, an optional inexpensive epoch-38 development match within an incremental US$10, and a proposal for a substantive learning change. Work on codex/msh-55.5-classical-bootstrap. Preserve fresh development and formal exposure accounting. The new method requires separate approval before implementation.
+
+Offline audit on codex/msh-55.5-classical-bootstrap. Replayed all 256 preassigned histories, 1,024 proposed actions, 143 disagreements and all 384 old 60+0.6 games, including both colors of 192 openings. The 260 checkmates and 124 native draw conclusions reproduced. No missing played-move telemetry. Against raw epoch 20, raw 38 changed 97 choices (48 judged improvements, 43 regressions, 6 ties). In 80 cases both choices were quiet, including all 4 improvements and 6 regressions of at least five probability points. Across four models, 18/143 disputed families had that large a spread, including 7/46 where only calibration changed the choice. Joint-best choice counts on disputed roots were 67/74/69/73 for original/raw38/scaled20/scaled38, but raw38 had 9 large regrets vs original's 6. The panel had only 17 book families. At the old screen's 80/192 book weight the raw38 difference is +.00303 ± .00540 SE vs −.00227 ± .00178 observed. Both are teacher proxies.
+
+In the 146 losses the first two consecutive +200 cp classical readings occurred at median ply 75.5 with 19 pieces. Conventional material was within one pawn in 126/146 versus 93/114 at the eventual learned winner's first equivalent lead (difference +4.7 ± 4.7 percentage points, paired-opening cluster SE). The learned side searched median depth 16 in wins and losses. A ≥150 cp classical rise from a classical root within ±100 cp across its move and the learned reply occurred in 12/146 losses, 0/124 draws, 1/114 wins (loss vs rest +7.8 ± 2.3 pp). Ten first rises in losses followed quiet replies; 2,699/3,433 comparable loss opportunities were already quiet. Attribution to an individual move would require a counterfactual. Example book-19736, pair 356/0, ply 108: the learned king chose b5b6 at 0 cp; classical's forecast b5c6 was followed instead by a 0→+235 change after b5b6. In panel legal-22495-24, raw38's d2e4 was judged .167 vs raw20's e3d1 at .391; in book-20113-12 raw38's f4h6 gained .197 over f3e5. Full histories, directional controls, family uncertainty and source hashes are in gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/historical-audit-v1/audit-decision.json. Reproducers/projections under runs/MSH-55.5/historical-audit-v1/offline/. No training or new searches for this audit.
+
+The already preassigned clock check is active on eight standard Iowa C3-4s. Future label feasibility: one hash-selected existing finite learned PV per game ended at an eligible static node in 338/384 cases, and its integer score exactly equaled the signed reported score in 327/338. Two independent earlier 16k/131k classical searches disagreed in 328/991 training positions; the earlier exploration retained 538 positions with at least two finite distinct 524k child labels. These rates are bounded evidence for a new training proposal, not measured new-dataset yield. Next: finish the old-root epoch comparison, verify cleanup and present the proposed search-leaf ranking campaign to John. All 384 fresh and 3,600 formal families remain unused.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

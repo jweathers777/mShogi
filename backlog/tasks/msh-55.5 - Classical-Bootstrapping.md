@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T09:30:00Z'
+updated_date: '2026-12-04T09:35:00Z'
 labels:
   - model:large
   - effort:high
@@ -180,6 +180,8 @@ The full-state continuation, quantized family monitor and adaptive rate schedule
 The pinned shared trunk is running on one Iowa C3. The reviewer independently reproduced all fixture states and exports after seven interruptions and an LR change; bounded checkpoint retries now cap the restored step at the requested epoch. The January 2013 archive checksum matched and yielded 7,895 distinct coordinate lines from a hash-ranked 8,192 of 121,332 games. The new catalog will replay original sample histories with no access to test shards. Next finish the shared trunk, run the two linked rate branches and reserve fresh development families. Branch codex/msh-55.5-classical-bootstrap.
 
 The real control re-exported identically; the shared trunk completed epochs 21–60 in 224 worker seconds. Best monitoring family MSE was .012706 at epoch 38 versus .013043 at epoch 20. The second block gained −.000027 ± .000039 SE. Both pinned rate branches continue from step 49740, with checkpoints intact. A provisional catalog is superseded by canonical short-prefix and exact original-index checks before play. The selection worker verifies native exports and judges one history per preassigned independent family. Full learning suite passed 36 tests. Next run the corrected catalog and select after rate monitoring ends. Branch codex/msh-55.5-classical-bootstrap.
+
+The .001 reference stopped at epoch 100 after two weak blocks; the .0003 branch reduced to .0001 after the same 40 matched epochs. Calibration now fits actual rounded and clipped native predictions. The worker verifies both matching branch endpoints and freezes checkpoint identities before loading the independent comparison families. Fixed-score branches, technical dispositions and the two-look equal-time procedure are implemented. The 39 focused learning tests pass. Next finish lower-rate monitoring and perform the single offline comparison. Branch codex/msh-55.5-classical-bootstrap.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

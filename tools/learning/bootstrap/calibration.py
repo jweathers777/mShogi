@@ -27,20 +27,39 @@ def scale_head(data, hundredths):
     return data[: -len(tail)] + tail
 
 
-def calibration_scale(data, cp, teacher, family_weights):
+def calibration_scale(data, inputs, teacher, family_weights):
+    # The transformer is shared by all grid points. At most 32 int16 rows enter
+    # each lane, so float32 pooling is exact. Float64 represents every possible
+    # integer head sum exactly, even when a score will subsequently be clipped.
+    rows, bias, _, _ = network.read_model(data)
+    rows = torch.cat((rows.float(), torch.zeros(1, rows.shape[1])))
+    pieces = inputs.reshape(-1, inputs.shape[-1]).int()
+    sums = torch.nn.functional.embedding_bag(pieces, rows, mode="sum")
+    lanes = (
+        (sums + bias).clamp(0, network.FIRST_SCALE).reshape(len(inputs), -1).double()
+    )
     teacher = np.clip(teacher, -1000, 1000)
-    candidates = []
+    candidates, heads, offsets = [], [], []
     for value in range(50, 201):
         try:
-            scale_head(data, value)
+            _, _, head, offset = network.read_model(scale_head(data, value))
         except struct.error:
             continue
-        error = np.abs(cp * (value / 100) - teacher)
-        loss = np.where(error <= 150, error**2 / 2, 150 * (error - 75))
-        candidates.append(
-            (float(np.dot(family_weights, loss)), abs(value - 100), value)
-        )
-    return min(candidates)[2]
+        candidates.append(value)
+        heads.append(head)
+        offsets.append(offset)
+    totals = lanes @ torch.stack(heads).double().T + torch.tensor(
+        offsets, dtype=torch.float64
+    )
+    cp = totals.sign() * (
+        (totals.abs() + network.OUTPUT_SCALE // 2) // network.OUTPUT_SCALE
+    )
+    error = np.abs(
+        cp.clamp(-network.OUTPUT_LIMIT, network.OUTPUT_LIMIT).numpy() - teacher[:, None]
+    )
+    loss = np.where(error <= 150, error**2 / 2, 150 * (error - 75))
+    objective = family_weights @ loss
+    return min(zip(objective, [abs(v - 100) for v in candidates], candidates))[2]
 
 
 def family_states(store, work):
@@ -114,7 +133,15 @@ def family_metrics(rows, cp):
 
 
 def checkpoint_refs(store, cfg):
+    trunk = decode(store.get(f"{c.PREFIX}/trunk.json"))
+    if (trunk["reason"], trunk["epoch"], trunk["parent"]) != (
+        "fork",
+        60,
+        {"training_id": c.SOURCE, "step": 16580},
+    ):
+        raise ValueError("the shared trunk must be complete")
     refs = [("original", dict(training_id=c.SOURCE, step=16580))]
+    decisions = {}
     for lane in ("constant", "scheduled"):
         key = cfg.get(lane + "_result", lane)
         if key != lane and not (
@@ -122,12 +149,49 @@ def checkpoint_refs(store, cfg):
         ):
             raise ValueError("invalid continuation result key")
         report = decode(store.get(f"{c.PREFIX}/{key}.json"))
-        if report["lane"] != lane or report["reason"] not in (
-            "plateau",
-            "allocation-limit",
+        if (
+            report["lane"] != lane
+            or report["parent"] != trunk["last"]
+            or report["epoch"] < trunk["epoch"] + 40
+            or report["last"]["step"] != 829 * report["epoch"]
         ):
-            raise ValueError("expected completed monitoring comparison")
-        refs.append((lane, report["best"]))
+            raise ValueError("incomplete or unrelated matched monitoring branches")
+        if report["reason"] == "allocation-limit":
+            # A requested job boundary alone is not a training stopping condition.
+            stop = decode(store.get(f"{c.PREFIX}/training-budget-stop.json"))
+            if (
+                not stop.get("cost_forecast")
+                or not stop.get("reason")
+                or stop.get("last", {}).get(lane) != report["last"]
+            ):
+                raise ValueError(
+                    "allocation boundary has no prior budget-limited decision"
+                )
+        elif report["reason"] != "plateau":
+            raise ValueError("branch has no selection decision")
+        best = report["best"]
+        allowed = {
+            c.SOURCE,
+            trunk["last"]["training_id"],
+            report["last"]["training_id"],
+        }
+        if (
+            best["training_id"] not in allowed
+            or not 16580 <= best["step"] <= report["last"]["step"]
+        ):
+            raise ValueError("best checkpoint belongs to a different training history")
+        refs.append((lane, best))
+        decisions[lane] = dict(
+            last=report["last"],
+            best=best,
+            reason=report["reason"],
+            report_sha256=digest(encode(report)),
+        )
+    assets.put(
+        store,
+        f"{c.PREFIX}/offline-checkpoints.json",
+        encode(dict(original=refs[0][1], trunk=trunk["last"], branches=decisions)),
+    )
     return refs
 
 
@@ -155,9 +219,7 @@ def compare_exports(store, work, rows, cal, comparison, refs):
         raw = network.export(model)
         if lane == "original" and digest(raw) != c.MODEL:
             raise ValueError("original checkpoint differs from control export")
-        scale = calibration_scale(
-            raw, c.exported_scores(raw, xf).numpy(), teacher, weights
-        )
+        scale = calibration_scale(raw, xf, teacher, weights)
         for tag, num in [("raw", 100), ("calibrated", scale)]:
             data = scale_head(raw, num)
             model_id = digest(data)
@@ -208,6 +270,21 @@ def compare_exports(store, work, rows, cal, comparison, refs):
             metrics.update(
                 head_range=limits, head_endpoint_hits=sum(x in limits for x in scores)
             )
+            bands = {}
+            for low, high in [(0, 100), (101, 300), (301, 700), (701, 100000)]:
+                band = [
+                    (r["teacher_cp"], p)
+                    for r, p in zip(assessment, scores, strict=True)
+                    if low <= abs(r["teacher_cp"]) <= high
+                ]
+                if band:
+                    bands[f"{low}-{high}"] = dict(
+                        rows=len(band),
+                        median_abs_teacher=statistics.median(abs(t) for t, _ in band),
+                        median_abs_export=statistics.median(abs(p) for _, p in band),
+                        head_endpoint_hits=sum(p in limits for _, p in band),
+                    )
+            metrics["score_bands"] = bands
             exports[model_id] = dict(
                 name=name, run=fit_run, metrics=metrics, family_mse=errors
             )

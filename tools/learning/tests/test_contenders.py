@@ -1,8 +1,12 @@
 import unittest
 
+import numpy as np
 import torch
 
+from tools.experiments.core import encode
 from tools.learning import network
+from tools.learning.tests.test_training import MemoryStore
+from tools.learning.bootstrap import practical
 from tools.learning.bootstrap import (
     calibration,
     convergence,
@@ -27,6 +31,56 @@ class ContenderTests(unittest.TestCase):
         self.assertTrue(torch.equal(a, x) and torch.equal(b, y))
         self.assertEqual(h.tolist(), [2, -2, 5, -5, 8, -8, 11, -11])
         self.assertEqual(bias, -5)
+
+    def test_calibration_minimizes_actual_exported_score(self):
+        model = network.Network(4)
+        with torch.no_grad():
+            for p in model.parameters():
+                p.zero_()
+            model.head.bias[:] = 0.49
+        inputs = torch.tensor([[[1, 2], [3, 4]]], dtype=torch.int16)
+        raw = network.export(model)
+        scale = calibration.calibration_scale(
+            raw, inputs, np.array([1]), np.array([1.0])
+        )
+        self.assertEqual(scale, 103)
+        self.assertEqual(
+            convergence.exported_scores(
+                calibration.scale_head(raw, scale), inputs
+            ).item(),
+            1,
+        )
+
+    def test_cannot_freeze_a_premature_offline_comparison(self):
+        c = convergence
+        store = MemoryStore()
+        last = dict(training_id="a" * 64, step=49740)
+        store[f"{c.PREFIX}/trunk.json"] = encode(
+            dict(
+                reason="fork",
+                epoch=60,
+                last=last,
+                parent=dict(training_id=c.SOURCE, step=16580),
+            )
+        )
+        store[f"{c.PREFIX}/constant.json"] = encode(
+            dict(
+                lane="constant",
+                parent=last,
+                epoch=80,
+                last=dict(training_id="b" * 64, step=66320),
+            )
+        )
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            calibration.checkpoint_refs(store, {})
+        self.assertNotIn(f"{c.PREFIX}/offline-checkpoints.json", store)
+
+    def test_equal_time_gate_at_each_look(self):
+        self.assertEqual(practical.outcome(192, 0.49), "stop")
+        self.assertEqual(practical.outcome(192, 0.515), "continue")
+        self.assertEqual(practical.outcome(192, 0.53), "seek-formal-approval")
+        self.assertEqual(practical.outcome(384, 0.506), "stop")
+        self.assertEqual(practical.outcome(384, 0.508), "seek-formal-approval")
 
     def test_family_bridge_retains_old_aliases(self):
         old = [dict(root="a", prefix="b", family="c")]

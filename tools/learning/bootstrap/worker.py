@@ -74,7 +74,16 @@ def main():
     start = time.monotonic()
     index = int(os.environ.get('BATCH_TASK_INDEX', '0'))
     with tempfile.TemporaryDirectory() as temp:
-        if cfg['operation'] == 'shortlist' and index == 0:
+        if cfg['operation'] == 'cv-match':
+            from .practical import run_matches
+
+            result = run_matches(store, cfg, Path(temp), index, GCSStore(cfg['evidence']))
+        elif cfg['operation'] in ('cv-lock', 'cv-screen') and index == 0:
+            from . import practical
+
+            execute = practical.lock if cfg['operation'] == 'cv-lock' else practical.screen
+            result = execute(store, cfg, Path(temp), GCSStore(cfg['evidence']))
+        elif cfg['operation'] == 'shortlist' and index == 0:
             from .shortlist import run
 
             result = run(store,cfg,Path(temp),GCSStore(cfg['evidence']))

@@ -80,6 +80,27 @@ interrupted fit at its saved batch and restores its optimizer and random state.
 The bootstrap selects a single model on independent equal-clock development
 games before reporting its test-set error.
 
+## Continue training from an observed checkpoint
+
+For a fixed-corpus study, restore the model, Adam moments, RNG and absolute epoch
+together. The original shuffle uses the training seed plus that epoch. Changing
+only the epoch cap in a normal fit changes its training ID. A weights-only
+`initialize_from` fit also restarts Adam and the shuffle cursor. The Chess
+bootstrap `continue-fit` worker instead creates a linked training identity,
+keeps per-epoch checkpoints, and records the learning rate, family-level
+validation trend and source checkpoint. A repeated bounded request returns the
+checkpoint at its own bound. Interruption inside an epoch resumes from the last
+complete epoch and repeats the same permutation.
+
+Monitor the same validation families for both schedules. Select checkpoints
+before loading the separate calibration and comparison families. The
+`shortlist` worker fits a positive scale directly to each native integer head,
+including integer coefficient rounding and output clipping. It measures the
+exported centipawn, probability and game-outcome errors separately. A common
+fixed-work move panel can detect when search responds differently to the scale.
+The `cv-lock` and `cv-screen` operations use development results. Formal
+qualification has its own opening families and approval.
+
 ## Measure a candidate
 
 The bootstrap match worker replays each game through the native runner. Its

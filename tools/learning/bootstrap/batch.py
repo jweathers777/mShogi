@@ -10,7 +10,7 @@ from tools.experiments.gcp import batch_config
 def specification(settings, uri, cloud, tasks):
     job = decode(settings)
     op = job['operation']
-    if op in ('generate', 'audit', 'match'):
+    if op in ('generate', 'audit', 'match', 'cv-match'):
         expected = job['tasks']
     elif op == 'fit':
         expected = 1 if 'extension_series' in job else 4
@@ -20,6 +20,8 @@ def specification(settings, uri, cloud, tasks):
         'continue-fit',
         'fresh-openings',
         'shortlist',
+        'cv-lock',
+        'cv-screen',
         'catalog',
         'extend-catalog',
         'calibrate',

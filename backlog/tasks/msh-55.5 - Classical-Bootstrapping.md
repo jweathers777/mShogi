@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T12:40:00Z'
+updated_date: '2026-12-04T12:43:00Z'
 labels:
   - model:large
   - effort:high
@@ -124,6 +124,8 @@ The child’s observed pair SD was .265, about 1.91 score points SE at 192 pairs
 **Cost and qualification.** The measured 20-epoch child fit used 249 C3 lease seconds ($.014 including startup and assessment). At $.03 per added branch-block, $1.50 allows roughly **1,000 additional branch-epochs**, 829,000 updates in aggregate; measure actual block cost while running. The retained checkpoint is 604,080 bytes, about 0.6 GB for another thousand at that size before history growth. Allow $.80 for catalog, calibration, deep move checks, build and storage. Protect the next useful screen when deciding whether to continue an improving curve. Earlier two-slot play cost $2.0278/192 pairs, about $.01104 per pair including disk and IPv4. One candidate takes $2.12–$4.24 in matches (384–768 games). The optional two-candidate tie-break adds $2.12. Maximum 576 pairs cost $6.36; with 20% match headroom and the $2.30 offline allowance the forecast is **$9.93**. Report the exact checkpoint if the cap limits training.
 
 If the screen passes, propose just the locked export against classical on the original 3,600 unopened ordered families. Keep the paired SPRT 0 versus +10 Elo, α=β=.05, minimum 30 pairs, boundaries ±ln(19); stop at the first crossing and keep classical if capped without a decision. Score the final test once after formal selection. At the observed rate formal matches cost up to **$39.74**. A separate **$49 incremental cap** would cover 20% headroom plus $.50 ancillary costs. In 10,000 simulated SPRTs at true +10 with the same tilted pair distribution and project LLR, mean length was 1,724 pairs (~$19), 85.4% reached the upper boundary and 10.1% remained undecided. Actual cost and power depend on the selected model. No follow-up jobs are authorized by this proposal.
+
+Approved historical development check. Before seeing any new clock scores, compare unscaled epoch 38 against frozen classical on every previously exposed development pair 192–383 at 60+0.6, the same openings, both colors, two pinned physical slots/C3 and eight VMs as epoch 20. Project 192 × US$0.01104 = US$2.12; eight 2.5-hour leases cost at most US$4.04 before support. Attach the old and new pair scores by family; report absolute/paired score, 95% family interval and both sources, without sequential peeking or subset selection. Use epoch 38 as practical reference for the next method only if the paired lower 95% bound exceeds zero; otherwise retain epoch 20 as the measured incumbent. This development comparison cannot qualify either model. Preserve all 384 fresh and all 3,600 formal families.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes

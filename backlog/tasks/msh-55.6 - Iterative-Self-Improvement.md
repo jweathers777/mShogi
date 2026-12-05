@@ -5,11 +5,10 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T21:35:00Z'
+updated_date: '2026-12-05T21:56:00Z'
 labels:
   - model:large
   - effort:xhigh
-  - needs-john
 milestone: m-5
 dependencies:
   - MSH-55.5
@@ -159,6 +158,8 @@ Source findings at the matched 2,048 updates: 524k search improved teacher refer
 Handoff on codex/msh-55.6-self-improvement. Permanent decision: gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-v1/development-decision.json (SHA-256 048e4979c79bc6128f095752e1873bec71943eedd0c0f6aaa8e6f660e41222a3). Its refs identify all original/matched assets, each objective, checkpoint, source, clock and eligibility decision. Full raw reports and provider verification are under runs/MSH-55.6/. The campaign used 34.4766 Iowa C3 VM-hours in 70 verified lifecycles and 19.54 Cloud Build minutes. Data/reservations cost $1.78, width/control games $1.18, fits/panel/diagnostics $0.15, F1 screens $4.16, builds $0.12. Total metered-time estimate $7.382; including first-month storage and $0.25 ancillary allowance, $7.64 of $18. About 322 MB of durable GCS assets and 4.8 MB of new image layers are retained, under $0.01/month at list prices. No campaign VMs, disks, reserved addresses or subscriptions remain. All 59 learning tests, 28 GCP tests and 3-platform CI 47537451457 passed. AC1 has development approval; formal approval remains separate. AC3/4 remain open. No additional candidate will use this development bank. Owner decision for any new campaign: approve a new hypothesis and fresh comparisons; do not request formal qualification for this candidate.
 
 Next campaign review on codex/msh-55.6-self-improvement. John requested a proposal only. The new implementation plan recommends up to US$15 for frozen F1 pointwise search-leaf supervision on genuine neural self-play, with staged data collection, direct source/anchor/scale controls, and a single fresh equal-clock challenger. The 2,048 retained games are the starting supply. No new cloud jobs, training, matches, formal requests or sealed scoring were initiated. The first development campaign and its decision remain at 534552b. Resume only on a new owner decision.
+
+John approved the proposed US$15 incremental development campaign at 7e61820: frozen F1 supplies both movers and forced-child search supervision at neural self-play leaves. Use completion notifications on cloud jobs and report the development stopping decision before any formal qualification. Starting spend $0, active $0, pilot forecast $0.60 typical / $1 adverse. The next steps on codex/msh-55.6-self-improvement are blind reservation and native parity, then the 128 matched plus 128 fresh family pilot.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

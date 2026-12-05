@@ -164,3 +164,67 @@ class StudyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "both registered"):
                 decision.read_pairs(*args)
             players[player][field] = original
+
+
+class SelfPlayDatasetTests(unittest.TestCase):
+    def test_published_dataset_round_trip_and_game_ply_join(self):
+        import tempfile
+        from tools.learning import assets, generate
+        from tools.learning.iteration import corpus
+        from tools.learning.tests.test_training import MemoryStore, make_dataset
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            archive_dir = root / "archive"
+            prior = make_dataset(archive_dir)
+            remote = MemoryStore()
+            assets.publish(archive_dir, prior, remote)
+            family = next(
+                str(i) for i in range(100) if generate.partition(str(i)) == "train"
+            )
+            op = dict(
+                id="g",
+                family=family,
+                role="train",
+                cluster="joined",
+                moves=["e2e4", "e7e5"],
+            )
+            game = dict(
+                moves=["g1f3", "b8c6"], seed=19, selected_plies=[1], first_score_twice=1
+            )
+            (observed,) = native.encode_roots(
+                [dict(moves=op["moves"] + game["moves"][:1])]
+            )
+            study = [
+                dict(
+                    id="g",
+                    cluster="joined",
+                    role="train",
+                    old=dict(ply=0),
+                    self_play=dict(
+                        inputs=observed, scores=dict(selected=7), outcome=0.5, ply=1
+                    ),
+                )
+            ]
+            reserved = [dict(id="reserve", family="held", moves=["d2d4", "d7d5"])]
+            key = corpus.publish_self_play(
+                remote, root, study, [op], {"g": game}, reserved, dict(archive=prior)
+            )
+            fetched = assets.fetch(root / "restored", key, remote)
+            dataset = assets.Dataset(root / "restored", key)
+            (sample,) = dataset.rows("train")
+            (g,) = dataset.rows("games")
+            (opening,) = dataset.rows("openings")
+            (registration,) = dataset.rows("reserved")
+            self.assertEqual(
+                (sample["game_id"], g["opening_id"]), (opening["id"], opening["id"])
+            )
+            self.assertEqual(
+                (sample["family"], g["family"], opening["family"]), (family,) * 3
+            )
+            self.assertEqual((sample["cluster"], g["cluster"]), ("joined", "joined"))
+            (replayed,) = native.encode_roots(
+                [dict(moves=opening["moves"] + g["moves"][: sample["ply"]])]
+            )
+            self.assertEqual(sample["inputs"], list(replayed))
+            self.assertEqual(registration["opening"], reserved[0])

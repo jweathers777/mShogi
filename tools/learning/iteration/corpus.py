@@ -61,14 +61,38 @@ def role_match(role, historical, known_old, self_play):
     )
 
 
-def publish_self_play(remote, work, study, cohort, provenance):
+def publish_self_play(remote, work, study, cohort, games, reserved, provenance):
     # Existing archived positions keep their original dataset/game/ply identities.
     # This independent standard learning asset stores the admitted new population only.
     stage = work / "self-play-dataset"
     stage.mkdir()
     writers = {k: assets.Shards(stage, k) for k in assets.KINDS}
-    for op in cohort:
-        writers["openings"].add(op)
+    import mshogi_learning as native
+
+    stable = {op["id"]: op["family"] for op in cohort}
+    for group in generate.batches(reserved, 256):
+        roots = native.encode_roots([{"moves": op["moves"]} for op in group])
+        for op, inputs in zip(group, roots, strict=True):
+            writers["reserved"].add(dict(opening=op, input=inputs))
+    for group in generate.batches(cohort, 256):
+        roots = native.encode_roots([{"moves": op["moves"]} for op in group])
+        for op, inputs in zip(group, roots, strict=True):
+            # Keep the original stable role ID on every standard row. Store the transposition
+            # cluster in the game and dataset provenance for all family-level measurements.
+            if generate.partition(op["family"]) != op["role"]:
+                raise ValueError("stable split changed")
+            writers["openings"].add(
+                dict(id=op["id"], family=op["family"], moves=op["moves"])
+            )
+            writers["games"].add(
+                dict(
+                    games[op["id"]],
+                    opening_id=op["id"],
+                    family=op["family"],
+                    cluster=op["cluster"],
+                    root_input_sha256=generate.input_key(inputs).hex(),
+                )
+            )
     for row in study:
         new = row["self_play"]
         writers[row["role"]].add(
@@ -76,7 +100,8 @@ def publish_self_play(remote, work, study, cohort, provenance):
                 inputs=new["inputs"],
                 teacher_cp=new["scores"]["selected"],
                 result_to_move=new["outcome"],
-                family=row["cluster"],
+                family=stable[row["id"]],
+                cluster=row["cluster"],
                 game_id=row["id"],
                 ply=new["ply"],
                 paired_archive_dataset=provenance["archive"],
@@ -89,7 +114,7 @@ def publish_self_play(remote, work, study, cohort, provenance):
         game=network.GAME,
         profile=network.PROFILE,
         encoding=network.ENCODING,
-        parents=[],
+        parents=[provenance["archive"]],
         parent_generation=common.F1,
         source=common.STORE,
         provenance=provenance,
@@ -170,6 +195,7 @@ def assemble(store, cfg, work):
     # Scan both populations before admitting either. Duplicate vectors keep one role/family.
     identities = defaultdict(set)
     by_family = {}
+    true_games = {}
     receipts = []
     for i in range(0, 2048, supply.SHARD):
         pair = {}
@@ -200,6 +226,19 @@ def assemble(store, cfg, work):
             if op != b["opening"] or op["cluster"] in by_family:
                 raise ValueError("mismatched study family")
             by_family[op["cluster"]] = (op, a["samples"], b["samples"])
+            true_games[op["id"]] = dict(
+                b["game"],
+                selected_plies=[x["ply"] for x in b["samples"]],
+                teacher_work=[
+                    [
+                        x["ply"],
+                        x["labels"]["selected"]["depth"],
+                        x["labels"]["selected"]["nodes"]
+                        + x["labels"]["selected"]["replay_nodes"],
+                    ]
+                    for x in b["samples"]
+                ],
+            )
             for sample in a["samples"] + b["samples"]:
                 key = generate.input_key(sample["inputs"]).hex()
                 if key != sample["key"]:
@@ -223,6 +262,8 @@ def assemble(store, cfg, work):
                     reason = "cross_family"
                 elif k in seen:
                     reason = "within_game_duplicate"
+                elif is_self and bytes.fromhex(k) in roles:
+                    reason = "already_published_input"
                 elif not role_match(
                     op["role"], roles.get(bytes.fromhex(k), 0), k in known, is_self
                 ):
@@ -319,7 +360,10 @@ def assemble(store, cfg, work):
             for i in range(0, 256, supply.SHARD)
         ],
     )
-    canonical = publish_self_play(remote, work, study, cohort, provenance)
+    reserved = [op for ref in res["banks"].values() for op in common.fetch(store, ref)]
+    canonical = publish_self_play(
+        remote, work, study, cohort, true_games, reserved, provenance
+    )
     return common.save(
         store,
         "study/corpus.json",

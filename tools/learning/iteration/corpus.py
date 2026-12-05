@@ -95,6 +95,8 @@ def publish_self_play(remote, work, study, cohort, games, reserved, provenance):
             )
     for row in study:
         new = row["self_play"]
+        if "inherited" in new:
+            continue
         writers[row["role"]].add(
             dict(
                 inputs=new["inputs"],
@@ -262,8 +264,6 @@ def assemble(store, cfg, work):
                     reason = "cross_family"
                 elif k in seen:
                     reason = "within_game_duplicate"
-                elif is_self and bytes.fromhex(k) in roles:
-                    reason = "already_published_input"
                 elif not role_match(
                     op["role"], roles.get(bytes.fromhex(k), 0), k in known, is_self
                 ):
@@ -306,6 +306,37 @@ def assemble(store, cfg, work):
                     self_play=second,
                 )
             )
+    # Agreement on an inherited same-role position is genuine study evidence. Annotate
+    # its exact retained parent observation; canonical child shards only need novel inputs.
+    remote = assets.cloud(network.GAME, network.PROFILE)
+    source = pv.lineage(remote)
+    repeated = {
+        row["self_play"]["key"]
+        for row in study
+        if bytes.fromhex(row["self_play"]["key"]) in roles
+    }
+    links = {}
+    for identity, manifest in source.items():
+        for role in ("train", "validation"):
+            for prior in pv.verified_rows(remote, manifest, identity, role):
+                key = generate.input_key(prior["inputs"]).hex()
+                if key in repeated:
+                    if key in links:
+                        raise ValueError("duplicate inherited observation")
+                    links[key] = dict(
+                        dataset=identity,
+                        game=prior["game_id"],
+                        ply=prior["ply"],
+                        role=role,
+                    )
+    for row in study:
+        new = row["self_play"]
+        if new["key"] in links:
+            prior = links[new["key"]]
+            if prior["role"] != row["role"]:
+                raise ValueError("wrong inherited role")
+            new["inherited"] = prior
+            counts["inherited_" + row["role"]] += 1
     refs = {}
     for role in ("train", "validation"):
         rows = [r for r in study if r["role"] == role]
@@ -324,7 +355,7 @@ def assemble(store, cfg, work):
         )
         anchor.clear()
 
-    for identity, manifest in pv.lineage(remote).items():
+    for identity, manifest in source.items():
         for r in pv.verified_rows(remote, manifest, identity, "train"):
             if r["family"] not in dirs:
                 continue

@@ -5,10 +5,11 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T15:39:00Z'
+updated_date: '2026-12-05T17:02:00Z'
 labels:
   - model:large
   - effort:xhigh
+  - needs-john
 milestone: m-5
 dependencies:
   - MSH-55.5
@@ -29,11 +30,11 @@ The goal of the program is a system that keeps learning from its own engines. Th
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 An owner-approved proposal exists before each substantial generation campaign and before formal qualification.
-- [ ] #2 New training knowledge is generated with the learned engine, and the effect of deeper-search supervision, game outcomes and self-play sources is investigated.
+- [x] #2 New training knowledge is generated with the learned engine, and the effect of deeper-search supervision, game outcomes and self-play sources is investigated.
 - [ ] #3 At least one later generation shows a statistically supported improvement over the first qualified learned generation at equal thinking time.
 - [ ] #4 Each new generation is also measured against the classical baseline and earlier generations for regression; those models stay retrievable.
-- [ ] #5 The iteration procedure (generate, train, qualify, promote, stop) is documented so that a later session can repeat it, with its stopping criteria.
-- [ ] #6 Reuse of earlier datasets and checkpoints and the cost of each generation are recorded.
+- [x] #5 The iteration procedure (generate, train, qualify, promote, stop) is documented so that a later session can repeat it, with its stopping criteria.
+- [x] #6 Reuse of earlier datasets and checkpoints and the cost of each generation are recorded.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -169,4 +170,16 @@ All 2,048 F1 games concluded: 224,430 plies, 32,261 sampled positions, eight tra
 All seven width-64 arms trained to the shared control stop and re-exported exactly at 2,048 matched updates (own best 8,192 only for mixed-search). The 256-family move panel locked candidate generation aafc4012, model 6ba14ce1: archived trajectories, F1 131,072-node search, no added study outcome blend, 50% common anchor. It changed 64 choices vs old-control, gained .002137 ± .000896 under the F1 judge and .002434 ± .001309 under classical. Archive-deep and both mixed variants were within one paired SE. All arms passed 96 parity positions. Replayed independent selection agreed before clock play. msh556-first-clock now plays the fixed 192 human/seeded color pairs vs F1 on Iowa C3. Next on codex/msh-55.6-self-improvement: apply 49%/53% spending rules to the complete first result; no formal or product promotion.
 
 First 192 independent families vs F1 gave 89/203/92 W/D/L, 49.6094% (stratified 95% 46.40–52.82), fresh human 48.44%, seeded 50.78%. This is in the approved continuation band. John requested terminal-event wakeups. The inherited cloud configuration omitted notifications through the short first-result job. No work was restarted. For the second clock, the actual Batch spec and job declare the project topic mshogi-batch-events with JOB_STATE_CHANGED; its UID-filtered Pub/Sub listener was verified live. The checked-in iteration Batch controller adds the topic on submit and blocks on the repository listener. The second 192 development pairs are active; cost at first-block completion about $5.30 infrastructure plus ancillary costs, next block about $2.20 within the $18 cap. Remain In Progress on codex/msh-55.6-self-improvement; no formal or sealed scores.
+
+Development stopped on its approved cumulative threshold. The second 192 pairs scored 105/186/93 W/D/L (51.56%). Across all 384 independent families at 60+0.6, candidate aafc4012 / 6ba14ce1 vs F1 36c869f3 / a2124a2b scored 194/389/185, 50.58594% (stratified 95% 48.34587–52.82601), +4.07 Elo (−11.50 to +19.66). Fresh human: 92/209/83, 51.17%; seeded legal: 102/180/102, 50.00%. Median reached depth 17 for each engine in both strata. Native and independent rules replay of all 768 games matched the ordered raw evidence, with zero clock flags, unscored pairs or substitutions. The 51.44% cumulative spending threshold was missed; retain F1. Classical regression, same-width attribution, formal qualification and sealed target scoring were not earned. Both final Pub/Sub terminal receipts and subscriber deletion were verified.
+
+Source findings at the matched 2,048 updates: 524k search improved teacher reference agreement, but old deep vs shallow search-only targets increased fitted validation MSE by .00004646 ± .00002073. Adding 25% outcomes to shallow old-root targets increased MSE by .00020274 ± .00004936. Adding genuine F1 trajectories to deep search-only targets lowered MSE by .00007977 ± .00004635; outcome-Brier change −.00007217 ± .00011659. Each is a paired family SE. The actual finalist used learned shallow labels on archived trajectories and avoided 93/146 blunders vs 90 for F1, with 4/4 tactics. These source contrasts describe fitted behavior; the practical screen tested one locked recipe. The 256-family offline holdout remains sealed. MSH-304 tracks the separate historical classical label convention.
+
+Handoff on codex/msh-55.6-self-improvement. Permanent decision: gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-v1/development-decision.json (SHA-256 048e4979c79bc6128f095752e1873bec71943eedd0c0f6aaa8e6f660e41222a3). Its refs identify all original/matched assets, each objective, checkpoint, source, clock and eligibility decision. Full raw reports and provider verification are under runs/MSH-55.6/. The campaign used 34.4766 Iowa C3 VM-hours in 70 verified lifecycles and 19.54 Cloud Build minutes. Data/reservations cost $1.78, width/control games $1.18, fits/panel/diagnostics $0.15, F1 screens $4.16, builds $0.12. Total metered-time estimate $7.382; including first-month storage and $0.25 ancillary allowance, $7.64 of $18. About 322 MB of durable GCS assets and 4.8 MB of new image layers are retained, under $0.01/month at list prices. No campaign VMs, disks, reserved addresses or subscriptions remain. All 59 learning tests, 28 GCP tests and 3-platform CI 47537451457 passed. AC1 has development approval; formal approval remains separate. AC3/4 remain open. No additional candidate will use this development bank. Owner decision for any new campaign: approve a new hypothesis and fresh comparisons; do not request formal qualification for this candidate.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The approved development campaign stopped with qualified F1 in place. The locked width-64 descendant scored 50.59% in 384 clocked pairs, below the 51.44% continuation threshold for regression and formal consideration. Width 128 reached its measured convergence plateau but scored 49.74% against F1. Complete learned data, controlled source experiments, candidate and cost are retained under self-improvement-556-v1. Estimated spend was $7.64 against the $18 cap. The next campaign and any formal qualification require separate owner approval.
+<!-- SECTION:FINAL_SUMMARY:END -->

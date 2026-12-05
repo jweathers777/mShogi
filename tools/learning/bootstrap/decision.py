@@ -194,7 +194,7 @@ def development(store, cfg, work, evidence):
 
 
 def selection(store, cfg, work, evidence):
-    from . import fitting
+    """Register a development winner. Formal qualification controls final test access."""
 
     summary = decode(store.get(f'development/{cfg["series"]}.json'))
     if not summary['enters_qualification']:
@@ -217,34 +217,9 @@ def selection(store, cfg, work, evidence):
         ),
     )
     selected = lifecycle.save_generation(work, record, None, remote)
-    # This create-only pointer fixes the sole model before any test predictions are read.
-    assets.put(
-        store,
-        'final-selection.json',
-        encode(dict(candidate=name, id=selected, model=record['model'])),
-    )
-    if store.exists('final-test.json'):
-        return decode(store.get('final-test.json'))
-    cfg_model = fit['settings']
-    spec, state = lifecycle.read_checkpoint(
-        work, run['training_id'], run['checkpoint_step'], remote
-    )
-    model = fitting.network.make_network(cfg_model['width'], cfg_model['topology'])
-    model.load_state_dict(state['model'])
-    root = work / 'datasets'
-    common = assets.cloud(fitting.network.GAME, fitting.network.PROFILE)
-    assets.fetch(root, cfg_model['validation_dataset'], common)
-    lineage = list(assets.ancestry(root, [cfg_model['validation_dataset']]))
-    rows, clipped = fitting.assess(model, lineage, 'test')
-    result = dict(
-        generation=selected,
-        model=run['model_id'],
-        checkpoint=run['checkpoint_step'],
-        metrics=fitting.summarize(rows),
-        clipped=clipped,
-    )
-    assets.put(store, 'final-test.json', encode(result))
-    return result
+    selection = dict(candidate=name, id=selected, model=record['model'])
+    assets.put(store, 'final-selection.json', encode(selection))
+    return selection
 
 
 def formal_prefix(rows):

@@ -5,11 +5,39 @@ from unittest.mock import patch
 
 from tools.experiments.core import decode, digest, encode
 from tools.learning import assets, lifecycle, network
-from tools.learning.bootstrap import qualified_test
+from tools.learning.bootstrap import decision, qualified_test
 from tools.learning.tests.test_bootstrap import Evidence
 
 
 class QualificationTests(unittest.TestCase):
+    def test_registering_a_development_winner_cannot_open_test_shards(self):
+        store = Evidence(
+            {
+                'development/screen.json': encode(dict(enters_qualification=True, selected='fit')),
+                'fits/fit.json': encode(
+                    dict(
+                        run=dict(model_id='digest', export_id='export'),
+                        settings=dict(parent_generation='parent'),
+                    )
+                ),
+            }
+        )
+        cfg = dict(
+            series='screen', candidate_revision='rev', candidate_image='image', evidence='raw'
+        )
+        with (
+            patch.object(lifecycle, 'store'),
+            patch.object(
+                lifecycle, 'read_model_export', return_value=({'training': {'datasets': []}}, b'')
+            ),
+            patch.object(lifecycle, 'save_generation', return_value='candidate'),
+            patch.object(lifecycle, 'read_checkpoint', side_effect=AssertionError),
+            patch.object(assets, 'cloud', side_effect=AssertionError),
+        ):
+            result = decision.selection(store, cfg, None, None)
+        self.assertEqual(result, decode(store.get('final-selection.json')))
+        self.assertNotIn('final-test.json', store)
+
     def test_refused_or_incomplete_match_preserves_test_split(self):
         manifest = dict(candidate_generation='candidate')
         for decision in ('H0', None):

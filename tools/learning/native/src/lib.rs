@@ -115,6 +115,29 @@ fn judge_with<'py>(
     pythonize(py, &rows).map_err(invalid)
 }
 
+/// Research-only action proposals and leaf labels, always with an explicit learned model.
+#[pyfunction]
+fn project_roots<'py>(
+    py: Python<'py>,
+    requests: &Bound<'py, PyAny>,
+    model: &[u8],
+    sha256: &str,
+) -> PyResult<Bound<'py, PyAny>> {
+    let requests: Vec<(chess::Opening, u16, u64, bool)> = depythonize(requests).map_err(invalid)?;
+    let evaluator = chess::learned(model, sha256).map_err(invalid)?;
+    let rows = py
+        .detach(|| {
+            requests
+                .iter()
+                .map(|(op, depth, nodes, trace)| {
+                    chess::project(op, *depth, *nodes, *trace, &evaluator)
+                })
+                .collect::<chess::Result<Vec<_>>>()
+        })
+        .map_err(invalid)?;
+    pythonize(py, &rows).map_err(invalid)
+}
+
 #[pyfunction]
 fn encode_trajectories<'py>(
     py: Python<'py>,
@@ -145,6 +168,7 @@ fn mshogi_learning(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(generate_games, m)?)?;
     m.add_function(wrap_pyfunction!(learned_games, m)?)?;
     m.add_function(wrap_pyfunction!(judge_roots, m)?)?;
+    m.add_function(wrap_pyfunction!(project_roots, m)?)?;
     m.add_function(wrap_pyfunction!(judge_classical_roots, m)?)?;
     m.add_function(wrap_pyfunction!(encode_trajectories, m)?)?;
     Ok(())

@@ -3,7 +3,8 @@ use mshogi_core::{
     game::CanonicalRecord,
 };
 use mshogi_search::{
-    alphabeta::MATE_BOUND,
+    alphabeta::{MATE_BOUND, SearchPosition},
+    chess_bitboard::ChessPosition,
     chess_engine::{ChessEngine, MAX_TABLE_MEGABYTES},
     chess_features,
     chess_model::{Evaluator, Model},
@@ -121,14 +122,32 @@ pub fn search(
 
 pub fn judgment(opening: &Opening, depth: u16, nodes: u64, evaluator: &Evaluator) -> Result<Value> {
     let game = opening.replay()?;
-    let bounded = search(&game, nodes, depth, 4, evaluator)?;
+    let (result, bounded_nodes, bounded_score, replay_nodes) =
+        completed(&game, depth, nodes, evaluator)?;
+    Ok(summary(
+        &game,
+        &result,
+        bounded_nodes,
+        bounded_score,
+        replay_nodes,
+        evaluator,
+    ))
+}
+
+fn completed(
+    game: &AdjudicatedGame,
+    depth: u16,
+    nodes: u64,
+    evaluator: &Evaluator,
+) -> Result<(SearchResult, u64, Option<i32>, u64)> {
+    let bounded = search(game, nodes, depth, 4, evaluator)?;
     // The playing engine can retain a partial root move on node exhaustion. Only a
     // completely searched iteration is an admissible training target.
     let bounded_nodes = bounded.nodes;
     let bounded_score = bounded.score;
     let mut replay_nodes = 0;
     let result = if bounded.status == SearchStatus::NodeLimit && bounded.completed_depth > 0 {
-        let complete = search(&game, nodes, bounded.completed_depth, 4, evaluator)?;
+        let complete = search(game, nodes, bounded.completed_depth, 4, evaluator)?;
         if complete.status != SearchStatus::Complete
             || complete.completed_depth != bounded.completed_depth
         {
@@ -139,6 +158,17 @@ pub fn judgment(opening: &Opening, depth: u16, nodes: u64, evaluator: &Evaluator
     } else {
         bounded
     };
+    Ok((result, bounded_nodes, bounded_score, replay_nodes))
+}
+
+fn summary(
+    game: &AdjudicatedGame,
+    result: &SearchResult,
+    bounded_nodes: u64,
+    bounded_score: Option<i32>,
+    replay_nodes: u64,
+    evaluator: &Evaluator,
+) -> Value {
     let (kind, action) = match result.decision {
         Some(SearchDecision::Choose(SearchChoice::Move(m))) if result.completed_depth > 0 => {
             ("move", Some(m.to_string()))
@@ -147,11 +177,75 @@ pub fn judgment(opening: &Opening, depth: u16, nodes: u64, evaluator: &Evaluator
         Some(SearchDecision::Finished(_)) => ("terminal", None),
         _ => ("incomplete", None),
     };
-    Ok(json!({
+    json!({
         "evaluator":evaluator.identity(), "kind":kind, "action":action, "depth":result.completed_depth,
         "nodes":bounded_nodes, "bounded_score":bounded_score, "replay_nodes":replay_nodes, "score":result.score,
         "mate":result.score.is_some_and(|cp|cp.abs()>=MATE_BOUND), "inputs":chess_features::encode(game.position())
-    }))
+    })
+}
+
+/// A fixed-model completed search, with optional signed static-leaf reconstruction.
+pub fn project(
+    opening: &Opening,
+    depth: u16,
+    nodes: u64,
+    trace: bool,
+    evaluator: &Evaluator,
+) -> Result<Value> {
+    let game = opening.replay()?;
+    if let Some(outcome) = game.outcome() {
+        return Ok(
+            json!({"kind":"terminal","outcome":outcome,"evaluator":evaluator.identity(),
+                        "nodes":0,"replay_nodes":0,"depth":0,"action":null,"score":null,"pv":[]}),
+        );
+    }
+    let (result, bounded, bounded_cp, extra) = completed(&game, depth, nodes, evaluator)?;
+    let mut row = summary(&game, &result, bounded, bounded_cp, extra, evaluator);
+    let mut tip = game.clone();
+    let mut pv = Vec::new();
+    let mut claim = false;
+    for choice in &result.principal_variation {
+        match choice {
+            SearchChoice::Move(m) => {
+                tip.apply(*m).map_err(|e| e.to_string())?;
+                pv.push(m.to_string());
+            }
+            SearchChoice::Claim(_) => {
+                claim = true;
+                break;
+            }
+        }
+    }
+    row["pv"] = json!(pv);
+    row["pv_claim"] = json!(claim);
+    if trace {
+        let inputs = chess_features::encode(tip.position());
+        let mut board = ChessPosition::from_game(&tip);
+        board.set_evaluator(evaluator);
+        let cp = board.evaluate();
+        let sign = if pv.len() % 2 == 0 { -1 } else { 1 };
+        let reason = if row["kind"] != "move" || row["mate"] == true || pv.is_empty() {
+            Some("nonfinite")
+        } else if claim || tip.outcome().is_some() || !tip.available_claims().is_empty() {
+            Some("terminal_or_claimable")
+        } else if inputs[0].len() <= 5 || tip.position().in_check() {
+            Some("fallback_or_checked")
+        } else if result.score != Some(-sign * cp) {
+            Some("static_disagreement")
+        } else {
+            None
+        };
+        row["tip"] = json!({"inputs":inputs,"sign":sign,"native_cp":cp,"reason":reason});
+    } else {
+        row["legal"] = json!(
+            game.position()
+                .legal_actions()
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+        );
+    }
+    Ok(row)
 }
 
 fn quiet(position: &Position, action: Action) -> bool {

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T07:06:00Z'
+updated_date: '2026-12-05T10:10:00Z'
 labels:
   - model:large
   - effort:high
@@ -32,8 +32,8 @@ Without external teachers, mShogi's classical Chess engine is the first source o
 - [x] #1 Before substantial data generation, training or formal qualification, obtain John’s approval of a campaign proposal. Compare plausible model sizes, corpus sizes and teacher search effort, then choose the configuration with the best supported path to practical equal-thinking-time strength. Use measured data yield, teacher quality and cost, training behavior, and native search throughput. Where evidence is insufficient, use a bounded comparison that can change the choice and retain unfavorable results. Record estimated cost, feasibility, expected benefit and stopping criteria. Request more compute when the evidence warrants it. The campaign is not divided into smaller runs to avoid approval.
 - [x] #2 Training data comes from mShogi's classical Chess engine (search evaluations, game outcomes or both) through MSH-55.2. No external engine is a teacher.
 - [x] #3 The first learned generation is trained and exported through MSH-55.3, with its identity and ancestry recorded.
-- [ ] #4 An SPRT match at equal thinking time against the frozen classical Chess engine shows a statistically supported improvement. Equal-node results, tactical and blunder suites, search speed and training loss are recorded as diagnostics.
-- [ ] #5 The qualified generation and the classical baseline are kept and retrievable for regression measurement.
+- [x] #4 An SPRT match at equal thinking time against the frozen classical Chess engine shows a statistically supported improvement. Equal-node results, tactical and blunder suites, search speed and training loss are recorded as diagnostics.
+- [x] #5 The qualified generation and the classical baseline are kept and retrievable for regression measurement.
 - [x] #6 The task notes record the commits compared, command, machine, result, cost and storage path of each run.
 <!-- AC:END -->
 
@@ -256,6 +256,10 @@ Final development decision on codex/msh-55.5-classical-bootstrap. The second 192
 John approved the $49 incremental formal qualification of locked pointwise ea7a9654 / model a2124a2b against frozen classical 611137b. Use each ordered qualification family once, both colors at 60+0.6 on eight Iowa C3-4s, two isolated slots per VM. Stop at the first ordered 0 vs +10 Elo paired SPRT boundary after 30 scored pairs, alpha=beta=.05, or at 3,600 families. Retain all overshoot separately. The identical recent 384-pair clock screen finished within the same 500-ply and 600-second game limits for $0.011036/pair. At that rate the full bank costs $39.73, with $49 covering 20% variation and support. Forecast about 24 hours for the full bank. Open the sealed test only upon qualification. No further initial training. Resume on codex/msh-55.5-classical-bootstrap.
 
 Formal job msh555-pointwise-formal started 06:57:53 UTC on eight Google Iowa C3-4s. The immutable plan, original 3,600-family catalog, exact model and dispatch are under learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/pointwise-formal-v1. The native runner replays both colors and each of 16 slots checks the same ordered SPRT before starting a new pair. The first independent raw replay reproduced both registered requests. Review and 48 learning tests cover post-match cutoff verification and the H1-only final-test scorer in 151037d. Continue this existing job on codex/msh-55.5-classical-bootstrap; do not start a second formal match.
+
+Formal qualification, frozen engine 611137b, locked pointwise ea7a9654/a2124a2b. Google Batch msh555-pointwise-formal ran python3 -m tools.learning.bootstrap.worker from the digest-pinned settings.json on eight Iowa C3-4s, two isolated slots each, both colors at 60+0.6. H1 first crossed at 457 ordered families: LLR +3.020205 vs +2.944439, 335W/316D/263L, score 53.94% (descriptive paired 95% 51.51–56.37%), +27.43 Elo [10.51,44.48]. Book: 163W/181D/112L, 55.59% in 228. Seeded legal: 172W/135D/151L, 52.29% in 229. Native and independent replay verified all 976 games. The 31 extra pairs were archived separately, with zero flags, failures or partial games. The first unexposed contiguous suffix begins at zero-based index 502 (3,098 families); exclude 14 lower unplayed holes from future use. Any future formal attempt needs separate approval.
+
+Qualified initial generation 36c869f30eae4658a6a36894f7ecb75c66726e28d79a2d1d67d716d50889efbb and predecessor 33cf3c46 both passed retrieval. Checkpoint 0ba95394 step 2,048 regenerated the 98,789-byte explicit-selection model. The only post-H1 test scored 106,011 rows/1,888 families: family-weighted blended MSE 0.0123614 and outcome Brier 0.0674738. The 512-root fixed-work diagnostic, 90/146 blunders avoided, 4/4 solved mating positions, 144 integer parity checks, throughput and fit curves are retained with the development selection. The immutable decision, ordered moves, post-boundary moves, test, settings and provider costs are under gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/pointwise-formal-v1/qualification-outcome.json. Raw reports are in runs/MSH-55.5/pointwise-formal-v1/. All eight tasks succeeded and all VMs and disks were removed. Formal cost: $5.062 compute + $.103 disk + $.126 IPv4 = $5.2905 of $49. The local sealed check and registration needed no additional Batch or Cloud Build. Estimated total direct infrastructure $29.14: original bootstrap $12.48, convergence $.147, historical clock $2.107, fresh epoch-38 screen $4.121, competing-lines campaign $4.992, formal $5.290. Minor storage, operations and network are excluded. Next on codex/msh-55.5-classical-bootstrap: finish bundled host checks, integrate, hand off to MSH-55.6 and clean temporary assets.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

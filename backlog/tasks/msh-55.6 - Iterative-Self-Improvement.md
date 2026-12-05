@@ -4,7 +4,7 @@ title: Iterative Self-Improvement
 status: Ready
 assignee: []
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T06:55:00Z'
+updated_date: '2026-12-05T10:10:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -41,4 +41,6 @@ The goal of the program is a system that keeps learning from its own engines. Th
 MSH-55.1 design handoff. Start from the first qualified learned engine, record which self-play population, search depth and outcome blend each candidate uses, and retain prior split assignments. Obtain approval for the next campaign. Measure against the first learned generation and frozen references and promote on the equal-time test.
 
 MSH-55.5 development evidence for the next iteration: locked width-64 pointwise scored 57.97% on 182 human-opening families and 49.63% on 202 seeded-legal families, combined 53.58% against classical at 60+0.6. Source mix can change practical estimates. Keep per-source estimates and family counts alongside the combined match. Formal book families use a different book source. Width 128 has never been trained to convergence on the expanded 32,768-game corpus. Model capacity remains an open question.
+
+Start from qualified width-64 Chess generation 36c869f30eae4658a6a36894f7ecb75c66726e28d79a2d1d67d716d50889efbb (model a2124a2b), with frozen classical 33cf3c46 as the other regression opponent. At formal H1 the original book stratum scored 55.59% on 228 families and seeded legal scored 52.29% on 229. The previous fresh human/seeded split used a different human-opening source. Preserve strata and disclose earlier exposure in new test plans. The 106,011-row test has now been scored for this first generation. Design a fresh holdout before using scores to tune later generations. Width 128 on the expanded corpus remains an unmeasured convergence question.
 <!-- SECTION:NOTES:END -->

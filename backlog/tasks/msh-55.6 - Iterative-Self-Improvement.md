@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T12:16:00Z'
+updated_date: '2026-12-05T12:53:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -159,4 +159,6 @@ All 2,048 frozen archive games yielded 32,135 eligible histories. Width reached 
 Pilot on 2 × Iowa C3 per operation: all 128 F1 games concluded without fallback, 13,486 plies, 2,014 sampled positions. Archived 2,008 common histories yielded 2,000 shallow and 1,988 deep finite values; 122/125 million-node audits finite. Old labeling took 911 VM-seconds and play 75.6; projected full old labels $0.85, F1 moves $0.07 before their labels. At this checkpoint $0.23 measured infrastructure plus storage/ops; remaining complete path forecast below $12, cap $18. Continue archived families 128–2047 on eight C3s. Source and raw runs under self-improvement-556-v1 and runs/MSH-55.6; open branch codex/msh-55.6-self-improvement.
 
 Width 128 completed the same 180-epoch expanded schedule and final-rate plateau as width 64. Min family MSE .01251066 at epoch 27 vs .01270603 for width 64 at epoch 38. Matched pointwise 66f26ca6 at 2,048 updates was also its best adapted checkpoint; plateau at 8,192. Native C3 fixed work: 539k vs 621k nodes/s, median depth 9 both, 90/146 blunders avoided, 4/4 tactics, 96/96 incremental parity each. The 96 equal-clock fresh pairs are queued. Durable summaries width/{scalar,pointwise,native}.json. Next on codex/msh-55.6-self-improvement: finish all archived teacher labels and the width clock, then matched study. No formal/test scores.
+
+All 2,048 archived games/32,135 histories completed in 4.09 VM-hours of timed labeling, including completed-iteration replay. The full audit chose 524,288 nodes: +.00068465 ± .00008450 reference-MSE gain on 1,947 eligible families, +2.6545 ± .0079 plies, and −.00017314 ± .00011067 outcome Brier across 31,358 common rows in 2,040 families. All 1,977 comparable historical classical scores reproduced the original bounded score; equal-depth F1 vs classical differed by 123.4 cp in mean absolute value, with no resolved outcome-Brier difference. Six study and two sealed-only supplier tasks use the immutable full choice. The width clock is active. Latest infrastructure cost $1.14 plus small storage/ops; cap $18. Resume coordinates under jobs/, supply/ and clocks/ on codex/msh-55.6-self-improvement.
 <!-- SECTION:NOTES:END -->

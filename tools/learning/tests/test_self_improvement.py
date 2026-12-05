@@ -98,7 +98,7 @@ class StudyTests(unittest.TestCase):
 
     def test_historical_aliases_and_matched_recipes(self):
         from tools.learning.bootstrap import pv_data as roles
-        from tools.learning.iteration import corpus, fit, supply
+        from tools.learning.iteration import corpus, fit, study_checks, supply
 
         for bit in (roles.SEALED, roles.MONITOR, roles.TRAIN | roles.PROTECTED):
             for split in ("train", "validation"):
@@ -108,6 +108,12 @@ class StudyTests(unittest.TestCase):
         self.assertTrue(corpus.role_match("train", roles.TRAIN, True, True))
         self.assertEqual(len(fit.recipes(supply.SHALLOW)), 6)
         self.assertEqual(len(fit.recipes(supply.DEEP)), 7)
+        for tier in (supply.SHALLOW, supply.DEEP):
+            arms = fit.recipes(tier)
+            for name, base in study_checks.contrasts(tier == supply.DEEP):
+                if base != "initial-parent" and name.startswith("mixed") and base.startswith("old"):
+                    self.assertEqual(arms[name][:2], arms[base][:2])
+                    self.assertNotEqual(arms[name][2], arms[base][2])
 
     def test_dual_model_clock_manifest_and_swapped_colors(self):
         from tools.learning.bootstrap import matches, decision

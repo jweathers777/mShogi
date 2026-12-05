@@ -75,6 +75,10 @@ def main():
             from . import panel
 
             result = panel.select(store, cfg, work)
+        elif cfg["operation"] == "study-checks" and cfg["tasks"] == 1:
+            from . import study_checks
+
+            result = study_checks.run(store, cfg, work)
         elif cfg["operation"] == "clock":
             from . import clock
 

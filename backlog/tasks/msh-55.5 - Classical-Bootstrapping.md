@@ -1,11 +1,11 @@
 ---
 id: MSH-55.5
 title: Classical Bootstrapping
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T10:10:00Z'
+updated_date: '2026-12-05T10:18:00Z'
 labels:
   - model:large
   - effort:high
@@ -260,10 +260,12 @@ Formal job msh555-pointwise-formal started 06:57:53 UTC on eight Google Iowa C3-
 Formal qualification, frozen engine 611137b, locked pointwise ea7a9654/a2124a2b. Google Batch msh555-pointwise-formal ran python3 -m tools.learning.bootstrap.worker from the digest-pinned settings.json on eight Iowa C3-4s, two isolated slots each, both colors at 60+0.6. H1 first crossed at 457 ordered families: LLR +3.020205 vs +2.944439, 335W/316D/263L, score 53.94% (descriptive paired 95% 51.51–56.37%), +27.43 Elo [10.51,44.48]. Book: 163W/181D/112L, 55.59% in 228. Seeded legal: 172W/135D/151L, 52.29% in 229. Native and independent replay verified all 976 games. The 31 extra pairs were archived separately, with zero flags, failures or partial games. The first unexposed contiguous suffix begins at zero-based index 502 (3,098 families); exclude 14 lower unplayed holes from future use. Any future formal attempt needs separate approval.
 
 Qualified initial generation 36c869f30eae4658a6a36894f7ecb75c66726e28d79a2d1d67d716d50889efbb and predecessor 33cf3c46 both passed retrieval. Checkpoint 0ba95394 step 2,048 regenerated the 98,789-byte explicit-selection model. The only post-H1 test scored 106,011 rows/1,888 families: family-weighted blended MSE 0.0123614 and outcome Brier 0.0674738. The 512-root fixed-work diagnostic, 90/146 blunders avoided, 4/4 solved mating positions, 144 integer parity checks, throughput and fit curves are retained with the development selection. The immutable decision, ordered moves, post-boundary moves, test, settings and provider costs are under gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/pointwise-formal-v1/qualification-outcome.json. Raw reports are in runs/MSH-55.5/pointwise-formal-v1/. All eight tasks succeeded and all VMs and disks were removed. Formal cost: $5.062 compute + $.103 disk + $.126 IPv4 = $5.2905 of $49. The local sealed check and registration needed no additional Batch or Cloud Build. Estimated total direct infrastructure $29.14: original bootstrap $12.48, convergence $.147, historical clock $2.107, fresh epoch-38 screen $4.121, competing-lines campaign $4.992, formal $5.290. Minor storage, operations and network are excluded. Next on codex/msh-55.5-classical-bootstrap: finish bundled host checks, integrate, hand off to MSH-55.6 and clean temporary assets.
+
+Promotion checks passed on codex/msh-55.5-classical-bootstrap. The independent reviewer replayed all 976 games, verified both generation manifests and the actual checkpoint/export, and reproduced both archive hashes. The ordinary UCI binary loaded the Tauri-staged exact model without a directory override and could switch back to classical. The repository base check passed Rust formatting/lint, 1,204 workspace tests, all 578 frontend tests and both desktop host suites (8 ordinary, 16 verification). All 49 learning tests passed locally and in Linux/macOS/Windows CI 47494312875. The bundled resource also passed three-platform host CI 47507595105 and routine CI 47507595514. All 22 local documentation links and Backlog doctor passed. No further initial optimization. MSH-55.6 is the next task and retains its separate approval conditions.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-The width-64 pointwise candidate ea7a9654 reached 53.58% on 384 fresh development families. John approved its independent formal test against frozen classical at a $49 incremental cap. MSH-55.5 remains In Progress pending that result.
+Qualified the first learned Chess evaluator, width-64 pointwise generation 36c869f3, against frozen classical 611137b. The ordered equal-time SPRT crossed H1 at 457 pairs: 335 wins, 316 draws, 263 losses, 53.94% and +27.43 Elo. Independently verified all 976 games including 31 excluded post-boundary pairs. The selected checkpoint reproduced the bundled SHA-256 a2124a2b. Its only test pass covered 106,011 reserved positions. Both generations, the 32,768-game corpus, checkpoints and qualification evidence remain retrievable. Formal infrastructure cost about $5.29 and the full task about $29.14 before small storage, operations and transfer charges. Classical remains the selectable product default. MSH-55.6 starts from the qualified generation, with opening-source effects and width-128 convergence on the expanded corpus recorded for future work.
 <!-- SECTION:FINAL_SUMMARY:END -->

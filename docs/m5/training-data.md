@@ -167,8 +167,6 @@ worker image. The baseline
 generation carries the verified original executable. Keep the durable source
 and model information as specified in the [learning program](learned-evaluation.md#durable-learning-assets).
 
-
-
 ## Learn from a frozen Chess generation
 
 The native training module can use the exact exported evaluator for both

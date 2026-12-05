@@ -160,9 +160,15 @@ def collect(store, cfg, work, index):
     tier = SHALLOW
     if mode in ("self", "sealed"):
         choice = common.fetch(store, cfg["choice"])
-        if choice["original"] != cfg["original"] or choice["tier"] not in (
-            SHALLOW,
-            DEEP,
+        if (
+            cfg["choice"]["key"] != "supply/choice.json"
+            or choice["prefix"] is not False
+            or choice["original"] != cfg["original"]
+            or choice["tier"]
+            not in (
+                SHALLOW,
+                DEEP,
+            )
         ):
             raise ValueError("wrong teacher choice")
         tier = choice["tier"]
@@ -262,7 +268,16 @@ def collect(store, cfg, work, index):
             common.save(
                 store,
                 candidate_key("sealed-aliases", offset),
-                sorted({s["key"] for g in saved["games"] for s in g["samples"]}),
+                [
+                    dict(
+                        family=g["opening"]["cluster"],
+                        id=g["opening"]["id"],
+                        samples=[
+                            dict(ply=s["ply"], key=s["key"]) for s in g["samples"]
+                        ],
+                    )
+                    for g in saved["games"]
+                ],
             )
             counts = {k: v for k, v in counts.items() if k in ("games", "samples")}
         common.save(
@@ -314,6 +329,18 @@ def audit(store, cfg, work):
                     scores["depth_gain"].append(
                         lab["deep"]["depth"] - lab["shallow"]["depth"]
                     )
+                for left, right in (
+                    ("learned16", "classical16"),
+                    ("shallow", "learned16"),
+                ):
+                    if finite(lab[left]) and finite(lab[right]):
+                        cp, cq = lab[left]["score"], lab[right]["score"]
+                        a, b = probability(cp), probability(cq)
+                        prefix = left + "_minus_" + right
+                        scores[prefix + "_absolute_cp"].append(abs(cp - cq))
+                        scores[prefix + "_probability_mse"].append((a - b) ** 2)
+                        z = row["result_to_move"]
+                        scores[prefix + "_brier"].append((a - z) ** 2 - (b - z) ** 2)
                 if finite(lab["learned16"]) and finite(lab["shallow"]):
                     scores["depth16_effect_cp"].append(
                         lab["shallow"]["score"] - lab["learned16"]["score"]

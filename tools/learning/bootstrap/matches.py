@@ -380,6 +380,7 @@ def run(store, cfg, work, index, evidence):
             if observer and observer.advance():
                 break
             pair = []
+            game_work = []
             prefix = f"matches/{cfg['series']}/{cfg['candidate']}/{i:05}"
             for swap in (False, True):
                 r = game(
@@ -394,6 +395,8 @@ def run(store, cfg, work, index, evidence):
                     environment,
                 )
                 pair.append(r['score'])
+                if cfg.get('study_telemetry'):
+                    game_work.append(dict(swapped=swap, players=r['telemetry'], flag=r['flag_review'],score=r['score']))
             score = None if None in pair else sum(pair) / 2
             result = dict(
                 configuration_sha256=series_id,
@@ -403,6 +406,8 @@ def run(store, cfg, work, index, evidence):
                 scores=pair,
                 pair_score=score,
             )
+            if cfg.get('study_telemetry'):
+                result['game_work'] = game_work
             assets.put(evidence, f'{prefix}/pair.json', encode(result))
             rows.append(result)
             print(json.dumps(dict(pair=i, series=cfg['series'])), flush=True)

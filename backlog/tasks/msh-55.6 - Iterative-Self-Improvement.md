@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T11:52:00Z'
+updated_date: '2026-12-05T12:02:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -153,4 +153,6 @@ The blind reservation uses actual replayed historical inputs and canonical clust
 Reservation complete on one C3. Frozen 96 width, 384 development, 96 attribution, 256 diagnostic and 256 fresh test families plus 3,200 formal structural reservations. All 1,600 required old seeded roots were eligible. Replayed 1,065,719 original input observations. Prior diagnostic exposure affects 139 validation cohort families only. Corrected completed-depth teacher verified against UCI. Thirty focused tests passed. Next on codex/msh-55.6-self-improvement: width-128 scalar expansion and the matched supplier prefix. Reservation/build spend conservatively below $0.35; full development estimate $12.81, cap $18.
 
 Width-128 expanded training started on Iowa C3 from e08e1a4a/7940 with the verified reservations. Supplier joins the published extension train/validation rows to game and ply. New F1 positions and scores use the ordinary mover and completed-depth teacher. Next on codex/msh-55.6-self-improvement: time both archived relabeling and fresh play on the first 128 matched families before scaling.
+
+All 2,048 frozen archive games yielded 32,135 eligible histories. Width reached epoch 100 on its scheduled continuation. Independent review replayed the first 16 archived and learned games with their mover-relative outcomes and all five audit conditions. Implemented matched control schedule, score-blind structural exclusion, equal-time move ranking and 60+0.6 candidate/F1 staging on codex/msh-55.6-self-improvement. Pilot costs/next supplier slice under review; formal targets remain sealed.
 <!-- SECTION:NOTES:END -->

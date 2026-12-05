@@ -1,0 +1,266 @@
+"""Admit same-role histories, match per-family counts, and freeze the common classical anchor."""
+
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+import gzip
+import subprocess
+from tools.experiments.core import decode
+from tools.learning import assets, generate, network
+from tools.learning.bootstrap import catalog, matches, pv_data as pv, pv_labels
+from . import common, supply
+
+
+def successors(banks, engine=matches.ENGINE):
+    # The regular rules shell enumerates all legal successors, before any candidate chooses.
+    roots = list(banks)
+    out = set()
+    for part in generate.batches(roots, 128):
+        command = []
+        for r in part:
+            command.extend(
+                ["position startpos", "move " + " ".join(r["moves"]), "legal"]
+            )
+        result = subprocess.run(
+            [engine, "--game", "chess", "shell"],
+            input="\n".join(command + ["quit"]) + "\n",
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        replies = [
+            line.split()
+            for line in result.stdout.splitlines()
+            if line.startswith("legal ")
+        ]
+        for op, (_, count, *moves) in zip(part, replies, strict=True):
+            if len(moves) != int(count) or not moves:
+                raise ValueError("invalid admitted opening")
+            out.update(catalog.identities({"moves": op["moves"] + [m]} for m in moves))
+    return out
+
+
+def role_match(role, historical, known_old, self_play):
+    if role == "train":
+        return historical == 0 or historical == pv.TRAIN
+    # The older labels combine original validation and nontraining exposures in PROTECTED.
+    # A self-play hash may rejoin it only when this specific archived validation row proves its role.
+    return historical == 0 or (
+        historical == pv.PROTECTED and (not self_play or known_old)
+    )
+
+
+def assemble(store, cfg, work):
+    original = common.fetch(store, cfg["original"])
+    res = common.fetch(store, cfg["reservation"])
+    dirs = common.fetch(store, cfg["anchors"])
+    choice = common.fetch(store, cfg["choice"])
+    if (
+        choice["prefix"]
+        or choice["original"] != cfg["original"]
+        or original["reservation"] != cfg["reservation"]
+    ):
+        raise ValueError("wrong teacher or reservation")
+    old_store = common.original()
+    historical = decode(old_store.get(pv.PREFIX + "/reservation.json"))
+    roles = pv_labels.inputs(old_store, historical["aliases"])
+    blocked = set(common.fetch(store, res["protected"]))
+    bank_children = {}
+    for role, ref in res["banks"].items():
+        bank_children[role] = successors(common.fetch(store, ref))
+        blocked.update(bank_children[role])
+    sealed = set()
+    test = common.fetch(store, res["banks"]["test"])
+    sealed_rows = []
+    for i in range(0, 256, supply.SHARD):
+        aliases = decode(
+            gzip.decompress(store.get(supply.candidate_key("sealed-aliases", i)))
+        )
+        if [r["family"] for r in aliases] != [
+            r["family"] for r in test[i : i + supply.SHARD]
+        ]:
+            raise ValueError("sealed projection has the wrong families")
+        sealed_rows.extend(aliases)
+    owners = defaultdict(set)
+    for row in sealed_rows:
+        for s in row["samples"]:
+            owners[s["key"]].add(row["family"])
+    # Sealed examples must also be novel with respect to the qualified model's ancestry.
+    # A test game may contain its own reserved root or child. Exclude these conservatively.
+    keep = []
+    sealed_skip = Counter()
+    for row in sealed_rows:
+        saved = []
+        for s in row["samples"]:
+            k = s["key"]
+            if k in sealed or len(owners[k]) != 1:
+                sealed_skip["duplicate_or_cross_family"] += 1
+            elif k in blocked or bytes.fromhex(k) in roles:
+                sealed_skip["historical_or_reserved"] += 1
+            else:
+                saved.append(s)
+            sealed.add(k)
+        keep.append(dict(family=row["family"], id=row["id"], samples=saved))
+    sealed_ref = common.save(
+        store, "study/sealed-admitted.json.gz", dict(families=keep, counts=sealed_skip)
+    )
+    blocked.update(sealed)
+    cohort = common.fetch(store, res["cohort"])
+    # Scan both populations before admitting either. Duplicate vectors keep one role/family.
+    identities = defaultdict(set)
+    by_family = {}
+    receipts = []
+    for i in range(0, 2048, supply.SHARD):
+        pair = {}
+        for pop in ("old", "self"):
+            receipt = decode(
+                gzip.decompress(store.get(supply.candidate_key(pop + "-work", i)))
+            )["ref"]
+            receipts.append(receipt)
+            loaded = common.fetch(store, receipt)
+            source = loaded["source"]
+            if (
+                source["source"],
+                source["reservation"],
+                source["model"],
+                source["index"],
+                source["mode"],
+            ) != (cfg["original"], cfg["reservation"], common.MODEL, i, pop):
+                raise ValueError("supplier provenance mismatch")
+            if pop == "self" and source["tier"] != choice["tier"]:
+                raise ValueError("incorrect self-play teacher")
+            pair[pop] = loaded["games"]
+            if [r["opening"] for r in pair[pop]] != cohort[i : i + supply.SHARD] or [
+                r["index"] for r in pair[pop]
+            ] != list(range(i, i + supply.SHARD)):
+                raise ValueError("wrong identity/order in a matched shard")
+        for a, b in zip(pair["old"], pair["self"], strict=True):
+            op = a["opening"]
+            if op != b["opening"] or op["cluster"] in by_family:
+                raise ValueError("mismatched study family")
+            by_family[op["cluster"]] = (op, a["samples"], b["samples"])
+            for sample in a["samples"] + b["samples"]:
+                key = generate.input_key(sample["inputs"]).hex()
+                if key != sample["key"]:
+                    raise ValueError("invalid sample alias")
+                identities[key].add((op["role"], op["cluster"]))
+    counts = Counter()
+    study = []
+    for fam, (op, old, fresh) in by_family.items():
+        known = {s["key"] for s in old}
+        pools = []
+        for is_self, rows in ((False, old), (True, fresh)):
+            samples = []
+            seen = set()
+            for s in rows:
+                k = s["key"]
+                reason = None
+                labels = ("selected",) if is_self else ("deep", "shallow")
+                if k in blocked:
+                    reason = "protected"
+                elif len(identities[k]) > 1:
+                    reason = "cross_family"
+                elif k in seen:
+                    reason = "within_game_duplicate"
+                elif not role_match(
+                    op["role"], roles.get(bytes.fromhex(k), 0), k in known, is_self
+                ):
+                    reason = "historical_other_role"
+                elif not all(supply.finite(s["labels"][name]) for name in labels):
+                    reason = "unusable_teacher"
+                if reason:
+                    counts[f"{op['role']}-{'self' if is_self else 'old'}-{reason}"] += 1
+                else:
+                    seen.add(k)
+                    samples.append(
+                        dict(
+                            inputs=s["inputs"],
+                            key=k,
+                            ply=s["ply"],
+                            outcome=s["result_to_move"],
+                            phase="early"
+                            if len(s["inputs"][0]) > 24
+                            else "middle"
+                            if len(s["inputs"][0]) > 12
+                            else "late",
+                            scores={name: s["labels"][name]["score"] for name in labels}
+                            | ({} if is_self else {"classical": s["teacher_cp"]}),
+                        )
+                    )
+            pools.append(
+                sorted(samples, key=lambda r: common.rank("matched", fam, r["ply"]))
+            )
+        n = min(map(len, pools))
+        if n == 0:
+            counts[op["role"] + "-empty_family"] += 1
+        for first, second in zip(pools[0][:n], pools[1][:n], strict=True):
+            study.append(
+                dict(
+                    cluster=fam,
+                    role=op["role"],
+                    source=op["source"],
+                    id=op["id"],
+                    old=first,
+                    self_play=second,
+                )
+            )
+    refs = {}
+    for role in ("train", "validation"):
+        rows = [r for r in study if r["role"] == role]
+        refs[role] = common.save(store, "study/" + role + ".json.gz", rows)
+    # Avoid counting any study history in the shared half of the training mix.
+    seen = set(identities) | blocked
+    remote = assets.cloud(network.GAME, network.PROFILE)
+    anchor = []
+    anchor_refs = []
+
+    def flush():
+        anchor_refs.append(
+            common.save(
+                store, f"study/anchor/{len(anchor_refs):04}.json.gz", list(anchor)
+            )
+        )
+        anchor.clear()
+
+    for identity, manifest in pv.lineage(remote).items():
+        for r in pv.verified_rows(remote, manifest, identity, "train"):
+            if r["family"] not in dirs:
+                continue
+            k = generate.input_key(r["inputs"])
+            if k.hex() in seen or roles[k] != pv.TRAIN:
+                continue
+            seen.add(k.hex())
+            anchor.append(
+                dict(
+                    inputs=r["inputs"],
+                    cp=r["teacher_cp"],
+                    outcome=r["result_to_move"],
+                    cluster=dirs[r["family"]],
+                )
+            )
+            counts["anchors"] += 1
+            if len(anchor) == 16384:
+                flush()
+    if anchor:
+        flush()
+    return common.save(
+        store,
+        "study/corpus.json",
+        dict(
+            data=refs,
+            anchors=anchor_refs,
+            counts=counts,
+            choice=cfg["choice"],
+            source=cfg["original"],
+            suppliers=receipts,
+            reservation=cfg["reservation"],
+            sealed_aliases=len(sealed),
+            sealed_projection=sealed_ref,
+            assigned={
+                role: dict(
+                    rows=len(v := [r for r in study if r["role"] == role]),
+                    families=len({r["cluster"] for r in v}),
+                )
+                for role in ("train", "validation")
+            },
+        ),
+    )

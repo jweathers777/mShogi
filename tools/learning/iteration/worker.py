@@ -51,6 +51,26 @@ def main():
             from . import supply
 
             result = supply.collect(store, cfg, work, index)
+        elif cfg["operation"] == "width-native" and cfg["tasks"] == 1:
+            from . import diagnostics
+
+            result = diagnostics.width(store, cfg, work)
+        elif cfg["operation"] == "assemble" and cfg["tasks"] == 1:
+            from . import corpus
+
+            result = corpus.assemble(store, cfg, work)
+        elif cfg["operation"] in ("control-fit", "study-fit"):
+            from . import fit
+
+            result = fit.run(store, cfg, work, index)
+        elif cfg["operation"] == "panel":
+            from . import panel
+
+            result = panel.collect(store, cfg, work, index)
+        elif cfg["operation"] == "select" and cfg["tasks"] == 1:
+            from . import panel
+
+            result = panel.select(store, cfg, work)
         elif cfg["operation"] == "clock":
             from . import clock
 

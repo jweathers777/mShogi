@@ -77,3 +77,90 @@ class LearnedSupplierTests(unittest.TestCase):
         self.assertEqual(inputs[-1], transposed)
         with self.assertRaisesRegex(ValueError, "increase"):
             native.encode_trajectories([({"moves": []}, moves, [4, 2])])
+
+
+class StudyTests(unittest.TestCase):
+    def test_stratified_temporal_positions_and_probability_match_training(self):
+        import torch
+        from tools.learning import trainer
+        from tools.learning.iteration import supply
+
+        rows = [dict(ply=i * 2) for i in range(64)]
+        first = supply.sample(rows, "family")
+        self.assertEqual(len(first), 16)
+        self.assertEqual([r["ply"] // 8 for r in first], list(range(16)))
+        self.assertEqual(first, supply.sample(rows[::-1], "family"))
+        for cp in (-800, -15, 0, 180, 1200):
+            self.assertAlmostEqual(
+                supply.probability(cp),
+                float(trainer._soft_labels(torch.tensor(cp, dtype=torch.float64))),
+            )
+
+    def test_historical_aliases_and_matched_recipes(self):
+        from tools.learning.bootstrap import pv_data as roles
+        from tools.learning.iteration import corpus, fit, supply
+
+        for bit in (roles.SEALED, roles.MONITOR, roles.TRAIN | roles.PROTECTED):
+            for split in ("train", "validation"):
+                self.assertFalse(corpus.role_match(split, bit, True, True))
+        self.assertFalse(corpus.role_match("validation", roles.PROTECTED, False, True))
+        self.assertTrue(corpus.role_match("validation", roles.PROTECTED, True, True))
+        self.assertTrue(corpus.role_match("train", roles.TRAIN, True, True))
+        self.assertEqual(len(fit.recipes(supply.SHALLOW)), 6)
+        self.assertEqual(len(fit.recipes(supply.DEEP)), 7)
+
+    def test_dual_model_clock_manifest_and_swapped_colors(self):
+        from tools.learning.bootstrap import matches, decision
+        from tools.experiments.core import encode
+        from tools.learning.tests.test_bootstrap import Evidence
+
+        store, evidence = Evidence(), Evidence()
+        for name in ("descendant", "qualified"):
+            store["fits/" + name + ".json"] = encode(dict(run=dict(model_id=name)))
+        store["baseline.json"] = encode(
+            dict(settings=dict(evaluator="classical", binary_sha256="engine"))
+        )
+        cfg = dict(
+            image="phase",
+            series="width",
+            openings_sha256="bank",
+            slots=2,
+            opponent="qualified",
+        )
+        players = [
+            dict(model_identity=n, model_sha256=n, executable_sha256="engine")
+            for n in ("descendant", "qualified")
+        ]
+        op = dict(id="human-0", family="one", moves=[])
+        controls = matches.config("test", op, players, False)
+        self.assertEqual(
+            matches.config("test", op, players, True)["engines"], players[::-1]
+        )
+
+        def record():
+            evidence["matches/width/descendant/configuration.json"] = encode(
+                dict(
+                    partition="width",
+                    candidate="descendant",
+                    openings_sha256="bank",
+                    slots=2,
+                    image="phase",
+                    config=controls,
+                )
+            )
+
+        args = store, evidence, {"width": [op]}, cfg, "descendant", 0, 0, "width"
+        record()
+        self.assertEqual(decision.read_pairs(*args), [])
+        for player, field in [
+            (0, "executable_sha256"),
+            (1, "executable_sha256"),
+            (0, "model_sha256"),
+            (1, "model_identity"),
+        ]:
+            original = players[player][field]
+            players[player][field] = "wrong"
+            record()
+            with self.assertRaisesRegex(ValueError, "both registered"):
+                decision.read_pairs(*args)
+            players[player][field] = original

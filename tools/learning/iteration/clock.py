@@ -1,12 +1,12 @@
 """One width comparison and the locked descendant's practical development games."""
 
 import math
-from statistics import mean, variance
+from statistics import mean, median, variance
 from tools.experiments.core import decode, encode, digest
 from tools.experiments.gcp import GCSStore
-from tools.learning import assets, lifecycle
+from tools.learning import assets
 from tools.learning.bootstrap import decision, matches
-from . import common
+from . import common, diagnostics
 
 
 def arm(store, name, run):
@@ -30,29 +30,25 @@ def plan(store, cfg, work):
     rows = common.fetch(store, reservation["banks"][part])
     catalog = {part: rows}
     catalog_ref = common.save(store, f"clocks/catalog-{part}.json.gz", catalog)
-    old = common.original()
-    baseline = decode(old.get("baseline.json"))
-    if (
-        baseline["id"] != common.CLASSICAL
-        or baseline["settings"]["binary_sha256"] != common.CLASSICAL_BINARY
-    ):
-        raise ValueError("wrong baseline")
-    assets.put(store, "baseline.json", encode(baseline))
-    record = lifecycle.read_generation(work, common.F1, lifecycle.store())
-    model = record["model"]
-    if model["sha256"] != common.MODEL:
-        raise ValueError("wrong F1 export")
-    opponent = arm(
-        store,
-        "qualified-f1",
-        dict(model_id=model["sha256"], export_id=model["export_id"]),
-    )
+    opponent = diagnostics.install_baseline(store, work)
     if stage == "width":
+        native = common.fetch(store, cfg["native"])
         run = common.fetch(store, cfg["selection"])["run"]
+        if (
+            cfg["selection"]["key"],
+            cfg["native"]["key"],
+            native["selection"],
+            native["run"],
+            run["checkpoint_step"],
+        ) != ("width/pointwise.json", "width/native.json", cfg["selection"], run, 2048):
+            raise ValueError("width clock does not match verified native adaptation")
         name = arm(store, "width-128-pointwise", run)
     else:
         lock = common.fetch(store, cfg["selection"])
-        if lock["status"] != "locked":
+        if (
+            cfg["selection"]["key"] != "study/selection.json"
+            or lock["status"] != "locked"
+        ):
             raise ValueError("no eligible learned-data finalist")
         run = lock["finalist"]
         name = arm(store, "learned-finalist", run)
@@ -63,18 +59,35 @@ def plan(store, cfg, work):
             raise ValueError("second block was not earned")
         if stage in ("classical", "attribution"):
             screen = common.fetch(store, cfg["pass"])
-            if screen["action"] != "pass" or screen["selection"] != cfg["selection"]:
+            if (
+                cfg["pass"]["key"] not in ("clocks/first.json", "clocks/second.json")
+                or screen["action"] != "pass"
+                or screen["selection"] != cfg["selection"]
+            ):
                 raise ValueError("regression requires a passing locked finalist")
             opponent = (
                 "classical"
                 if stage == "classical"
                 else arm(store, "matched-old-control", lock["control"])
             )
+    if stage == "classical":
+        primary = decode(store.get("clocks/first.json"))
+        if primary["selection"] != cfg["selection"]:
+            raise ValueError("wrong common family bank")
+        by_id = {
+            r["id"]: r
+            for r in rows + common.fetch(store, reservation["banks"]["spares"])
+        }
+        rows[:192] = [by_id[r["opening"]] for r in primary["rows"]]
+        catalog_ref = common.save(
+            store, "clocks/catalog-common-classical.json.gz", catalog
+        )
     return catalog, dict(
         cfg,
         first=first,
         end=end,
         slots=2,
+        study_telemetry=True,
         series="msh556-" + stage,
         partition=part,
         candidate=name,
@@ -82,6 +95,79 @@ def plan(store, cfg, work):
         openings_key=catalog_ref["key"],
         openings_sha256=catalog_ref["sha256"],
     )
+
+
+def substitutions(store, cfg, series, catalog, rows):
+    """Choose replacement families by stage and within-source order only."""
+    missing = [r for r in rows if r["pair_score"] is None]
+    res = common.fetch(store, cfg["reservation"])
+    spares = common.fetch(store, res["banks"]["spares"])
+    stage = cfg["stage"]
+    number = ["width", "first", "second", "classical", "attribution"].index(stage)
+    pools = {
+        s: iter([r for r in spares if r["id"].startswith(s + "-")][number::5])
+        for s in ("human", "legal")
+    }
+    replacement = []
+    for r in missing:
+        spare = next(pools[r["opening"].split("-")[0]], None)
+        if spare is None:
+            raise ValueError("reserved same-source spare supply exhausted")
+        replacement.append(spare)
+    if not replacement:
+        raise ValueError("no technical replacement is due")
+    p = series["partition"]
+    cat = {p: replacement}
+    ref = common.save(store, "clocks/replacements-" + stage + ".json.gz", cat)
+    return (
+        cat,
+        dict(
+            series,
+            first=0,
+            end=len(replacement),
+            series=series["series"] + "-spares",
+            openings_key=ref["key"],
+            openings_sha256=ref["sha256"],
+        ),
+        missing,
+    )
+
+
+def read(store, evidence, cfg, series, catalog):
+    reader = dict(series, match_image=cfg["match_image"])
+    return decision.read_pairs(
+        store,
+        evidence,
+        catalog,
+        reader,
+        series["candidate"],
+        series["first"],
+        series["end"],
+        series["partition"],
+    )
+
+
+def telemetry(rows):
+    by_player = []
+    for p in (0, 1):
+        observations = [
+            x for r in rows for game in r["game_work"] for x in game["players"][p]
+        ]
+        by_player.append(
+            dict(
+                searches=len(observations),
+                nodes=sum(x[1] for x in observations),
+                median_depth=median(x[0] for x in observations)
+                if observations
+                else None,
+                flags=sum(
+                    bool(game["flag"] and game["score"] == p)
+                    for r in rows
+                    for game in r["game_work"]
+                ),
+            )
+        )
+    return by_player
 
 
 def summarize(store, cfg, work):
@@ -99,15 +185,21 @@ def summarize(store, cfg, work):
         series["end"],
         series["partition"],
     )
+    if any(r["pair_score"] is None for r in rows):
+        cat, spare_series, missing = substitutions(store, cfg, series, catalog, rows)
+        spares = read(store, evidence, cfg, spare_series, cat)
+        if any(r["pair_score"] is None for r in spares):
+            raise ValueError("unscored replacement requires technical review")
+        by_index = {
+            r["i"]: dict(v, replaces=r["opening"], i=r["i"])
+            for r, v in zip(missing, spares, strict=True)
+        }
+        rows = [by_index.get(r["i"], r) for r in rows]
     if stage == "second":
         before = decode(store.get("clocks/first.json"))
         if before["selection"] != cfg["selection"] or before["action"] != "continue":
             raise ValueError("first block lock changed")
         rows = before["rows"] + rows
-    if any(r["pair_score"] is None for r in rows):
-        raise ValueError(
-            "unscored technical pair: verify the reports and apply same-source replacement"
-        )
     strata = {
         s: [r for r in rows if r["opening"].startswith(s + "-")]
         for s in ["human", "legal"]
@@ -137,7 +229,10 @@ def summarize(store, cfg, work):
             interval=[score - 1.959964 * se, score + 1.959964 * se],
             selection=cfg["selection"],
             overall=decision.strength(rows),
-            sources={s: decision.strength(a) for s, a in strata.items()},
+            sources={
+                s: dict(decision.strength(a), engines=telemetry(a))
+                for s, a in strata.items()
+            },
             rows=rows,
             settings=reader_cfg,
         ),
@@ -146,5 +241,8 @@ def summarize(store, cfg, work):
 
 
 def run(store, cfg, work, index):
-    _, series = plan(store, cfg, work)
+    cat, series = plan(store, cfg, work)
+    if cfg.get("replacements"):
+        parents = read(store, GCSStore(common.EVIDENCE), cfg, series, cat)
+        _, series, _ = substitutions(store, cfg, series, cat, parents)
     return matches.run(store, series, work, index, GCSStore(common.EVIDENCE))

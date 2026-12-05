@@ -32,6 +32,23 @@ def main():
             from .openings import reserve
 
             result = reserve(store, cfg, work)
+        elif (
+            cfg["operation"] in ("width-scalar", "width-pointwise")
+            and cfg["tasks"] == 1
+        ):
+            from . import width
+
+            result = (
+                width.scalar if cfg["operation"] == "width-scalar" else width.pointwise
+            )(store, cfg, work)
+        elif cfg["operation"] == "clock":
+            from . import clock
+
+            result = clock.run(store, cfg, work, index)
+        elif cfg["operation"] == "clock-result" and cfg["tasks"] == 1:
+            from . import clock
+
+            result = clock.summarize(store, cfg, work)
         else:
             raise ValueError("unknown development operation")
     print(encode(result).decode(), flush=True)

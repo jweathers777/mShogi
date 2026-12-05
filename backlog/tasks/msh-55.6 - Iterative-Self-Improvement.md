@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T11:41:00Z'
+updated_date: '2026-12-05T11:48:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -149,4 +149,6 @@ Verified F1 and classical by retrieval, all three dataset manifests, and four ar
 Before labeling, review identified the engine can retain a partial root score on node exhaustion. Teacher jobs now reproduce the last completed depth separately and count its work; normal self-play still takes the ordinary engine action. A fresh UCI comparison verified six moves on both sides and 12 completed labels. The historical diagnostic/played-input projection covered 174,306 aliases, including every formal and overshoot game. First Linux binding build succeeded. Next on codex/msh-55.6-self-improvement: reserve new banks with structural replay, then launch the width and common-history data jobs. No formal/test scoring.
 
 The blind reservation uses actual replayed historical inputs and canonical clusters. Prior PV diagnostic families can remain in their original validation role only, with overlap reported; fresh development/test families are disjoint. Reserve-only worker uses structural encoding and frozen classical balance screening. Next on codex/msh-55.6-self-improvement: commit banks before training begins.
+
+Reservation complete on one C3. Frozen 96 width, 384 development, 96 attribution, 256 diagnostic and 256 fresh test families plus 3,200 formal structural reservations. All 1,600 required old seeded roots were eligible. Replayed 1,065,719 original input observations. Prior diagnostic exposure affects 139 validation cohort families only. Corrected completed-depth teacher verified against UCI. Thirty focused tests passed. Next on codex/msh-55.6-self-improvement: width-128 scalar expansion and the matched supplier prefix. Reservation/build spend conservatively below $0.35; full development estimate $12.81, cap $18.
 <!-- SECTION:NOTES:END -->

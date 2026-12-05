@@ -28,7 +28,7 @@ def physical_cpus():
     return list(cores.values())
 
 
-def stage_players(store, work, name):
+def stage_players(store, work, name, opponent='classical'):
     record = decode(store.get('baseline.json'))
     classical = dict(
         path=ENGINE,
@@ -40,22 +40,24 @@ def stage_players(store, work, name):
     )
     if file_hash(ENGINE) != record['settings']['binary_sha256']:
         raise ValueError('frozen baseline executable changed')
-    if name == 'classical':
-        return [classical, classical]
-    fit = decode(store.get(f'fits/{name}.json'))['run']
-    model = fit['model_id']
-    _, data = lifecycle.read_model_export(work, model, fit['export_id'], lifecycle.store())
-    folder = work / 'models'
-    folder.mkdir(exist_ok=True)
-    path = folder / (model + '.nnue')
-    path.write_bytes(data)
-    candidate = dict(
-        classical,
-        options=[dict(name='Hash', value='64'), dict(name='ChessEvaluator', value=model)],
-        model_identity=model,
-        model_path=str(path),
-    )
-    return [candidate, classical]
+    def stage(label):
+        if label == 'classical':
+            return classical
+        fit = decode(store.get(f'fits/{label}.json'))['run']
+        model = fit['model_id']
+        _, data = lifecycle.read_model_export(work, model, fit['export_id'], lifecycle.store())
+        folder = work / 'models'
+        folder.mkdir(exist_ok=True)
+        path = folder / (model + '.nnue')
+        path.write_bytes(data)
+        return dict(
+            classical,
+            options=[dict(name='Hash', value='64'), dict(name='ChessEvaluator', value=model)],
+            model_identity=model,
+            model_path=str(path),
+        )
+
+    return [stage(name), stage(opponent)]
 
 
 def config(label, opening, players, swap, nodes=None):
@@ -338,7 +340,7 @@ def run(store, cfg, work, index, evidence):
     count = cfg['slots']
     if not 1 <= count <= len(cpus):
         raise ValueError('requested clock density exceeds exposed physical cores')
-    players = stage_players(store, work, cfg['candidate'])
+    players = stage_players(store, work, cfg['candidate'], cfg.get('opponent', 'classical'))
     environment = dict(
         image=cfg['image'], slots=count, runner_sha256=file_hash(RUNNER), partition=cfg['partition']
     )

@@ -184,6 +184,13 @@ For a standalone console, point `MSHOGI_MODEL_DIR` at the
 [bundled models directory](../../desktop/src-tauri/models/), or copy the
 digest-named file beside the console as described above.
 
+The first qualified generation is `36c869f30eae4658a6a36894f7ecb75c66726e28d79a2d1d67d716d50889efbb`.
+Use `fetch-generation` with that ID to retrieve its match, model export,
+checkpoint and datasets. Its frozen classical predecessor is
+`33cf3c461b847826f3b4b0eb22d36f503b0f2677680c6ab253bb9ef4e28b4dfe`.
+Use these two immutable generations as regression opponents for later Chess
+learning campaigns.
+
 - In the Chess shell, use `evaluator <sha256>`, then `eval` or
   `search <depth> <nodes>`. Use `evaluator classical` to switch back.
 - In UCI, use `setoption name ChessEvaluator value <sha256>`.

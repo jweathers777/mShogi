@@ -119,6 +119,41 @@ pub fn search(
         .map_err(|e| e.to_string())
 }
 
+pub fn judgment(opening: &Opening, depth: u16, nodes: u64, evaluator: &Evaluator) -> Result<Value> {
+    let game = opening.replay()?;
+    let bounded = search(&game, nodes, depth, 4, evaluator)?;
+    // The playing engine can retain a partial root move on node exhaustion. Only a
+    // completely searched iteration is an admissible training target.
+    let bounded_nodes = bounded.nodes;
+    let bounded_score = bounded.score;
+    let mut replay_nodes = 0;
+    let result = if bounded.status == SearchStatus::NodeLimit && bounded.completed_depth > 0 {
+        let complete = search(&game, nodes, bounded.completed_depth, 4, evaluator)?;
+        if complete.status != SearchStatus::Complete
+            || complete.completed_depth != bounded.completed_depth
+        {
+            return Err("completed teacher iteration did not reproduce".into());
+        }
+        replay_nodes = complete.nodes;
+        complete
+    } else {
+        bounded
+    };
+    let (kind, action) = match result.decision {
+        Some(SearchDecision::Choose(SearchChoice::Move(m))) if result.completed_depth > 0 => {
+            ("move", Some(m.to_string()))
+        }
+        Some(SearchDecision::Choose(SearchChoice::Claim(_))) => ("claim", None),
+        Some(SearchDecision::Finished(_)) => ("terminal", None),
+        _ => ("incomplete", None),
+    };
+    Ok(json!({
+        "evaluator":evaluator.identity(), "kind":kind, "action":action, "depth":result.completed_depth,
+        "nodes":bounded_nodes, "bounded_score":bounded_score, "replay_nodes":replay_nodes, "score":result.score,
+        "mate":result.score.is_some_and(|cp|cp.abs()>=MATE_BOUND), "inputs":chess_features::encode(game.position())
+    }))
+}
+
 fn quiet(position: &Position, action: Action) -> bool {
     action.promotion.is_none()
         && position.piece_at(action.to).is_none()

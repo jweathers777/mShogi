@@ -86,23 +86,32 @@ fn judge_roots<'py>(
     model: &[u8],
     sha256: &str,
 ) -> PyResult<Bound<'py, PyAny>> {
-    use mshogi_search::{
-        alphabeta::MATE_BOUND,
-        search::{SearchChoice, SearchDecision},
-    };
-    use serde_json::json;
-    let requests: Vec<(chess::Opening, u16, u64)> = depythonize(requests).map_err(invalid)?;
     let evaluator = chess::learned(model, sha256).map_err(invalid)?;
-    let rows = py.detach(|| requests.iter().map(|(op,depth,nodes)| {
-        let game=op.replay()?;
-        let result=chess::search(&game,*nodes,*depth,4,&evaluator)?;
-        let (kind,action)=match result.decision {
-            Some(SearchDecision::Choose(SearchChoice::Move(m))) => ("move",Some(m.to_string())),
-            Some(SearchDecision::Choose(SearchChoice::Claim(_))) => ("claim",None),
-            Some(_) => ("terminal",None), None => ("incomplete",None),
-        };
-        Ok(json!({"evaluator":evaluator.identity(),"kind":kind,"action":action,"depth":result.completed_depth,"nodes":result.nodes,"score":result.score,"mate":result.score.is_some_and(|cp|cp.abs()>=MATE_BOUND),"inputs":mshogi_search::chess_features::encode(game.position())}))
-    }).collect::<chess::Result<Vec<_>>>()).map_err(invalid)?;
+    judge_with(py, requests, evaluator)
+}
+
+#[pyfunction]
+fn judge_classical_roots<'py>(
+    py: Python<'py>,
+    requests: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    judge_with(py, requests, Default::default())
+}
+
+fn judge_with<'py>(
+    py: Python<'py>,
+    requests: &Bound<'py, PyAny>,
+    evaluator: mshogi_search::chess_model::Evaluator,
+) -> PyResult<Bound<'py, PyAny>> {
+    let requests: Vec<(chess::Opening, u16, u64)> = depythonize(requests).map_err(invalid)?;
+    let rows = py
+        .detach(|| {
+            requests
+                .iter()
+                .map(|(op, depth, nodes)| chess::judgment(op, *depth, *nodes, &evaluator))
+                .collect::<chess::Result<Vec<_>>>()
+        })
+        .map_err(invalid)?;
     pythonize(py, &rows).map_err(invalid)
 }
 
@@ -136,6 +145,7 @@ fn mshogi_learning(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(generate_games, m)?)?;
     m.add_function(wrap_pyfunction!(learned_games, m)?)?;
     m.add_function(wrap_pyfunction!(judge_roots, m)?)?;
+    m.add_function(wrap_pyfunction!(judge_classical_roots, m)?)?;
     m.add_function(wrap_pyfunction!(encode_trajectories, m)?)?;
     Ok(())
 }

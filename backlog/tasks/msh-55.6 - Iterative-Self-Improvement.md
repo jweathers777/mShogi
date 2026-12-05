@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T11:32:00Z'
+updated_date: '2026-12-05T11:40:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -145,4 +145,6 @@ Handoff on codex/msh-55.6-self-improvement. John requested a cost-effective camp
 John approved the US$18 incremental development proposal at 8993263 and requested execution through its development decision. Keep formal qualification and promotion for separate approval. Current development compute $0, active $0, expected full path $12.81, combined stress $17.23. On codex/msh-55.6-self-improvement the next step is to verify the retained suppliers, reserve the fresh banks and prepare the generation, width and opponent workers.
 
 Verified F1 and classical by retrieval, all three dataset manifests, and four archived checkpoints by re-export. February 2013 archive checksum matched; 16,384 hash-selected games supplied 15,765 distinct 16-ply prefixes. The approved manifest and coordinates are in learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-v1/. Implemented model-verified self-play on both colors, deferred labeling, explicit teacher queries and structural replay. Three supplier fixtures passed. Next on codex/msh-55.6-self-improvement: build the pinned Linux binding, freeze the disjoint banks, then run width convergence and the matched data prefix. No Batch spend yet.
+
+Before labeling, review identified the engine can retain a partial root score on node exhaustion. Teacher jobs now reproduce the last completed depth separately and count its work; normal self-play still takes the ordinary engine action. A fresh UCI comparison verified six moves on both sides and 12 completed labels. The historical diagnostic/played-input projection covered 174,306 aliases, including every formal and overshoot game. First Linux binding build succeeded. Next on codex/msh-55.6-self-improvement: reserve new banks with structural replay, then launch the width and common-history data jobs. No formal/test scoring.
 <!-- SECTION:NOTES:END -->

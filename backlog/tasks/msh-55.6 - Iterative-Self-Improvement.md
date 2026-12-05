@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T13:59:00Z'
+updated_date: '2026-12-05T14:06:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -163,4 +163,6 @@ Width 128 completed the same 180-epoch expanded schedule and final-rate plateau 
 All 2,048 archived games/32,135 histories completed in 4.09 VM-hours of timed labeling, including completed-iteration replay. The full audit chose 524,288 nodes: +.00068465 ± .00008450 reference-MSE gain on 1,947 eligible families, +2.6545 ± .0079 plies, and −.00017314 ± .00011067 outcome Brier across 31,358 common rows in 2,040 families. All 1,977 comparable historical classical scores reproduced the original bounded score; equal-depth F1 vs classical differed by 123.4 cp in mean absolute value, with no resolved outcome-Brier difference. Six study and two sealed-only supplier tasks use the immutable full choice. The width clock is active. Latest infrastructure cost $1.14 plus small storage/ops; cap $18. Resume coordinates under jobs/, supply/ and clocks/ on codex/msh-55.6-self-improvement.
 
 Converged adapted width 128 vs qualified F1 at 60+0.6 on 96 independent C3 pairs: 51 wins, 89 draws, 52 losses, 49.74% (stratified 95% 45.06–54.41). Fresh human 47.40%, legal 52.08%; no flags or unscored games. Native replay and independent rules replay of all 192 games confirmed both exports and colors. Use width 64 for the study. Self and blind supply finished; 3,889/4,033 blind positions remain structurally admissible in 256 families, with no sealed targets read. A1ca17d adds descriptive fixed-work and paired validation contrasts after selection; all 58 local tests and the three-platform CI pass. Cost at 13:54 UTC about $2.98 infrastructure, less than $3.35 with ancillary allowance. Next on codex/msh-55.6-self-improvement: assemble the matched F1 data, run common-schedule fits and select one challenger; primary clock budget about $2.20 per 192 pairs.
+
+All 2,048 F1 games concluded: 224,430 plies, 32,261 sampled positions, eight trajectories identical to the archive, median one shared continuation ply and zero fallbacks. Dataset 29f69cd3 stores 25,385 new train and 3,581 validation observations; overlays retain 500/91 genuine inherited samples and match 25,885/3,672 rows in 1,785/255 families. Independent replay checked all game/ply links, every inherited observation and 479,962 clean anchors from 11,912 clusters. The width-64 old-data control reached its operational plateau at 8,192 updates, best at 2,048 (749dab0a). Study fits use that matched step. Cost $3.08 infrastructure through this checkpoint plus small ancillary charges. Generic repeat/stop instructions are in docs/m5/learned-evaluation.md; resume on codex/msh-55.6-self-improvement with study/fits, panel, then only the locked F1 clock screen.
 <!-- SECTION:NOTES:END -->

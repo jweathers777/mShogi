@@ -55,6 +55,10 @@ def main():
             from . import diagnostics
 
             result = diagnostics.width(store, cfg, work)
+        elif cfg["operation"] == "successors" and cfg["tasks"] == 1:
+            from . import corpus
+
+            result = corpus.materialize_successors(store, cfg, work)
         elif cfg["operation"] == "assemble" and cfg["tasks"] == 1:
             from . import corpus
 

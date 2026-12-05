@@ -39,6 +39,18 @@ def successors(banks, engine=matches.ENGINE):
     return out
 
 
+def materialize_successors(store, cfg, work):
+    res = common.fetch(store, cfg["reservation"])
+    keys = set()
+    for ref in res["banks"].values():
+        keys.update(successors(common.fetch(store, ref)))
+    return common.save(
+        store,
+        "supply/reserved-successors.json.gz",
+        dict(reservation=cfg["reservation"], keys=sorted(keys)),
+    )
+
+
 def role_match(role, historical, known_old, self_play):
     if role == "train":
         return historical == 0 or historical == pv.TRAIN
@@ -64,10 +76,10 @@ def assemble(store, cfg, work):
     historical = decode(old_store.get(pv.PREFIX + "/reservation.json"))
     roles = pv_labels.inputs(old_store, historical["aliases"])
     blocked = set(common.fetch(store, res["protected"]))
-    bank_children = {}
-    for role, ref in res["banks"].items():
-        bank_children[role] = successors(common.fetch(store, ref))
-        blocked.update(bank_children[role])
+    children = common.fetch(store, cfg["children"])
+    if children["reservation"] != cfg["reservation"]:
+        raise ValueError("wrong successor reservation")
+    blocked.update(children["keys"])
     sealed = set()
     test = common.fetch(store, res["banks"]["test"])
     sealed_rows = []

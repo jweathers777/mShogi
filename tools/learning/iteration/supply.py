@@ -304,6 +304,18 @@ def estimate(values):
 
 def audit(store, cfg, work):
     original = common.fetch(store, cfg["original"])
+    from . import corpus
+    from tools.learning.bootstrap import pv_labels
+
+    res = common.fetch(store, cfg["reservation"])
+    blocked = set(common.fetch(store, res["protected"]))
+    children = common.fetch(store, cfg["children"])
+    if children["reservation"] != cfg["reservation"]:
+        raise ValueError("wrong successor reservation")
+    blocked.update(children["keys"])
+    old = common.original()
+    prev = decode(old.get(pv_data.PREFIX + "/reservation.json"))
+    roles = pv_labels.inputs(old, prev["aliases"])
     scores = defaultdict(list)
     costs = Counter()
     for i in range(0, cfg["end"], SHARD):
@@ -317,6 +329,14 @@ def audit(store, cfg, work):
             for row in game["samples"]:
                 lab = row["labels"]
                 if "audit" not in lab:
+                    continue
+                if row["key"] in blocked or not corpus.role_match(
+                    game["opening"]["role"],
+                    roles.get(bytes.fromhex(row["key"]), 0),
+                    True,
+                    False,
+                ):
+                    costs["audit_protected"] += 1
                     continue
                 if all(finite(lab[k]) for k in ("shallow", "deep", "audit")):
                     z = row["result_to_move"]

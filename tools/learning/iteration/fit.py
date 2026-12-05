@@ -152,7 +152,7 @@ def run(store, cfg, work, index):
     remote = lifecycle.store()
     spec = dict(
         config=dict(parent_generation=common.F1, defer_test=True, width=n),
-        datasets=[convergence.DATASET, cfg["corpus"]["sha256"]],
+        datasets=[convergence.DATASET, source["dataset"]],
         corpus=cfg["corpus"],
         width_decision=cfg["width"],
         parent=parent_run,

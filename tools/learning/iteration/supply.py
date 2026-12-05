@@ -326,17 +326,26 @@ def audit(store, cfg, work):
         costs.update(report["counts"])
         costs["seconds"] += report["elapsed"]
         for game in batch["games"]:
+            paired_depth = []
+            paired_brier = []
             for row in game["samples"]:
                 lab = row["labels"]
-                if "audit" not in lab:
-                    continue
                 if row["key"] in blocked or not corpus.role_match(
                     game["opening"]["role"],
                     roles.get(bytes.fromhex(row["key"]), 0),
                     True,
                     False,
                 ):
-                    costs["audit_protected"] += 1
+                    costs["protected_samples"] += 1
+                    costs["audit_protected"] += int("audit" in lab)
+                    continue
+                if all(finite(lab[k]) for k in ("shallow", "deep")):
+                    a, b = [probability(lab[k]["score"]) for k in ("shallow", "deep")]
+                    z = row["result_to_move"]
+                    paired_brier.append((b - z) ** 2 - (a - z) ** 2)
+                    paired_depth.append(lab["deep"]["depth"] - lab["shallow"]["depth"])
+                    costs["common_pair_rows"] += 1
+                if "audit" not in lab:
                     continue
                 if all(finite(lab[k]) for k in ("shallow", "deep", "audit")):
                     z = row["result_to_move"]
@@ -376,9 +385,12 @@ def audit(store, cfg, work):
                     scores["classical_bounded_archive_delta_cp"].append(
                         row["teacher_cp"] - lab["classical16"]["bounded_score"]
                     )
+            if paired_depth:
+                scores["all_depth_gain"].append(mean(paired_depth))
+                scores["all_brier_cost"].append(mean(paired_brier))
     stats = {k: estimate(v) for k, v in scores.items()}
     gain, brier, depth = [
-        stats[k] for k in ("reference_gain", "brier_cost", "depth_gain")
+        stats[k] for k in ("reference_gain", "all_brier_cost", "all_depth_gain")
     ]
     tier = (
         DEEP

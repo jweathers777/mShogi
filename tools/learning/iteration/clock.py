@@ -4,7 +4,7 @@ import math
 from statistics import mean, median, variance
 from tools.experiments.core import decode, encode, digest
 from tools.experiments.gcp import GCSStore
-from tools.learning import assets
+from tools.learning import assets, lifecycle
 from tools.learning.bootstrap import decision, matches
 from . import common, diagnostics
 
@@ -51,6 +51,15 @@ def plan(store, cfg, work):
         ):
             raise ValueError("no eligible learned-data finalist")
         run = lock["finalist"]
+        gen = lifecycle.read_generation(work, lock["generation"], lifecycle.store())
+        if (
+            gen["parent_generation"] != common.F1
+            or gen["status"] != "candidate"
+            or gen["model"] != dict(sha256=run["model_id"], export_id=run["export_id"])
+        ):
+            raise ValueError(
+                "locked candidate generation does not match the clock participant"
+            )
         name = arm(store, "learned-finalist", run)
         if (
             stage == "second"

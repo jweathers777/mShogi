@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import gzip
 import subprocess
-from tools.experiments.core import decode
+from tools.experiments.core import decode, digest, encode
 from tools.learning import assets, generate, network
 from tools.learning.bootstrap import catalog, matches, pv_data as pv, pv_labels
 from . import common, supply
@@ -59,6 +59,56 @@ def role_match(role, historical, known_old, self_play):
     return historical == 0 or (
         historical == pv.PROTECTED and (not self_play or known_old)
     )
+
+
+def publish_self_play(remote, work, study, cohort, provenance):
+    # Existing archived positions keep their original dataset/game/ply identities.
+    # This independent standard learning asset stores the admitted new population only.
+    stage = work / "self-play-dataset"
+    stage.mkdir()
+    writers = {k: assets.Shards(stage, k) for k in assets.KINDS}
+    for op in cohort:
+        writers["openings"].add(op)
+    for row in study:
+        new = row["self_play"]
+        writers[row["role"]].add(
+            dict(
+                inputs=new["inputs"],
+                teacher_cp=new["scores"]["selected"],
+                result_to_move=new["outcome"],
+                family=row["cluster"],
+                game_id=row["id"],
+                ply=new["ply"],
+                paired_archive_dataset=provenance["archive"],
+                paired_archive_game=row["id"],
+                paired_archive_ply=row["old"]["ply"],
+            )
+        )
+    manifest = dict(
+        schema=assets.SCHEMA,
+        game=network.GAME,
+        profile=network.PROFILE,
+        encoding=network.ENCODING,
+        parents=[],
+        parent_generation=common.F1,
+        source=common.STORE,
+        provenance=provenance,
+        shards={k: v.flush() for k, v in writers.items()},
+    )
+    raw = encode(manifest)
+    identity = digest(raw)
+    assets.checked_manifest(raw, identity)
+    for shards in manifest["shards"].values():
+        for shard in shards:
+            assets.put(
+                remote,
+                identity + "/" + shard["name"],
+                (stage / shard["name"]).read_bytes(),
+            )
+    assets.put(remote, identity + "/manifest.json", raw)
+    if remote.get(identity + "/manifest.json") != raw:
+        raise ValueError("dataset manifest readback failed")
+    return identity
 
 
 def assemble(store, cfg, work):
@@ -254,11 +304,28 @@ def assemble(store, cfg, work):
                 flush()
     if anchor:
         flush()
+    provenance = dict(
+        archive=original["dataset"],
+        reservation=cfg["reservation"],
+        choice=cfg["choice"],
+        overlays=refs,
+        anchor=anchor_refs,
+        games=receipts,
+        sealed=sealed_ref,
+        test_targets=[
+            decode(gzip.decompress(store.get(supply.candidate_key("sealed-work", i))))[
+                "ref"
+            ]
+            for i in range(0, 256, supply.SHARD)
+        ],
+    )
+    canonical = publish_self_play(remote, work, study, cohort, provenance)
     return common.save(
         store,
         "study/corpus.json",
         dict(
             data=refs,
+            dataset=canonical,
             anchors=anchor_refs,
             counts=counts,
             choice=cfg["choice"],

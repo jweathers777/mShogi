@@ -273,4 +273,32 @@ def select(store, cfg, work):
             best=best,
             within_se=near,
         )
+        run = lock["finalist"]
+        remote = lifecycle.store()
+        provenance, _ = lifecycle.read_model_export(
+            work, run["model_id"], run["export_id"], remote
+        )
+        f1 = lifecycle.read_generation(work, common.F1, remote)
+        record = dict(
+            status="candidate",
+            engine_revision=f1["engine_revision"],
+            parent_generation=common.F1,
+            candidate_generation=None,
+            model=dict(sha256=run["model_id"], export_id=run["export_id"]),
+            datasets=provenance["training"]["datasets"],
+            match=None,
+            settings=dict(
+                source=common.STORE,
+                corpus=cfg["corpus"],
+                panel=expected,
+                selection=chosen,
+                training_id=run["training_id"],
+                checkpoint_step=run["checkpoint_step"],
+                optimization_parent=provenance["training"]["parent"],
+                study_image=cfg["panel_image"],
+            ),
+        )
+        lock["generation"] = lifecycle.save_generation(work, record, None, remote)
+        if lifecycle.read_generation(work, lock["generation"], remote) != record:
+            raise ValueError("candidate record failed readback")
     return common.save(store, "study/selection.json", lock)

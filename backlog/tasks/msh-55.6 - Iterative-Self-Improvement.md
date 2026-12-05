@@ -4,7 +4,7 @@ title: Iterative Self-Improvement
 status: Ready
 assignee: []
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-02T19:34:00Z'
+updated_date: '2026-12-05T06:55:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -39,4 +39,6 @@ The goal of the program is a system that keeps learning from its own engines. Th
 
 <!-- SECTION:NOTES:BEGIN -->
 MSH-55.1 design handoff. Start from the first qualified learned engine, record which self-play population, search depth and outcome blend each candidate uses, and retain prior split assignments. Obtain approval for the next campaign. Measure against the first learned generation and frozen references and promote on the equal-time test.
+
+MSH-55.5 development evidence for the next iteration: locked width-64 pointwise scored 57.97% on 182 human-opening families and 49.63% on 202 seeded-legal families, combined 53.58% against classical at 60+0.6. Source mix can change practical estimates. Keep per-source estimates and family counts alongside the combined match. Formal book families use a different book source. Width 128 has never been trained to convergence on the expanded 32,768-game corpus. Model capacity remains an open question.
 <!-- SECTION:NOTES:END -->

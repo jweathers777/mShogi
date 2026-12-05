@@ -5,11 +5,10 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-04T22:19:00Z'
+updated_date: '2026-12-05T06:55:00Z'
 labels:
   - model:large
   - effort:high
-  - needs-john
 milestone: m-5
 dependencies:
   - MSH-55.3
@@ -253,10 +252,12 @@ The label target was reached at proposal 13,530: 8,192 admitted pairs in 6,422 f
 Fresh pointwise screen, bank B 2a0b03d7, pointwise a2124a2b versus frozen 611137b at 60+0.6 on eight Iowa C3s. First 192 families/384 games: 138 W, 118 D, 128 L, 51.30% (paired descriptive 95% 47.29–55.31%). Human 57.14%; seeded 46.04%. All games replayed, no flags or spares. Lease $2.112 plus $0.754 development and builds, before small storage charges. The registered continuation is running as msh555-pv-second; count only the disjoint 192–383 block before applying the 50.72% cumulative rule. Durable first look: pv-ranking-v1/verified/screen-192.json. Keep the final test and 3,600 formal families sealed on codex/msh-55.5-classical-bootstrap.
 
 Final development decision on codex/msh-55.5-classical-bootstrap. The second 192 disjoint families scored 156W/117D/111L (55.86%). Across both fresh looks the pointwise generation ea7a9654, model a2124a2b at update 2,048, scored 294W/235D/239L against frozen classical 611137b at 60+0.6: 53.58% (paired descriptive 95% 50.81–56.36%, +24.9 Elo [5.6,44.4]). Human-prefix score 57.97% over 182 families; seeded score 49.63% over 202. Replayed all 768 games with no faults, clock losses or spare use. The 50.72% development threshold passed. Cost from Google lifecycle times was $4.99 of the $10 incremental cap before minor storage/operation charges. All 13 study jobs succeeded and no campaign VM or disk remains. The 40 real checkpoints reopened, selected exports reproduced exactly, 45 learning and 1,204 Rust tests passed, including Rust formatting/lint and three-platform learning CI. The durable decision and replayable model/data identities are at gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/bootstrap-611137b/pv-ranking-v1/verified/study-outcome.json; raw evidence is under runs/MSH-55.5/pv-ranking-v1/. Question for John: authorize one ordered 0 vs +10 Elo paired SPRT at 60+0.6 against classical, α=β=.05, first boundary after 30 pairs, at most 3,600 untouched families? Recommended separate cap $49 (measured match maximum about $39.73, a 20% allowance and $.50 support; prior projected mean about $19 at true +10). Resume at formal family zero only with approval. All 106,011 final-test rows remain sealed. Retain the untested question of width-128 convergence on the expanded corpus. No additional learner is needed before qualification.
+
+John approved the $49 incremental formal qualification of locked pointwise ea7a9654 / model a2124a2b against frozen classical 611137b. Use each ordered qualification family once, both colors at 60+0.6 on eight Iowa C3-4s, two isolated slots per VM. Stop at the first ordered 0 vs +10 Elo paired SPRT boundary after 30 scored pairs, alpha=beta=.05, or at 3,600 families. Retain all overshoot separately. The identical recent 384-pair clock screen finished within the same 500-ply and 600-second game limits for $0.011036/pair. At that rate the full bank costs $39.73, with $49 covering 20% variation and support. Forecast about 24 hours for the full bank. Open the sealed test only upon qualification. No further initial training. Resume on codex/msh-55.5-classical-bootstrap.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-The 32,768-game Chess corpus produced the epoch-38 width-64 research incumbent, which scored 49.54% on its fresh development bank. The approved $10 competing-search-lines study reused the corpus and added 8,192 checked sibling comparisons. A matched pointwise fit earned the sole practical slot. It scored 53.58% against classical on a separate fresh 384-family bank (294W/235D/239L, paired descriptive 95% 50.81–56.36%). The measured infrastructure estimate was $4.99. The fitted ranking objective improved in sample but worsened on unseen families. Width 128 has never been trained to convergence on the expanded corpus. MSH-55.5 remains In Progress pending separate approval for one formal SPRT of the locked pointwise generation. Classical remains the product evaluator. The final test and all formal families remain sealed.
+The width-64 pointwise candidate ea7a9654 reached 53.58% on 384 fresh development families. John approved its independent formal test against frozen classical at a $49 incremental cap. MSH-55.5 remains In Progress pending that result.
 <!-- SECTION:FINAL_SUMMARY:END -->

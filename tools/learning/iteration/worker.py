@@ -41,6 +41,16 @@ def main():
             result = (
                 width.scalar if cfg["operation"] == "width-scalar" else width.pointwise
             )(store, cfg, work)
+        elif cfg["operation"] in ("original", "audit") and cfg["tasks"] == 1:
+            from . import supply
+
+            result = (
+                supply.prepare if cfg["operation"] == "original" else supply.audit
+            )(store, cfg, work)
+        elif cfg["operation"] == "collect":
+            from . import supply
+
+            result = supply.collect(store, cfg, work, index)
         elif cfg["operation"] == "clock":
             from . import clock
 

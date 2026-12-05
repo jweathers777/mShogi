@@ -178,6 +178,12 @@ digest-named files. The engine verifies the file against the selected
 digest and format before searching. A missing or invalid model produces an
 error. The classical evaluator is the default.
 
+The desktop includes the first qualified Chess evaluator. Select it with the
+full model ID `a2124a2b8b00873d2a3916ed66f20d626d32d6221c744fcdb1880271b39a756b`.
+For a standalone console, point `MSHOGI_MODEL_DIR` at the
+[bundled models directory](../../desktop/src-tauri/models/), or copy the
+digest-named file beside the console as described above.
+
 - In the Chess shell, use `evaluator <sha256>`, then `eval` or
   `search <depth> <nodes>`. Use `evaluator classical` to switch back.
 - In UCI, use `setoption name ChessEvaluator value <sha256>`.
@@ -186,9 +192,8 @@ error. The classical evaluator is the default.
 - In the desktop Chess evaluator field, enter the digest and apply it.
   Clear the field to select classical evaluation. Apply verifies the resource and retires earlier work before saving the selection. The document saves the
   selection for play and analysis. Returned search observations identify
-  the evaluator that produced them. For packaging, stage the qualified
-  model as `desktop/src-tauri/models/<sha256>.nnue` before the normal
-  Tauri build. The host resolves its bundled resource directory on each
+  the evaluator that produced them. The normal Tauri build packages the digest-named files in
+  `desktop/src-tauri/models/`. The host resolves its bundled resource directory on each
   platform. `MSHOGI_MODEL_DIR` can select an installed candidate directory.
 - In an internal experiment, set a player's optional `chess_model` to the
   SHA-256. The request, resulting Chess telemetry and match report bind

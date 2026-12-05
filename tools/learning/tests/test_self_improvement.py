@@ -167,6 +167,31 @@ class StudyTests(unittest.TestCase):
 
 
 class SelfPlayDatasetTests(unittest.TestCase):
+    def test_final_teacher_metadata_replaces_deferred_pilot_settings(self):
+        from tools.learning.bootstrap import generation
+        from tools.learning.iteration import supply
+
+        raw = dict(
+            game=dict(settings=generation.settings(True, supply.SHALLOW)),
+            samples=[
+                dict(
+                    ply=8,
+                    labels={
+                        "selected": dict(depth=11, nodes=524288, replay_nodes=386121)
+                    },
+                )
+            ],
+        )
+        saved = supply.joined_game(raw, supply.DEEP)
+        self.assertEqual(
+            (saved["settings"]["teacher_nodes"], saved["settings"]["teacher_depth"]),
+            (524288, 24),
+        )
+        self.assertEqual(saved["mover_settings"]["play_nodes"], 16384)
+        self.assertEqual(saved["teacher_work"], [[8, 11, 910409]])
+        self.assertEqual(saved["teacher_replay_work"], [[8, 386121]])
+        self.assertEqual(raw["game"]["settings"]["teacher_depth"], 16)
+
     def test_published_dataset_round_trip_and_game_ply_join(self):
         import tempfile
         from tools.learning import assets, generate

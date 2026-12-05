@@ -154,6 +154,40 @@ def old_or_new(row, cohort_index, mode, model, tier):
     return dict(opening=op, index=cohort_index, game=game, samples=output)
 
 
+def attached_teacher(tier):
+    return dict(
+        generation=common.F1,
+        evaluator=common.MODEL,
+        nodes=tier,
+        depth=24,
+        table_mb=4,
+        score="last-complete-iteration",
+        work="bounded search plus fresh completed-depth replay",
+    )
+
+
+def joined_game(observation, tier):
+    """Describe the labels actually attached after play, including in an archived pilot game."""
+    raw = observation["game"]
+    mover = {
+        k: raw["settings"][k]
+        for k in ("play_nodes", "play_depth", "max_plies", "table_mb")
+    }
+    scores = [(s["ply"], s["labels"]["selected"]) for s in observation["samples"]]
+    return dict(
+        raw,
+        mover_settings=mover,
+        settings=dict(mover, teacher_nodes=tier, teacher_depth=24),
+        teacher=attached_teacher(tier),
+        selected_plies=[i for i, j in scores],
+        teacher_work=[
+            [i, j["depth"], j["nodes"] + j["replay_nodes"]] for i, j in scores
+        ],
+        teacher_bounded_work=[[i, j["nodes"]] for i, j in scores],
+        teacher_replay_work=[[i, j["replay_nodes"]] for i, j in scores],
+    )
+
+
 def collect(store, cfg, work, index):
     mode = cfg["population"]
     res = common.fetch(store, cfg["reservation"])

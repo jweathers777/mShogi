@@ -227,19 +227,7 @@ def assemble(store, cfg, work):
             if op != b["opening"] or op["cluster"] in by_family:
                 raise ValueError("mismatched study family")
             by_family[op["cluster"]] = (op, a["samples"], b["samples"])
-            true_games[op["id"]] = dict(
-                b["game"],
-                selected_plies=[x["ply"] for x in b["samples"]],
-                teacher_work=[
-                    [
-                        x["ply"],
-                        x["labels"]["selected"]["depth"],
-                        x["labels"]["selected"]["nodes"]
-                        + x["labels"]["selected"]["replay_nodes"],
-                    ]
-                    for x in b["samples"]
-                ],
-            )
+            true_games[op["id"]] = supply.joined_game(b, choice["tier"])
             for sample in a["samples"] + b["samples"]:
                 key = generate.input_key(sample["inputs"]).hex()
                 if key != sample["key"]:
@@ -377,6 +365,8 @@ def assemble(store, cfg, work):
         flush()
     provenance = dict(
         archive=original["dataset"],
+        attached_teacher=supply.attached_teacher(choice["tier"]),
+        deferred_play_fields="Original game settings describe movement; per-shard tier (depth 24) describes later attached labels, for both study and sealed games.",
         reservation=cfg["reservation"],
         choice=cfg["choice"],
         overlays=refs,
@@ -391,6 +381,19 @@ def assemble(store, cfg, work):
         ],
     )
     reserved = [op for ref in res["banks"].values() for op in common.fetch(store, ref)]
+    binding = common.save(
+        store,
+        "supply/attached-teacher.json",
+        dict(
+            teacher=provenance["attached_teacher"],
+            choice=cfg["choice"],
+            source=cfg["original"],
+            study=[r for r in receipts if "/self/" in r["key"]],
+            sealed=provenance["test_targets"],
+            deferred_play_fields=provenance["deferred_play_fields"],
+        ),
+    )
+    provenance["teacher_binding"] = binding
     canonical = publish_self_play(
         remote, work, study, cohort, true_games, reserved, provenance
     )

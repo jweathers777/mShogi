@@ -37,9 +37,9 @@ def read_pairs(store, evidence, catalog, cfg, name, first, end, partition, *, eq
     opponent = cfg.get('opponent', 'classical')
     opponent_model = None if opponent == 'classical' else decode(store.get(f'fits/{opponent}.json'))['run']['model_id']
     if (
-        first_engine['model_identity'], first_engine['model_sha256'],
+        first_engine['model_identity'], first_engine['model_sha256'], first_engine['executable_sha256'],
         second_engine['model_identity'], second_engine.get('model_sha256'), second_engine['executable_sha256'],
-    ) != (model, model, opponent_model or baseline['evaluator'], opponent_model, baseline['binary_sha256']):
+    ) != (model, model, baseline['binary_sha256'], opponent_model or baseline['evaluator'], opponent_model, baseline['binary_sha256']):
         raise ValueError('comparison did not use both registered evaluators and frozen executable')
     expected_work = dict(nodes=50_000 if equal_nodes else None, depth=None, movetime_ms=None)
     expected_clock = (

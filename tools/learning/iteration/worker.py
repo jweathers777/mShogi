@@ -28,7 +28,7 @@ def main():
     store = GCSStore(cfg["store"])
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
-        if cfg["operation"] == "reserve" and cfg["tasks"] == 1:
+        if cfg["operation"] in ("reserve", "anchor-map") and cfg["tasks"] == 1:
             from .openings import reserve
 
             result = reserve(store, cfg, work)

@@ -205,23 +205,7 @@ def collect(store, cfg, work, index):
             index=offset,
             image=cfg["image"],
         )
-        if mode == "play" and first == 0 and end == 128:
-            if not store.exists(key):
-                begin = time.monotonic()
-                with ThreadPoolExecutor(2) as pool:
-                    played = list(pool.map(lambda row: play(row, model, SHALLOW), rows))
-                elapsed = time.monotonic() - begin
-                ref = common.save(store, key, dict(source=source, games=played))
-                counts = generation.summary(
-                    [dict(game=x["game"] | dict(samples=x["samples"])) for x in played]
-                )
-                common.save(
-                    store,
-                    candidate_key("play-work", offset),
-                    dict(elapsed=elapsed, counts=counts, ref=ref),
-                )
-            continue
-        if mode == "play":
+        if mode == "play" and (first, end) != (0, 128):
             raise ValueError("unapproved pilot range")
         if store.exists(key):
             raw = store.get(key)
@@ -233,57 +217,59 @@ def collect(store, cfg, work, index):
             begin = time.monotonic()
             with ThreadPoolExecutor(2) as pool:
                 if mode == "self" and offset < 128:
-                    prior = decode(
+                    pilot = decode(
                         gzip.decompress(store.get(candidate_key("play", offset)))
                     )
-                    if (prior["source"]["model"], prior["source"]["reservation"]) != (
+                    if (pilot["source"]["model"], pilot["source"]["reservation"]) != (
                         common.MODEL,
                         cfg["reservation"],
                     ):
                         raise ValueError("pilot mismatch")
-                    rows = prior["games"]
+                    rows = pilot["games"]
                 elif mode != "old":
                     rows = list(
                         pool.map(
                             lambda row: play(row, model, tier, mode == "sealed"), rows
                         )
                     )
-                tasks = [
-                    pool.submit(old_or_new, r, i, mode, model, tier)
-                    for i, r in enumerate(rows, offset)
-                ]
-                sampled = [q.result() for q in tasks]
-            elapsed = time.monotonic() - begin
-            ref = common.save(store, key, dict(source=source, games=sampled))
-            counts = Counter()
-            for g in sampled:
-                counts.update(
-                    games=1,
-                    plies=len(g["game"]["moves"]),
-                    samples=len(g["samples"]),
-                    fallback=len(g["game"]["fallback_plies"]),
-                    unfinished=int(g["game"]["outcome"] is None),
-                )
-                if mode != "old":
-                    counts["play_nodes"] += sum(x[1] for x in g["game"]["play_work"])
-                for s in g["samples"]:
-                    for k, j in s["labels"].items():
-                        counts[k + "_requests"] += 1
-                        counts[k + "_nodes"] += j["nodes"] + j["replay_nodes"]
-                        counts[k + "_finite"] += finite(j)
-            if mode == "sealed":
-                # Only a structural projection may leave the sealed worker before qualification.
-                common.save(
-                    store,
-                    candidate_key("sealed-aliases", offset),
-                    sorted({s["key"] for g in sampled for s in g["samples"]}),
-                )
-                counts = {k: v for k, v in counts.items() if k in ("games", "samples")}
+                if mode != "play":
+                    tasks = [
+                        pool.submit(old_or_new, r, i, mode, model, tier)
+                        for i, r in enumerate(rows, offset)
+                    ]
+                    rows = [t.result() for t in tasks]
+            saved = dict(source=source, games=rows, elapsed=time.monotonic() - begin)
+            ref = common.save(store, key, saved)
+        counts = Counter()
+        for g in saved["games"]:
+            game = g["game"]
+            counts.update(
+                games=1,
+                plies=len(game["moves"]),
+                samples=len(g["samples"]),
+                fallback=len(game["fallback_plies"]),
+                unfinished=int(game["outcome"] is None),
+            )
+            if mode != "old":
+                counts["play_nodes"] += sum(x[1] for x in game["play_work"])
+            for sample_row in g["samples"]:
+                for k, judgment in sample_row.get("labels", {}).items():
+                    counts[k + "_requests"] += 1
+                    counts[k + "_nodes"] += judgment["nodes"] + judgment["replay_nodes"]
+                    counts[k + "_finite"] += finite(judgment)
+        if mode == "sealed":
+            # The consumer only needs structural keys and the immutable target-shard digest.
             common.save(
                 store,
-                candidate_key(mode + "-work", offset),
-                dict(elapsed=elapsed, counts=counts, ref=ref),
+                candidate_key("sealed-aliases", offset),
+                sorted({s["key"] for g in saved["games"] for s in g["samples"]}),
             )
+            counts = {k: v for k, v in counts.items() if k in ("games", "samples")}
+        common.save(
+            store,
+            candidate_key(mode + "-work", offset),
+            dict(elapsed=saved["elapsed"], counts=counts, ref=ref),
+        )
         refs.append(ref)
     return dict(shards=refs)
 
@@ -315,29 +301,34 @@ def audit(store, cfg, work):
         for game in batch["games"]:
             for row in game["samples"]:
                 lab = row["labels"]
-                if "audit" not in lab or not all(finite(j) for j in lab.values()):
+                if "audit" not in lab:
                     continue
-                z = row["result_to_move"]
-                a, b, c = [
-                    probability(lab[k]["score"]) for k in ("shallow", "deep", "audit")
-                ]
-                scores["reference_gain"].append((a - c) ** 2 - (b - c) ** 2)
-                scores["brier_cost"].append((b - z) ** 2 - (a - z) ** 2)
-                scores["depth_gain"].append(
-                    lab["deep"]["depth"] - lab["shallow"]["depth"]
-                )
-                scores["depth16_effect_cp"].append(
-                    lab["shallow"]["score"] - lab["learned16"]["score"]
-                )
-                scores["matched_teacher_delta_cp"].append(
-                    lab["learned16"]["score"] - lab["classical16"]["score"]
-                )
-                scores["historical_partial_delta_cp"].append(
-                    row["teacher_cp"] - lab["classical16"]["score"]
-                )
-                scores["classical_bounded_archive_delta_cp"].append(
-                    row["teacher_cp"] - lab["classical16"]["bounded_score"]
-                )
+                if all(finite(lab[k]) for k in ("shallow", "deep", "audit")):
+                    z = row["result_to_move"]
+                    a, b, c = [
+                        probability(lab[k]["score"])
+                        for k in ("shallow", "deep", "audit")
+                    ]
+                    scores["reference_gain"].append((a - c) ** 2 - (b - c) ** 2)
+                    scores["brier_cost"].append((b - z) ** 2 - (a - z) ** 2)
+                    scores["depth_gain"].append(
+                        lab["deep"]["depth"] - lab["shallow"]["depth"]
+                    )
+                if finite(lab["learned16"]) and finite(lab["shallow"]):
+                    scores["depth16_effect_cp"].append(
+                        lab["shallow"]["score"] - lab["learned16"]["score"]
+                    )
+                if finite(lab["learned16"]) and finite(lab["classical16"]):
+                    scores["matched_teacher_delta_cp"].append(
+                        lab["learned16"]["score"] - lab["classical16"]["score"]
+                    )
+                if finite(lab["classical16"]):
+                    scores["historical_partial_delta_cp"].append(
+                        row["teacher_cp"] - lab["classical16"]["score"]
+                    )
+                    scores["classical_bounded_archive_delta_cp"].append(
+                        row["teacher_cp"] - lab["classical16"]["bounded_score"]
+                    )
     stats = {k: estimate(v) for k, v in scores.items()}
     gain, brier, depth = [
         stats[k] for k in ("reference_gain", "brier_cost", "depth_gain")

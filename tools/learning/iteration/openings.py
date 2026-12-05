@@ -190,7 +190,9 @@ def reserve(store, cfg, work):
     observed = read_old(old_store, "pointwise-formal-v1/qualification-outcome.json")
     cutoff = observed["untouched_suffix_first"]
     original_roles = {r["id"]: r["family"] for r in old["starts"]}
-    samples = sample_aliases(old_store, old)
+    samples = (
+        set() if cfg["operation"] == "anchor-map" else sample_aliases(old_store, old)
+    )
     excluded_keys = exposed | samples
     archive = common.fetch(
         store,
@@ -241,6 +243,19 @@ def reserve(store, cfg, work):
     cohort = choose_cohort(
         old["starts"], blocked_cohort, {r["family"] for r in diagnostic}
     )
+    if cfg["operation"] == "anchor-map":
+        saved = common.fetch(store, cfg["reservation"])
+        if cohort != common.fetch(store, saved["cohort"]):
+            raise ValueError("could not reproduce the frozen cohort")
+        study = {r["cluster"] for r in cohort}
+        safe = {
+            r["original_family"]: r["family"]
+            for r in old["starts"]
+            if assignment[r["family"]] == {"train"}
+            and r["family"] not in study
+            and pv.data_role(r["original_family"]) == pv.TRAIN
+        }
+        return common.save(store, "supply/anchor-families.json.gz", safe)
     short = {r["root"] for r in prior if 0 < len(r.get("moves", [])) < 8}
     conflicts = Counter()
     used = set()

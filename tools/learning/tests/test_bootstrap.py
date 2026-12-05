@@ -81,6 +81,20 @@ class BootstrapTests(unittest.TestCase):
         )
         self.assertEqual((result['overshoot'], result['unscored_pairs']), (9, 1))
 
+    def test_formal_stop_matches_the_first_boundary_or_the_maximum(self):
+        rows = [pair(i, 0.5) for i in range(40)]
+        result = decision.formal_prefix(rows)
+        self.assertEqual(formal.verify_stop(rows, result, 40)['prefix'], 40)
+        with self.assertRaisesRegex(ValueError, 'no formal boundary'):
+            formal.verify_stop(rows, result, 41)
+        for field in ('prefix', 'llr', 'lower', 'upper'):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'differs'):
+                formal.verify_stop(rows, dict(result, **{field: result[field] + 1}), 40)
+        winning = [pair(i, 1) for i in range(40)]
+        late = dict(decision.formal_prefix(winning), prefix=31)
+        with self.assertRaisesRegex(ValueError, 'differs'):
+            formal.verify_stop(winning[:31], late, 40)
+
     def test_resumed_flag_requires_the_same_report_review(self):
         store = Evidence()
         original = dict(score=0, issues=[], flag_review=True, report_sha256='a' * 64)

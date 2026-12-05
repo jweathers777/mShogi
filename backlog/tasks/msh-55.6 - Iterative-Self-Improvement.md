@@ -1,10 +1,11 @@
 ---
 id: MSH-55.6
 title: Iterative Self-Improvement
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T10:10:00Z'
+updated_date: '2026-12-05T10:41:00Z'
 labels:
   - model:large
   - effort:xhigh

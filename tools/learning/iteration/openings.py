@@ -132,7 +132,7 @@ def choose_cohort(starts, forbidden, panel_families):
             or op["family"] in forbidden
             or (
                 part == "train"
-                and (pv.data_role(family) != pv.TRAIN or family in panel_families)
+                and (pv.data_role(family) != pv.TRAIN or op["family"] in panel_families)
             )
         ):
             continue
@@ -146,7 +146,7 @@ def choose_cohort(starts, forbidden, panel_families):
             moves=op["moves"],
             source=source,
             role=part,
-            previous_diagnostic=family in panel_families,
+            previous_diagnostic=op["family"] in panel_families,
         )
         current = groups[key].get(op["family"])
         if current is None or common.rank("trajectory", row["id"]) < common.rank(
@@ -241,7 +241,6 @@ def reserve(store, cfg, work):
     cohort = choose_cohort(
         old["starts"], blocked_cohort, {r["family"] for r in diagnostic}
     )
-    cohort_ref = common.save(store, "cohort.json.gz", cohort)
     short = {r["root"] for r in prior if 0 < len(r.get("moves", [])) < 8}
     conflicts = Counter()
     used = set()
@@ -326,6 +325,7 @@ def reserve(store, cfg, work):
     all_families = [r["family"] for v in banks.values() for r in v]
     if len(set(all_families)) != len(all_families):
         raise ValueError("registered banks overlap")
+    cohort_ref = common.save(store, "cohort.json.gz", cohort)
     refs = {
         role: common.save(store, f"banks/{role}.json.gz", v)
         for role, v in banks.items()

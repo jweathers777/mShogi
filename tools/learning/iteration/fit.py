@@ -2,7 +2,7 @@
 
 import array
 import torch
-from tools.experiments.core import decode, digest, encode, file_hash
+from tools.experiments.core import digest, encode, file_hash
 from tools.learning import lifecycle, network, trainer
 from tools.learning.bootstrap import convergence, pv_fit
 from . import common, supply, width

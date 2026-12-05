@@ -166,3 +166,31 @@ native producer and the playing engine continue to come from the frozen
 worker image. The baseline
 generation carries the verified original executable. Keep the durable source
 and model information as specified in the [learning program](learned-evaluation.md#durable-learning-assets).
+
+
+
+## Learn from a frozen Chess generation
+
+The native training module can use the exact exported evaluator for both
+colors. Pass its bytes and SHA-256 ID to `learned_games`. The game records
+the ordinary engine moves, claim or terminal outcome, seed and work. An
+unfinished trajectory supplies no outcome targets. The regular small-ending
+fallback still applies.
+
+Pass the full pre-move history to `judge_roots` for a learned search target,
+or to `judge_classical_roots` for a classical control. The ordinary playing
+engine can keep a move and score from an interrupted search iteration. A
+teacher query replays the last completed depth with a fresh table. It returns
+the completed score and action, bounded search score, realized depth, and
+separate node counts for the initial search and replay. Use the actual mover's
+perspective when combining a finite teacher score with a game outcome.
+
+The iteration worker joins archived labels by dataset, game and ply. Its
+paired study preserves genuine agreement when a new game reaches an earlier
+same-role position. The standard child dataset stores novel sample vectors
+and inherits the earlier sample through its parent when the vector repeats.
+The durable paired observations retain the new teacher and outcome in both
+cases. Ordinary sample, game and opening joins use the original stable family
+ID. The game also records the cluster used to group transposed histories.
+The sealed cohort has a structural membership projection that can be read
+independently of its targets.

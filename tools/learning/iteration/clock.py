@@ -2,16 +2,11 @@
 
 import math
 from statistics import mean, median, variance
-from tools.experiments.core import decode, encode, digest
+from tools.experiments.core import decode
 from tools.experiments.gcp import GCSStore
-from tools.learning import assets, lifecycle
+from tools.learning import lifecycle
 from tools.learning.bootstrap import decision, matches
 from . import common, diagnostics
-
-
-def arm(store, name, run):
-    assets.put(store, f"fits/{name}.json", encode(dict(name=name, run=run)))
-    return name
 
 
 def plan(store, cfg, work):
@@ -42,7 +37,7 @@ def plan(store, cfg, work):
             run["checkpoint_step"],
         ) != ("width/pointwise.json", "width/native.json", cfg["selection"], run, 2048):
             raise ValueError("width clock does not match verified native adaptation")
-        name = arm(store, "width-128-pointwise", run)
+        name = diagnostics.register(store, "width-128-pointwise", run)
     else:
         lock = common.fetch(store, cfg["selection"])
         if (
@@ -60,7 +55,7 @@ def plan(store, cfg, work):
             raise ValueError(
                 "locked candidate generation does not match the clock participant"
             )
-        name = arm(store, "learned-finalist", run)
+        name = diagnostics.register(store, "learned-finalist", run)
         if (
             stage == "second"
             and decode(store.get("clocks/first.json"))["action"] != "continue"
@@ -77,7 +72,7 @@ def plan(store, cfg, work):
             opponent = (
                 "classical"
                 if stage == "classical"
-                else arm(store, "matched-old-control", lock["control"])
+                else diagnostics.register(store, "matched-old-control", lock["control"])
             )
     if stage == "classical":
         primary = decode(store.get("clocks/first.json"))

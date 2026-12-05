@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T12:07:00Z'
+updated_date: '2026-12-05T12:16:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -157,4 +157,6 @@ Width-128 expanded training started on Iowa C3 from e08e1a4a/7940 with the verif
 All 2,048 frozen archive games yielded 32,135 eligible histories. Width reached epoch 100 on its scheduled continuation. Independent review replayed the first 16 archived and learned games with their mover-relative outcomes and all five audit conditions. Implemented matched control schedule, score-blind structural exclusion, equal-time move ranking and 60+0.6 candidate/F1 staging on codex/msh-55.6-self-improvement. Pilot costs/next supplier slice under review; formal targets remain sealed.
 
 Pilot on 2 × Iowa C3 per operation: all 128 F1 games concluded without fallback, 13,486 plies, 2,014 sampled positions. Archived 2,008 common histories yielded 2,000 shallow and 1,988 deep finite values; 122/125 million-node audits finite. Old labeling took 911 VM-seconds and play 75.6; projected full old labels $0.85, F1 moves $0.07 before their labels. At this checkpoint $0.23 measured infrastructure plus storage/ops; remaining complete path forecast below $12, cap $18. Continue archived families 128–2047 on eight C3s. Source and raw runs under self-improvement-556-v1 and runs/MSH-55.6; open branch codex/msh-55.6-self-improvement.
+
+Width 128 completed the same 180-epoch expanded schedule and final-rate plateau as width 64. Min family MSE .01251066 at epoch 27 vs .01270603 for width 64 at epoch 38. Matched pointwise 66f26ca6 at 2,048 updates was also its best adapted checkpoint; plateau at 8,192. Native C3 fixed work: 539k vs 621k nodes/s, median depth 9 both, 90/146 blunders avoided, 4/4 tactics, 96/96 incremental parity each. The 96 equal-clock fresh pairs are queued. Durable summaries width/{scalar,pointwise,native}.json. Next on codex/msh-55.6-self-improvement: finish all archived teacher labels and the width clock, then matched study. No formal/test scores.
 <!-- SECTION:NOTES:END -->

@@ -210,7 +210,7 @@ class SelfPlayDatasetTests(unittest.TestCase):
             key = corpus.publish_self_play(
                 remote, root, study, [op], {"g": game}, reserved, dict(archive=prior)
             )
-            fetched = assets.fetch(root / "restored", key, remote)
+            assets.fetch(root / "restored", key, remote)
             dataset = assets.Dataset(root / "restored", key)
             (sample,) = dataset.rows("train")
             (g,) = dataset.rows("games")

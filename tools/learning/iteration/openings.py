@@ -4,9 +4,9 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import gzip
 
-from tools.experiments.core import decode, digest, encode
+from tools.experiments.core import decode, digest
 from tools.learning import assets, generate, network
-from tools.learning.bootstrap import catalog, convergence, fresh_openings, pv_data as pv
+from tools.learning.bootstrap import catalog, fresh_openings, pv_data as pv
 from . import common
 
 BANK_B = "2a0b03d7ca33de4143833c7912a82b775c5ba74f5ba7c8e8a1afde609122a088"

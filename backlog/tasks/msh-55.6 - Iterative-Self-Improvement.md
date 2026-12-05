@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T10:54:00Z'
+updated_date: '2026-12-05T11:25:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -141,4 +141,6 @@ MSH-55.5 development evidence for the next iteration: locked width-64 pointwise 
 Start from qualified width-64 Chess generation 36c869f30eae4658a6a36894f7ecb75c66726e28d79a2d1d67d716d50889efbb (model a2124a2b), with frozen classical 33cf3c46 as the other regression opponent. At formal H1 the original book stratum scored 55.59% on 228 families and seeded legal scored 52.29% on 229. The previous fresh human/seeded split used a different human-opening source. Preserve strata and disclose earlier exposure in new test plans. The 106,011-row test has now been scored for this first generation. Design a fresh holdout before using scores to tune later generations. Width 128 on the expanded corpus remains an unmeasured convergence question.
 
 Handoff on codex/msh-55.6-self-improvement. John requested a cost-effective campaign from qualified F1, accounting for opening source and width-128 convergence. The proposal above uses retained assets and matched source/width controls. Decision for John: approve up to US$18 for development? Estimated $7.53 at an early practical stop and $12.81 for the full central path. A formal test would need its own later approval (provisional cap $45). No new model training, self-play, clock matches, Batch jobs or Cloud Builds were started. Next after approval: record the decision, retrieve the named assets, reserve all banks and implement verified learned-player/teacher selection and the two-model match path. All six acceptance criteria remain open.
+
+John approved the US$18 incremental development proposal at 8993263 and requested execution through its development decision. Keep formal qualification and promotion for separate approval. Current development compute $0, active $0, expected full path $12.81, combined stress $17.23. On codex/msh-55.6-self-improvement the next step is to verify the retained suppliers, reserve the fresh banks and prepare the generation, width and opponent workers.
 <!-- SECTION:NOTES:END -->

@@ -192,3 +192,21 @@ cases. Ordinary sample, game and opening joins use the original stable family
 ID. The game also records the cluster used to group transposed histories.
 The sealed cohort has a structural membership projection that can be read
 independently of its targets.
+
+
+For an approved iteration job, retain its worker settings and cloud JSON.
+Install the local controller dependencies from
+`tools/experiments/requirements-controller.txt`. Submit from the repository root:
+
+```sh
+python -m tools.learning.iteration.batch submit --job "$JOB" \
+  --settings settings.json --cloud cloud.json
+```
+
+The controller adds the project's `mshogi-batch-events` topic to the actual
+Batch specification, stores the configuration under `jobs/<job-name>/` and
+blocks on the UID-filtered Pub/Sub subscription. The terminal event causes
+one authoritative status read and releases the subscription. Attach the
+blocking command to the owning session's completion wake. After a local
+interruption, reconnect with `python -m tools.learning.iteration.batch wait
+--job "$JOB"`. Resume dependent work from the recorded terminal receipt.

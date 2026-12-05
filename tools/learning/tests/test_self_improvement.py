@@ -115,6 +115,29 @@ class StudyTests(unittest.TestCase):
                     self.assertEqual(arms[name][:2], arms[base][:2])
                     self.assertNotEqual(arms[name][2], arms[base][2])
 
+    def test_iteration_batch_supplies_completion_topic_to_the_actual_request(self):
+        from unittest.mock import patch
+        from tools.experiments.core import decode
+        from tools.learning.iteration import batch, common
+        from tools.learning.tests.test_bootstrap import Evidence
+
+        store = Evidence()
+        cloud = dict(
+            project="mshogi", region="us-central1", store_uri=common.EVIDENCE,
+            service_account="worker@mshogi.iam.gserviceaccount.com",
+        )
+        settings = dict(operation="clock", tasks=1, image="repo/image@sha256:" + "a" * 64)
+        with patch.object(batch.subprocess, "run") as call, patch.object(batch, "wait") as waiter:
+            batch.submit(store, "fixture", settings, cloud)
+        self.assertIn("fixture", call.call_args.args[0])
+        waiter.assert_called_once_with(store, "fixture")
+        topic = "projects/mshogi/topics/mshogi-batch-events"
+        self.assertEqual(decode(store["jobs/fixture/cloud.json"])["notification_topic"], topic)
+        self.assertEqual(
+            decode(store["jobs/fixture/batch.json"])["notifications"],
+            [dict(pubsubTopic=topic, message=dict(type="JOB_STATE_CHANGED"))],
+        )
+
     def test_dual_model_clock_manifest_and_swapped_colors(self):
         from tools.learning.bootstrap import matches, decision
         from tools.experiments.core import encode

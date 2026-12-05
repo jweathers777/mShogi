@@ -40,11 +40,88 @@ fn generate_games<'py>(
             openings
                 .iter()
                 .zip(seeds)
-                .map(|(opening, seed)| chess::play(opening, seed, &settings))
+                .map(|(opening, seed)| {
+                    chess::play(opening, seed, &settings, &Default::default(), false)
+                })
                 .collect::<chess::Result<Vec<_>>>()
         })
         .map_err(invalid)?;
     pythonize(py, &games).map_err(invalid)
+}
+
+/// Generate trajectories with the named model on both sides. Labels are deferred until sampling.
+#[pyfunction]
+fn learned_games<'py>(
+    py: Python<'py>,
+    openings: &Bound<'py, PyAny>,
+    seeds: Vec<u64>,
+    settings: &Bound<'py, PyAny>,
+    model: &[u8],
+    sha256: &str,
+) -> PyResult<Bound<'py, PyAny>> {
+    let openings: Vec<chess::Opening> = depythonize(openings).map_err(invalid)?;
+    let limits: chess::Settings = depythonize(settings).map_err(invalid)?;
+    limits.validate().map_err(invalid)?;
+    let evaluator = chess::learned(model, sha256).map_err(invalid)?;
+    if seeds.len() != openings.len() {
+        return Err(invalid("one seed per opening required"));
+    }
+    let games = py
+        .detach(|| {
+            openings
+                .iter()
+                .zip(seeds)
+                .map(|(op, seed)| chess::play(op, seed, &limits, &evaluator, true))
+                .collect::<chess::Result<Vec<_>>>()
+        })
+        .map_err(invalid)?;
+    pythonize(py, &games).map_err(invalid)
+}
+
+/// The exact model, root/history and completed iteration accompany every score.
+#[pyfunction]
+fn judge_roots<'py>(
+    py: Python<'py>,
+    requests: &Bound<'py, PyAny>,
+    model: &[u8],
+    sha256: &str,
+) -> PyResult<Bound<'py, PyAny>> {
+    use mshogi_search::{
+        alphabeta::MATE_BOUND,
+        search::{SearchChoice, SearchDecision},
+    };
+    use serde_json::json;
+    let requests: Vec<(chess::Opening, u16, u64)> = depythonize(requests).map_err(invalid)?;
+    let evaluator = chess::learned(model, sha256).map_err(invalid)?;
+    let rows = py.detach(|| requests.iter().map(|(op,depth,nodes)| {
+        let game=op.replay()?;
+        let result=chess::search(&game,*nodes,*depth,4,&evaluator)?;
+        let (kind,action)=match result.decision {
+            Some(SearchDecision::Choose(SearchChoice::Move(m))) => ("move",Some(m.to_string())),
+            Some(SearchDecision::Choose(SearchChoice::Claim(_))) => ("claim",None),
+            Some(_) => ("terminal",None), None => ("incomplete",None),
+        };
+        Ok(json!({"evaluator":evaluator.identity(),"kind":kind,"action":action,"depth":result.completed_depth,"nodes":result.nodes,"score":result.score,"mate":result.score.is_some_and(|cp|cp.abs()>=MATE_BOUND),"inputs":mshogi_search::chess_features::encode(game.position())}))
+    }).collect::<chess::Result<Vec<_>>>()).map_err(invalid)?;
+    pythonize(py, &rows).map_err(invalid)
+}
+
+#[pyfunction]
+fn encode_trajectories<'py>(
+    py: Python<'py>,
+    rows: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    use mshogi_core::chess::Action;
+    let rows: Vec<(chess::Opening, Vec<Action>, Vec<usize>)> =
+        depythonize(rows).map_err(invalid)?;
+    let inputs = py
+        .detach(|| {
+            rows.iter()
+                .map(|(opening, moves, plies)| chess::trajectory_inputs(opening, moves, plies))
+                .collect::<chess::Result<Vec<_>>>()
+        })
+        .map_err(invalid)?;
+    pythonize(py, &inputs).map_err(invalid)
 }
 
 #[pymodule]
@@ -57,5 +134,8 @@ fn mshogi_learning(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("SEARCH", mshogi_search::chess_engine::SEARCH_ID)?;
     m.add_function(wrap_pyfunction!(encode_roots, m)?)?;
     m.add_function(wrap_pyfunction!(generate_games, m)?)?;
+    m.add_function(wrap_pyfunction!(learned_games, m)?)?;
+    m.add_function(wrap_pyfunction!(judge_roots, m)?)?;
+    m.add_function(wrap_pyfunction!(encode_trajectories, m)?)?;
     Ok(())
 }

@@ -6,11 +6,12 @@ use mshogi_search::{
     alphabeta::MATE_BOUND,
     chess_engine::{ChessEngine, MAX_TABLE_MEGABYTES},
     chess_features,
+    chess_model::{Evaluator, Model},
     search::{MAX_DEPTH, SearchChoice, SearchDecision, SearchLimits, SearchResult, SearchStatus},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 pub type Result<T> = std::result::Result<T, String>;
 
@@ -82,8 +83,29 @@ impl Settings {
     }
 }
 
-fn search(game: &AdjudicatedGame, nodes: u64, depth: u16, table_mb: usize) -> Result<SearchResult> {
-    ChessEngine::new(table_mb)
+pub fn learned(bytes: &[u8], sha256: &str) -> Result<Evaluator> {
+    Ok(Evaluator::Learned(Arc::new(Model::from_bytes(
+        bytes, sha256,
+    )?)))
+}
+
+pub fn search(
+    game: &AdjudicatedGame,
+    nodes: u64,
+    depth: u16,
+    table_mb: usize,
+    evaluator: &Evaluator,
+) -> Result<SearchResult> {
+    if nodes == 0
+        || depth == 0
+        || depth > MAX_DEPTH
+        || !(1..=MAX_TABLE_MEGABYTES).contains(&table_mb)
+    {
+        return Err("invalid fixed search limits".into());
+    }
+    let mut engine = ChessEngine::new(table_mb);
+    engine.set_evaluator(evaluator.clone());
+    engine
         .search(
             game,
             SearchLimits {
@@ -106,7 +128,13 @@ fn quiet(position: &Position, action: Action) -> bool {
             && action.from.file() != action.to.file())
 }
 
-pub fn play(opening: &Opening, seed: u64, settings: &Settings) -> Result<Value> {
+pub fn play(
+    opening: &Opening,
+    seed: u64,
+    settings: &Settings,
+    evaluator: &Evaluator,
+    defer_labels: bool,
+) -> Result<Value> {
     let mut game = opening.replay()?;
     let mut moves = Vec::new();
     let mut claim = None;
@@ -124,6 +152,7 @@ pub fn play(opening: &Opening, seed: u64, settings: &Settings) -> Result<Value> 
             settings.play_nodes,
             settings.play_depth,
             settings.table_mb,
+            evaluator,
         )?;
         play_work.push([u64::from(played.completed_depth), played.nodes]);
         let action = match played.decision {
@@ -167,12 +196,19 @@ pub fn play(opening: &Opening, seed: u64, settings: &Settings) -> Result<Value> 
                 Some("in_check")
             } else if !quiet(position, action) {
                 Some("nonquiet_move")
+            } else if defer_labels {
+                samples.push(
+                    json!({"ply":ply,"side":position.side_to_move(),"inputs":inputs,
+                    "play_depth":played.completed_depth,"play_nodes":played.nodes}),
+                );
+                None
             } else {
                 let teacher = search(
                     &game,
                     settings.teacher_nodes,
                     settings.teacher_depth,
                     settings.table_mb,
+                    evaluator,
                 )?;
                 teacher_work.push([
                     ply as u64,
@@ -216,8 +252,33 @@ pub fn play(opening: &Opening, seed: u64, settings: &Settings) -> Result<Value> 
         skips.insert("unfinished_game_samples", samples.len());
         samples.clear();
     }
-    Ok(
-        json!({"moves":moves,"claim":claim,"outcome":replayed.outcome(),"first_score_twice":result,"play_work":play_work,"fallback_plies":fallback_plies,
-        "teacher_work":teacher_work,"skips":skips,"samples":samples}),
-    )
+    let mut record = json!({"moves":moves,"claim":claim,"outcome":replayed.outcome(),"first_score_twice":result,"play_work":play_work,"fallback_plies":fallback_plies,
+        "teacher_work":teacher_work,"skips":skips,"samples":samples});
+    if defer_labels {
+        record["play_evaluator"] = json!(evaluator.identity());
+    }
+    Ok(record)
+}
+
+/// Replay structural positions without reading scores or fitting a model.
+pub fn trajectory_inputs(
+    opening: &Opening,
+    moves: &[Action],
+    plies: &[usize],
+) -> Result<Vec<[Vec<u16>; 2]>> {
+    if plies.last().is_some_and(|&ply| ply > moves.len()) || plies.windows(2).any(|p| p[0] >= p[1])
+    {
+        return Err("trajectory indices must increase and stay within the record".into());
+    }
+    let mut game = opening.replay()?;
+    let mut out = Vec::with_capacity(plies.len());
+    let mut previous = 0;
+    for &ply in plies {
+        for action in &moves[previous..ply] {
+            game.apply(*action).map_err(|e| e.to_string())?;
+        }
+        out.push(chess_features::encode(game.position()));
+        previous = ply;
+    }
+    Ok(out)
 }

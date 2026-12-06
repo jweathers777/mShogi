@@ -43,17 +43,26 @@ def wait(store, name):
     return receipt
 
 
-def submit(store, name, settings, cloud):
+def submit(
+    store,
+    name,
+    settings,
+    cloud,
+    *,
+    program=common,
+    worker="tools.learning.iteration.worker",
+):
     key = f"jobs/{name}"
     cfg = dict(
-        settings, store=common.STORE, evidence=common.EVIDENCE, approval=common.APPROVAL
+        settings,
+        store=program.STORE,
+        evidence=program.EVIDENCE,
+        approval=program.APPROVAL,
     )
-    cloud = configuration(dict(cloud, store_uri=common.EVIDENCE))
+    cloud = configuration(dict(cloud, store_uri=program.EVIDENCE))
     raw = encode(cfg)
-    uri = f"{common.STORE}/{key}/settings.json"
-    cmd = [
-        "-m", "tools.learning.iteration.worker", "--manifest", uri, "--sha256", digest(raw)
-    ]
+    uri = f"{program.STORE}/{key}/settings.json"
+    cmd = ["-m", worker, "--manifest", uri, "--sha256", digest(raw)]
     spec = gcp.batch_config(uri, cfg["image"], cloud, cfg["tasks"], cmd)
     assets.put(store, key + "/settings.json", raw)
     common.save(store, key + "/cloud.json", cloud)
@@ -62,8 +71,19 @@ def submit(store, name, settings, cloud):
         batch = Path(folder) / "batch.json"
         batch.write_bytes(encode(spec))
         subprocess.run(
-            ["gcloud", "batch", "jobs", "submit", name, "--project", cloud["project"],
-             "--location", cloud["region"], "--config", str(batch)],
+            [
+                "gcloud",
+                "batch",
+                "jobs",
+                "submit",
+                name,
+                "--project",
+                cloud["project"],
+                "--location",
+                cloud["region"],
+                "--config",
+                str(batch),
+            ],
             check=True,
         )
     return wait(store, name)
@@ -72,7 +92,9 @@ def submit(store, name, settings, cloud):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="action", required=True)
-    launch = modes.add_parser("submit", help="publish, submit and wait for one approved job")
+    launch = modes.add_parser(
+        "submit", help="publish, submit and wait for one approved job"
+    )
     launch.add_argument("--job", required=True)
     launch.add_argument("--settings", type=Path, required=True)
     launch.add_argument("--cloud", type=Path, required=True)
@@ -82,7 +104,10 @@ def main():
     store = gcp.GCSStore(common.STORE)
     if args.action == "submit":
         result = submit(
-            store, args.job, decode(args.settings.read_bytes()), decode(args.cloud.read_bytes())
+            store,
+            args.job,
+            decode(args.settings.read_bytes()),
+            decode(args.cloud.read_bytes()),
         )
     else:
         result = wait(store, args.job)

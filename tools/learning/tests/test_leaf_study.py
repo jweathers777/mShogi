@@ -1,0 +1,46 @@
+"""Regression tests for learned search leaves and cohort admission."""
+
+from pathlib import Path
+import unittest
+import mshogi_learning as native
+from tools.learning.iteration import common
+from tools.learning.leaf import supply
+
+
+class LearnedLeafTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        bundle = Path(__file__).resolve().parents[3] / "desktop/src-tauri/models"
+        cls.model = (bundle / (common.MODEL + ".nnue")).read_bytes()
+
+    def test_both_perspectives_reconstruct_completed_search(self):
+        for moves in (["e2e4"], ["e2e4", "e7e5"], ["g1f3", "d7d5", "d2d4"]):
+            r = supply.search(moves, 12, 16384, self.model, True)
+            t = r["tip"]
+            self.assertEqual(t["sign"], (-1) ** (len(r["pv"]) + 1))
+            (tip,) = native.encode_roots([{"moves": moves + r["pv"]}])
+            self.assertEqual(t["inputs"], list(tip))
+            self.assertGreater(r["replay_nodes"], 0)
+            self.assertIsNone(t["reason"])
+            self.assertEqual(r["score"], -t["sign"] * t["native_cp"])
+        bounded = supply.search(["e2e4", "e7e5"], 24, 1024, self.model)
+        self.assertEqual(
+            (bounded["bounded_score"], bounded["score"], bounded["depth"]), (-2, 15, 3)
+        )
+
+    def test_terminal_pv_with_finite_zero_score_is_ineligible(self):
+        fen = "8/8/8/8/8/3k4/r7/K7 w - - 0 1"
+        (v,) = native.project_roots(
+            [({"fen": fen}, 24, 524288, False)], self.model, common.MODEL
+        )
+        self.assertEqual(v["kind"], "move")
+        self.assertEqual(v["pv_outcome"], {"draw": "dead_position"})
+        self.assertFalse(supply.finite(v))
+
+    def test_reused_training_input_is_never_a_fresh_monitor(self):
+        k = "15" * 32
+        masks = ({bytes.fromhex(k): 1}, set(), set(), set())
+        self.assertTrue(supply.permitted(k, masks, False))
+        self.assertFalse(supply.permitted(k, masks, True))
+        masks[1].add(k)
+        self.assertFalse(supply.permitted(k, masks, False))

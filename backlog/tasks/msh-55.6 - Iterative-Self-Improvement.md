@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-05T21:56:00Z'
+updated_date: '2026-12-06T08:46:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -160,6 +160,8 @@ Handoff on codex/msh-55.6-self-improvement. Permanent decision: gs://mshogi-expe
 Next campaign review on codex/msh-55.6-self-improvement. John requested a proposal only. The new implementation plan recommends up to US$15 for frozen F1 pointwise search-leaf supervision on genuine neural self-play, with staged data collection, direct source/anchor/scale controls, and a single fresh equal-clock challenger. The 2,048 retained games are the starting supply. No new cloud jobs, training, matches, formal requests or sealed scoring were initiated. The first development campaign and its decision remain at 534552b. Resume only on a new owner decision.
 
 John approved the proposed US$15 incremental development campaign at 7e61820: frozen F1 supplies both movers and forced-child search supervision at neural self-play leaves. Use completion notifications on cloud jobs and report the development stopping decision before any formal qualification. Starting spend $0, active $0, pilot forecast $0.60 typical / $1 adverse. The next steps on codex/msh-55.6-self-improvement are blind reservation and native parity, then the 128 matched plus 128 fresh family pilot.
+
+Leaf pilot on codex/msh-55.6-self-improvement. The controller at f3e55c5 received matching UID terminal events for all four earlier-match history workers and eight opening suppliers. Native completed F1 searches at 5ed0f59 recover actual signed PV tips and distinguish terminal/claimable tails. Independent UCI checks and local regression fixtures pass. At the opening checkpoint ~$0.13 infrastructure including builds, one reservation task active, pilot still within the $1 adverse opening allowance. Next use the ordered 128 retained and 128 fresh pilot, then measure family coverage and cost before expansion.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

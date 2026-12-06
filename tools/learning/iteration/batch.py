@@ -23,7 +23,11 @@ def wait(store, name):
     """The listener checks once on entry, then wakes on a matching terminal event."""
     key = f"jobs/{name}"
     cloud = decode(store.get(key + "/cloud.json"))
-    result = gcp.wait_for_completion(name, cloud)
+    try:
+        result = gcp.wait_for_completion(name, cloud)
+    except gcp.BatchJobFailed as failure:
+        # Store the real UID-scoped terminal event even when a worker failed.
+        result = failure.result
     job = result["job"]
     receipt = dict(
         name=job["name"],
@@ -112,6 +116,8 @@ def main():
     else:
         result = wait(store, args.job)
     print(encode(result).decode(), end="", flush=True)
+    if result["state"] != "SUCCEEDED":
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

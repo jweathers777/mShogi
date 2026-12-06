@@ -204,7 +204,13 @@ pub fn project(
     let mut tip = game.clone();
     let mut pv = Vec::new();
     let mut claim = false;
+    // A search PV can extend beyond the automatic draw in the authoritative
+    // history. Preserve the playable prefix and reject this line as a label.
     for choice in &result.principal_variation {
+        if tip.outcome().is_some() {
+            row["pv_after_outcome"] = json!(true);
+            break;
+        }
         match choice {
             SearchChoice::Move(m) => {
                 tip.apply(*m).map_err(|e| e.to_string())?;

@@ -44,3 +44,59 @@ class LearnedLeafTests(unittest.TestCase):
         self.assertFalse(supply.permitted(k, masks, True))
         masks[1].add(k)
         self.assertFalse(supply.permitted(k, masks, False))
+
+
+class TrainingChoices(unittest.TestCase):
+    def test_pre_panel_rule_uses_earliest_nonzero_paired_near_minimum(self):
+        from tools.learning.leaf import study
+
+        src = ["human", "human", "legal", "legal"]
+
+        def observation(step, values):
+            return dict(step=step, bce=study.describe(values, src), leaf_family=values)
+
+        curves = [
+            observation(0, [0.1] * 4),
+            observation(512, [0.6] * 4),
+            observation(1024, [0.5, 0.52, 0.5, 0.47]),
+            observation(2048, [0.5] * 4),
+        ]
+        self.assertEqual(study.choose(curves, src), 1024)
+        curves[2] = observation(1024, [0.501] * 4)
+        self.assertEqual(study.choose(curves, src), 2048)
+
+    def test_rejected_query_descendants_are_held(self):
+        from tools.learning.leaf import data
+
+        obs = dict(
+            ply=0,
+            keys=[],
+            proposers=[dict(pv=["e2e4", "e7e5"])],
+            alternates=[("d2d4", dict(pv=["d7d5"]))],
+            branches=[
+                dict(move="g1f3", shallow=dict(pv=["b8c6"]), repeat=dict(pv=["g8f6"]))
+            ],
+        )
+        held = data.exposure(dict(moves=[]), dict(game=dict(moves=[])), obs)
+        for line in (
+            ["e2e4", "e7e5"],
+            ["d2d4", "d7d5"],
+            ["g1f3", "b8c6"],
+            ["g1f3", "g8f6"],
+        ):
+            self.assertTrue(set(supply.path_keys([], line)) <= held)
+
+    def test_families_precede_repeats_and_shadow_preserves_sources(self):
+        from tools.learning.leaf import data
+
+        rows = [
+            dict(family=f"{s}-{i}", quarter=j, source=s, origin=s, root=f"{s}-{i}-{j}")
+            for s in ("human", "legal")
+            for i in range(6)
+            for j in (0, 1)
+        ]
+        chosen = data.balanced(rows, 12)
+        self.assertEqual(len(set(r["family"] for r in chosen)), 12)
+        shadow = data.shadow(rows, 8)
+        self.assertEqual(len(shadow), 8)
+        self.assertEqual(sum(r["source"] == "human" for r in shadow), 4)

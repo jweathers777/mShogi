@@ -100,3 +100,14 @@ class TrainingChoices(unittest.TestCase):
         shadow = data.shadow(rows, 8)
         self.assertEqual(len(shadow), 8)
         self.assertEqual(sum(r["source"] == "human" for r in shadow), 4)
+
+    def test_matched_support_and_residuals_count_independent_families(self):
+        from tools.learning.leaf import study
+
+        count = dict(rows=1500, families=1023)
+        corpus = dict(counts=dict(retained=count))
+        self.assertFalse(study.support(corpus))
+        count["families"] += 1
+        self.assertTrue(study.support(corpus))
+        strata = study.stratify([0.0, 0.0, 1.0], ["a", "a", "b"], {"all": [0, 1, 2]})
+        self.assertEqual(strata["all"], dict(n=3, families=2, mean=0.5, se=0.5))

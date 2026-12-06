@@ -230,7 +230,8 @@ def assemble(store, cfg, work, slot):
         "monitor": balanced(included["monitor", "neural"], 512),
     }
     broad = balanced(included["retained", "neural"] + included["fresh", "neural"], cap)
-    data.update(broad=broad, shadow=shadow(broad, len(matched)))
+    shadow_count = len(matched) if len({r["family"] for r in matched}) >= 1024 else 1024
+    data.update(broad=broad, shadow=shadow(broad, shadow_count))
     if not data["monitor"] or len({r["family"] for r in broad}) < 1024:
         raise ValueError("insufficient contributing families")
     summary = {name: describe(rows) for name, rows in data.items()}

@@ -104,6 +104,23 @@ def labels(inputs):
     return outputs
 
 
+def stratify(values, families, strata):
+    """Unequal family sizes must not give one history several votes."""
+    result = {}
+    for tag, indexes in strata.items():
+        observations = defaultdict(list)
+        for i in indexes:
+            observations[families[i]].append(values[i])
+        vals = [mean(v) for v in observations.values()]
+        result[tag] = dict(
+            n=len(indexes),
+            families=len(vals),
+            mean=mean(vals),
+            se=stdev(vals) / math.sqrt(len(vals)) if len(vals) > 1 else None,
+        )
+    return result
+
+
 class Monitor:
     def __init__(self, rows, work):
         self.rows = rows
@@ -112,6 +129,8 @@ class Monitor:
         self.roots = iteration.tensor(rows)
         self.outcomes = torch.tensor([r["outcome"] for r in rows], dtype=torch.float64)
         self.splits = labels([b["tip"] for r in rows for b in r["branches"]])
+        self.root_splits = labels([r["inputs"] for r in rows])
+        self.names = [r["family"] for r in rows]
         _, self.sources = groups(rows)
         old = cv.protected_lineage(
             work / "datasets",
@@ -160,14 +179,28 @@ class Monitor:
             )
             * self.sign
         ).flatten()
-        bins = {
-            k: dict(
-                n=len(ix),
-                mean=float(residual[ix].mean()),
-                mse=float(residual[ix].square().mean()),
+        tips = [name for name in self.names for _ in range(2)]
+        leaf_target = trainer._soft_labels(self.targets.double())
+
+        def branch_bce(values):
+            scores = values * trainer.LOG_ODDS_PER_CP
+            return (
+                torch.nn.functional.binary_cross_entropy_with_logits(
+                    scores, leaf_target, reduction="none"
+                )
+                .flatten()
+                .tolist()
             )
-            for k, ix in self.splits.items()
-        }
+
+        bins = dict(
+            tip_residual=stratify(residual.tolist(), tips, self.splits),
+            tip_mse=stratify(residual.square().tolist(), tips, self.splits),
+            leaf_bce=stratify(branch_bce(predicted), tips, self.splits),
+            child_bce=stratify(branch_bce(child_pred), tips, self.splits),
+            root_brier=stratify(
+                (root - self.outcomes).square().tolist(), self.names, self.root_splits
+            ),
+        )
         lanes = model.lanes(self.x.flatten(0, 1))
         return dict(
             step=step,
@@ -201,7 +234,12 @@ def checked_parent(work):
     )
 
 
-def fit(store, cfg, work, slot):
+def support(corpus):
+    comparison = corpus["counts"]["retained"]
+    return min(comparison["rows"], comparison["families"]) >= 1024
+
+
+def fit(store, cfg, work, slot, *, attribution_step=None):
     names = cfg["arms"]
     if len(names) != cfg["tasks"] or len(set(names)) != len(names):
         raise ValueError("incorrect fit allocation")
@@ -213,6 +251,10 @@ def fit(store, cfg, work, slot):
     ):
         raise ValueError("wrong training corpus")
     field, weight, child_only = RECIPES[name]
+    if field in ("archived", "retained") and not support(corpus):
+        raise ValueError("insufficient common families for the source comparison")
+    if attribution_step is not None and attribution_step not in (12288, 16384):
+        raise ValueError("only the two extension checkpoints can need completion")
     rows = common.fetch(store, corpus["data"][field])
     val = common.fetch(store, corpus["data"]["monitor"])
     torch.set_num_threads(2)
@@ -249,6 +291,15 @@ def fit(store, cfg, work, slot):
     model = network.Network(64)
     optimizer = torch.optim.Adam(model.parameters(), lr=0.0003, foreach=False)
     latest = lifecycle.latest_checkpoint(work, identity, remote)
+    if attribution_step is not None:
+        _, fitted = registered(store, name)
+        if (
+            not latest
+            or latest < 8192
+            or fitted["run"]["training_id"] != identity
+            or latest > attribution_step
+        ):
+            raise ValueError("control extension needs the original plateau checkpoint")
     if latest:
         _, state = lifecycle.read_checkpoint(work, identity, latest, remote)
         model.load_state_dict(state["model"])
@@ -264,7 +315,9 @@ def fit(store, cfg, work, slot):
             raise ValueError("F1 weights differ from the qualified export")
         state = dict(step=0, curves=[monitor.measure(model, 0)], end=None)
     for target in STEPS:
-        if target <= state["step"] or state["end"]:
+        if attribution_step is not None and target > attribution_step:
+            break
+        if target <= state["step"] or (state["end"] and attribution_step is None):
             continue
         rate = 0.0003 if target <= 2048 else 0.0001
         for group in optimizer.param_groups:
@@ -313,6 +366,9 @@ def fit(store, cfg, work, slot):
             rng=torch.get_rng_state(),
         )
         lifecycle.save_checkpoint(work, spec, state, remote)
+    if attribution_step is not None:
+        # This export cannot change the already registered panel or fit.
+        return width.export_checkpoint(work, remote, spec, attribution_step, 64)
     step = choose(state["curves"], monitor.sources)
     selected = width.export_checkpoint(work, remote, spec, step, 64)
     matched = width.export_checkpoint(work, remote, spec, 2048, 64)
@@ -351,9 +407,11 @@ def lock(store, cfg, work, slot):
     parent = checked_parent(work)
     arms = {"qualified-f1": dict(run={k: parent[k] for k in ("model_id", "export_id")})}
     bulk = "midpoint" if corpus["size"] == 4096 else "broad-leaf"
-    priority = [bulk, "broad-legacy", "broad-light", "retained-leaf", "retained-legacy"]
+    priority = [bulk, "broad-legacy", "broad-light"]
     source = cfg["small"]
     matched = common.fetch(store, source)
+    if support(matched):
+        priority.extend(("retained-leaf", "retained-legacy"))
     for name in priority:
         ref, row = registered(store, name)
         current = source if name.startswith("retained") else cfg["corpus"]
@@ -500,7 +558,19 @@ def select(store, cfg, work, slot):
         control_run = (
             width.export_checkpoint(work, remote, spec, step, 64)
             if control["step"] >= step
-            else None
+            else fit(
+                store,
+                dict(
+                    cfg,
+                    tasks=1,
+                    arms=[contrast],
+                    corpus=control["corpus"],
+                    image=spec["image"],
+                ),
+                work,
+                0,
+                attribution_step=step,
+            )
         )
         result.update(
             status="locked",

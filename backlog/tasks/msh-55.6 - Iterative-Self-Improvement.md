@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-06T09:12:00Z'
+updated_date: '2026-12-06T09:38:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -166,6 +166,8 @@ Leaf pilot on codex/msh-55.6-self-improvement. The controller at f3e55c5 receive
 The first notified leaf pilot on Iowa C3 failed while replaying a search PV beyond an authoritative game conclusion. Recover only the two missing fresh shards with d49fa9e, which rejects that projection at the actual outcome. Fourteen pilot shards persisted. The failed job raised its real terminal callback, and a post-failure initial-status read preserved the UID. All 17 VMs were deleted. Infrastructure $0.23, recovery fits within the $1 opening allowance. Frozen retained bank length 1,702 supersedes a stale summary field of 64 in reservation.json. See reservation-counts.json in self-improvement-556-leaves-v2. Next on codex/msh-55.6-self-improvement, evaluate complete pilot yield/reliability and budget.
 
 The notified retry and full pilot audit at f721558 passed. Iowa C3, F1/16k play, 16k and 131k proposals, 524k forced labels and 1M repeats. 765/1,671 proposals admitted, 114/128 common retained and 116/128 contributing fresh families. The deeper target reduced error vs the double-work reference in all three supplier groups, with 10/10 large-gap signs stable (Wilson 95% 72–100%). All 51 independent UCI checks passed. Infrastructure $0.28 with last audit deleting. Next on codex/msh-55.6-self-improvement, wave1 and wave1-audit cost about $0.55 ($1.25 adverse), forecast inside $15. Same durable source, audit/pilot-reviewed.json. Preserve breadth first when sizing the next fresh tranches.
+
+Notified wave1, mid and assembly completed. At f51088d the fresh increment stopped after one eligible pair to buy distinct families economically. 18,233 proposals. The durable study/4096/corpus.json has 4,096 neural pairs across 3,233 families, 2,048 source-matched pairs per continuation across 1,537 families, 368 fresh monitor pairs in 229 families and 469,636 re-audited anchors. Fresh trajectory child 3638b207. Estimated infrastructure $0.88. Next on codex/msh-55.6-self-improvement, six same-start fits (~$0.08), compare midpoint minus shadow at 2,048 updates before buying the remaining labels. Local 71 learning and 33 experiment tests passed, repository checks selected no product suites, CI 47631984944 passed on all three platforms.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

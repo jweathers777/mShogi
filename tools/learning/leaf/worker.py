@@ -39,7 +39,11 @@ def main():
             from . import openings
 
             result = getattr(openings, op)(store, cfg, work, index)
-        elif op in ("collect", "assemble", "audit"):
+        elif op == "assemble":
+            from . import data
+
+            result = data.assemble(store, cfg, work, index)
+        elif op in ("collect", "audit"):
             from . import supply
 
             result = getattr(supply, op)(store, cfg, work, index)

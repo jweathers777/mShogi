@@ -211,7 +211,7 @@ def new_game(op, model):
     return dict(opening=op, game=game, samples=samples)
 
 
-def work_item(op, bank, sources, model, masks, pilot):
+def work_item(op, bank, sources, model, masks, pilot, breadth_only=False):
     cohort = {}
     monitor = bank == "monitor"
     sequence = sorted(
@@ -245,6 +245,10 @@ def work_item(op, bank, sources, model, masks, pilot):
     wanted = (
         2 if monitor or int(campaign.rank("two", op["cluster"])[:8], 16) % 2 == 0 else 1
     )
+    if breadth_only:
+        if pilot or bank != "fresh":
+            raise ValueError("one-pair stopping only applies to fresh expansion")
+        wanted = 1
     # One full first pass in the pilot estimates the yield within four quarters.
     for turn in range(2 if bank == "retained" else 1):
         for q in sequence:
@@ -370,6 +374,7 @@ def collect(store, cfg, work, slot):
                 seed=campaign.SEED,
                 image=cfg["image"],
                 pilot=cfg.get("pilot", False),
+                breadth_only=cfg.get("breadth_only", False),
             )
             if store.exists(file):
                 cached = store.get(file)
@@ -406,7 +411,15 @@ def collect(store, cfg, work, slot):
                     if name == "retained"
                     else dict(neural=games[op["id"]])
                 )
-                return work_item(op, name, sources, model, masks, identity["pilot"])
+                return work_item(
+                    op,
+                    name,
+                    sources,
+                    model,
+                    masks,
+                    identity["pilot"],
+                    identity["breadth_only"],
+                )
 
             rows = list(executor.map(run, ops))
             results.append(

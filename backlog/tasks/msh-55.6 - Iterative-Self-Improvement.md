@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-06T09:00:00Z'
+updated_date: '2026-12-06T09:12:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -164,6 +164,8 @@ John approved the proposed US$15 incremental development campaign at 7e61820: fr
 Leaf pilot on codex/msh-55.6-self-improvement. The controller at f3e55c5 received matching UID terminal events for all four earlier-match history workers and eight opening suppliers. Native completed F1 searches at 5ed0f59 recover actual signed PV tips and distinguish terminal/claimable tails. Independent UCI checks and local regression fixtures pass. At the opening checkpoint ~$0.13 infrastructure including builds, one reservation task active, pilot still within the $1 adverse opening allowance. Next use the ordered 128 retained and 128 fresh pilot, then measure family coverage and cost before expansion.
 
 The first notified leaf pilot on Iowa C3 failed while replaying a search PV beyond an authoritative game conclusion. Recover only the two missing fresh shards with d49fa9e, which rejects that projection at the actual outcome. Fourteen pilot shards persisted. The failed job raised its real terminal callback, and a post-failure initial-status read preserved the UID. All 17 VMs were deleted. Infrastructure $0.23, recovery fits within the $1 opening allowance. Frozen retained bank length 1,702 supersedes a stale summary field of 64 in reservation.json. See reservation-counts.json in self-improvement-556-leaves-v2. Next on codex/msh-55.6-self-improvement, evaluate complete pilot yield/reliability and budget.
+
+The notified retry and full pilot audit at f721558 passed. Iowa C3, F1/16k play, 16k and 131k proposals, 524k forced labels and 1M repeats. 765/1,671 proposals admitted, 114/128 common retained and 116/128 contributing fresh families. The deeper target reduced error vs the double-work reference in all three supplier groups, with 10/10 large-gap signs stable (Wilson 95% 72–100%). All 51 independent UCI checks passed. Infrastructure $0.28 with last audit deleting. Next on codex/msh-55.6-self-improvement, wave1 and wave1-audit cost about $0.55 ($1.25 adverse), forecast inside $15. Same durable source, audit/pilot-reviewed.json. Preserve breadth first when sizing the next fresh tranches.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -5,7 +5,8 @@ from concurrent.futures import ThreadPoolExecutor
 from statistics import mean
 
 from tools.experiments.gcp import GCSStore
-from tools.learning.iteration import common
+from tools.learning import assets, network
+from tools.learning.iteration import common, corpus as original_data
 from . import campaign, quality, supply
 
 
@@ -170,6 +171,8 @@ def assemble(store, cfg, work, slot):
         return common.save(store, f"{prefix}/{name}.json.gz", data)
 
     candidates = []
+    games = {}
+    new = []
     # Prevent reuse of a monitor observation, including on a rejected line.
     held = set()
     protected = set(common.fetch(store, res["protected_roots"])) | set(
@@ -186,6 +189,10 @@ def assemble(store, cfg, work, slot):
             bank = data["source"]["bank"]
             for row in data["rows"]:
                 op = row["opening"]
+                if bank == "fresh":
+                    new.append(op)
+                    game = row["sources"]["neural"]["game"]
+                    games[op["id"]] = dict(game, assigned_split="train")
                 for side, source in row["sources"].items():
                     if bank == "monitor":
                         held.update(source["path"])
@@ -200,6 +207,17 @@ def assemble(store, cfg, work, slot):
                         candidates.append((bank, projected_row, obs))
                         for k in obs["keys"]:
                             owners[bank == "monitor", k].add(op["cluster"])
+    # A later fresh tranche may transpose into an already frozen source comparison.
+    # Its new row must yield to that comparison, without changing either old arm.
+    prior = None
+    matched_keys = set()
+    if cap == 8192:
+        prior = common.fetch(store, cfg["small"])
+        if prior["size"] != 4096 or prior["reservation"] != cfg["reservation"]:
+            raise ValueError("expanded corpus needs the registered midpoint")
+        for part in ("archived", "retained"):
+            for r in common.fetch(store, prior["data"][part]):
+                matched_keys.add((r["side"], r["family"], r["root"]))
     included = defaultdict(list)
     collisions = Counter()
     seen = set()
@@ -208,7 +226,10 @@ def assemble(store, cfg, work, slot):
         keys = obs["keys"]
         if (
             not protected.isdisjoint(keys)
-            or any(len(owners[bank == "monitor", k]) != 1 for k in keys)
+            or (
+                (r["side"], r["family"], r["root"]) not in matched_keys
+                and any(len(owners[bank == "monitor", k]) != 1 for k in keys)
+            )
             or (bank != "monitor" and not held.isdisjoint(keys))
         ):
             collisions["cross_role_or_family"] += 1
@@ -234,6 +255,10 @@ def assemble(store, cfg, work, slot):
         "retained": matched,
         "monitor": balanced(included["monitor", "neural"], 512),
     }
+    if prior:
+        for name in ("archived", "retained", "monitor"):
+            if data[name] != common.fetch(store, prior["data"][name]):
+                raise ValueError("an earlier role or monitored projection changed")
     broad = balanced(included["retained", "neural"] + included["fresh", "neural"], cap)
     shadow_count = len(matched) if len({r["family"] for r in matched}) >= 1024 else 1024
     data.update(broad=broad, shadow=shadow(broad, shadow_count))
@@ -260,6 +285,36 @@ def assemble(store, cfg, work, slot):
     ):
         raise ValueError("anchor cluster overlaps an experimental family")
     mappings = {name: save(name, rows) for name, rows in data.items()}
+    reserved = [
+        o
+        for bank in ("monitor", "panel", "development", "attribution", "spares")
+        for o in common.fetch(store, res["banks"][bank])
+    ]
+    if (
+        len(games) != len(new)
+        or new != common.fetch(store, res["banks"]["fresh"])[: len(new)]
+    ):
+        raise ValueError("fresh training games differ from the registered prefix")
+    dataset = original_data.publish_self_play(
+        assets.cloud(network.GAME, network.PROFILE),
+        work,
+        [],
+        new,
+        games,
+        reserved,
+        dict(
+            archive=campaign.APPROVED["dataset"],
+            projection="forced-child-pointwise",
+            monitor_role="reserved",
+            registration=cfg["reservation"],
+            audit=cfg["audit"],
+            data=mappings,
+            mover=common.MODEL,
+            seed=campaign.SEED,
+            approval=campaign.APPROVAL,
+        ),
+        source=campaign.STORE,
+    )
     return common.save(
         store,
         prefix + "/corpus.json",
@@ -267,7 +322,7 @@ def assemble(store, cfg, work, slot):
             approval=campaign.APPROVAL,
             reservation=cfg["reservation"],
             audit=cfg["audit"],
-            datasets=[campaign.APPROVED["dataset"]],
+            datasets=[campaign.APPROVED["dataset"], dataset],
             size=cap,
             counts=summary,
             collisions=dict(collisions),

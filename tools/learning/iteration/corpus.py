@@ -60,7 +60,9 @@ def role_match(role, historical, known_old, self_play):
     )
 
 
-def publish_self_play(remote, work, study, cohort, games, reserved, provenance):
+def publish_self_play(
+    remote, work, study, cohort, games, reserved, provenance, *, source=common.STORE
+):
     # Existing archived positions keep their original dataset/game/ply identities.
     # This independent standard learning asset stores the admitted new population only.
     stage = work / "self-play-dataset"
@@ -68,6 +70,11 @@ def publish_self_play(remote, work, study, cohort, games, reserved, provenance):
     writers = {k: assets.Shards(stage, k) for k in assets.KINDS}
     import mshogi_learning as native
 
+    # A forced-action overlay has no observed outcome for its counterfactual
+    # moves. Publish its real games, never invent ordinary scalar sample rows.
+    overlay = provenance.get("projection") == "forced-child-pointwise"
+    if overlay and (study or any(o["role"] != "fresh" for o in cohort)):
+        raise ValueError("a trajectory overlay may only store fresh training games")
     stable = {op["id"]: op["family"] for op in cohort}
     for group in generate.batches(reserved, 256):
         roots = native.encode_roots([{"moves": op["moves"]} for op in group])
@@ -78,7 +85,7 @@ def publish_self_play(remote, work, study, cohort, games, reserved, provenance):
         for op, inputs in zip(group, roots, strict=True):
             # Keep the original stable role ID on every standard row. Store the transposition
             # cluster in the game and dataset provenance for all family-level measurements.
-            if generate.partition(op["family"]) != op["role"]:
+            if not overlay and generate.partition(op["family"]) != op["role"]:
                 raise ValueError("stable split changed")
             writers["openings"].add(
                 dict(id=op["id"], family=op["family"], moves=op["moves"])
@@ -117,7 +124,7 @@ def publish_self_play(remote, work, study, cohort, games, reserved, provenance):
         encoding=network.ENCODING,
         parents=[provenance["archive"]],
         parent_generation=common.F1,
-        source=common.STORE,
+        source=source,
         provenance=provenance,
         shards={k: v.flush() for k, v in writers.items()},
     )

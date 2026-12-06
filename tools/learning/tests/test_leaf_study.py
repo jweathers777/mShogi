@@ -37,6 +37,19 @@ class LearnedLeafTests(unittest.TestCase):
         self.assertEqual(v["pv_outcome"], {"draw": "dead_position"})
         self.assertFalse(supply.finite(v))
 
+    def test_authoritative_dead_position_precedes_a_longer_search_line(self):
+        # Both bounded proposers on this pilot position continued past the
+        # capture that left only same-colored bishops and the two kings.
+        fen = "8/6b1/6P1/3k4/3p4/3K4/7B/8 b - - 9 67"
+        for d, n in ((10, 16384), (24, 131072)):
+            (v,) = native.project_roots(
+                [({"fen": fen}, d, n, False)], self.model, common.MODEL
+            )
+            self.assertEqual(v["pv"], "d5e6 h2c7 e6f5 c7b6 f5g6 b6d4".split())
+            self.assertEqual(v["pv_outcome"], {"draw": "dead_position"})
+            self.assertTrue(v["pv_after_outcome"])
+            self.assertFalse(supply.finite(v))
+
     def test_reused_training_input_is_never_a_fresh_monitor(self):
         k = "15" * 32
         masks = ({bytes.fromhex(k): 1}, set(), set(), set())
@@ -157,3 +170,46 @@ class TrainingChoices(unittest.TestCase):
             (receipt["uid"], receipt["state"], receipt["notification"]),
             ("uid", "FAILED", event["notification"]),
         )
+
+    def test_trajectory_child_keeps_assigned_split_and_no_counterfactual_outcomes(self):
+        import tempfile
+        from tools.learning import assets, generate
+        from tools.learning.iteration import corpus
+        from tools.learning.leaf import campaign
+        from tools.learning.tests.test_training import MemoryStore, make_dataset
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            remote = MemoryStore()
+            parent = make_dataset(root / "archive")
+            assets.publish(root / "archive", parent, remote)
+            family = next(
+                str(i) for i in range(200) if generate.partition(str(i)) == "test"
+            )
+            opening = dict(
+                id="fresh", family=family, cluster=family, role="fresh", moves=["e2e4"]
+            )
+            reserved = dict(id="monitor", family="monitor", moves=["d2d4"])
+            game = dict(
+                moves=["e7e5"], seed=1, selected_plies=[0], assigned_split="train"
+            )
+            child = corpus.publish_self_play(
+                remote,
+                root,
+                [],
+                [opening],
+                {"fresh": game},
+                [reserved],
+                dict(projection="forced-child-pointwise", archive=parent),
+                source=campaign.STORE,
+            )
+            assets.fetch(root / "reader", child, remote)
+            saved = assets.Dataset(root / "reader", child)
+            (g,) = saved.rows("games")
+            self.assertEqual(
+                (g["family"], g["assigned_split"], g["moves"]),
+                (family, "train", ["e7e5"]),
+            )
+            self.assertEqual(list(saved.rows("train")), [])
+            self.assertEqual(next(saved.rows("reserved"))["opening"], reserved)
+            self.assertEqual(saved.manifest["source"], campaign.STORE)

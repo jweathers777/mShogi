@@ -111,3 +111,49 @@ class TrainingChoices(unittest.TestCase):
         self.assertTrue(study.support(corpus))
         strata = study.stratify([0.0, 0.0, 1.0], ["a", "a", "b"], {"all": [0, 1, 2]})
         self.assertEqual(strata["all"], dict(n=3, families=2, mean=0.5, se=0.5))
+
+    def test_finite_repeat_keeps_ties_and_proposal_inclusion_weights(self):
+        from tools.learning.leaf import quality
+
+        ref = dict(
+            gap=-50,
+            repeat_gap=20,
+            bias=0.1,
+            absolute=0.2,
+            improvement=0.05,
+            agreement=0,
+        )
+        sample = [
+            ("a", "50+", -50, 1, ref),
+            ("a", "tie", 0, 4, None),
+            ("b", "1-9", 4, 1, {}),
+        ]
+        out = quality.describe(sample)
+        self.assertEqual(out["sampled"]["tie"], 1)
+        self.assertEqual(out["frequency"]["tie"], 4)
+        self.assertEqual((out["reversals"], out["requested"], out["finite"]), (1, 2, 1))
+
+    def test_failure_receipt_preserves_live_terminal_event(self):
+        from unittest.mock import patch
+        from tools.experiments import gcp
+        from tools.experiments.core import encode, decode
+        from tools.learning.iteration import batch
+        from tools.learning.tests.test_bootstrap import Evidence
+
+        store = Evidence()
+        store["jobs/test/cloud.json"] = encode(dict(notification_topic="topic"))
+        job = dict(name="test", uid="uid", status=dict(state="FAILED"))
+        event = dict(
+            job=job,
+            completion_source="pubsub-terminal-event",
+            notification=dict(jobUid="uid"),
+        )
+        with patch.object(
+            gcp, "wait_for_completion", side_effect=gcp.BatchJobFailed(event)
+        ):
+            receipt = batch.wait(store, "test")
+        self.assertEqual(receipt, decode(store["jobs/test/completion.json"]))
+        self.assertEqual(
+            (receipt["uid"], receipt["state"], receipt["notification"]),
+            ("uid", "FAILED", event["notification"]),
+        )

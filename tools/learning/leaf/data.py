@@ -6,7 +6,7 @@ from statistics import mean
 
 from tools.experiments.gcp import GCSStore
 from tools.learning.iteration import common
-from . import campaign, supply
+from . import campaign, quality, supply
 
 
 def projected(op, full, obs, side):
@@ -197,13 +197,15 @@ def assemble(store, cfg, work, slot):
                         if obs["reason"] != "admitted":
                             continue
                         projected_row = projected(op, source, obs, side)
-                        candidates.append((bank, projected_row, obs["keys"]))
+                        candidates.append((bank, projected_row, obs))
                         for k in obs["keys"]:
                             owners[bank == "monitor", k].add(op["cluster"])
     included = defaultdict(list)
     collisions = Counter()
     seen = set()
-    for bank, r, keys in candidates:
+    observations = defaultdict(list)
+    for bank, r, obs in candidates:
+        keys = obs["keys"]
         if (
             not protected.isdisjoint(keys)
             or any(len(owners[bank == "monitor", k]) != 1 for k in keys)
@@ -217,6 +219,9 @@ def assemble(store, cfg, work, slot):
             continue
         seen.add(position)
         included[bank, r["side"]].append(r)
+        ref = (r["family"], obs)
+        observations[bank + "/" + r["side"] + "/" + r["origin"]].append(ref)
+        observations[bank + "/" + r["side"]].append(ref)
 
     def matchkey(r):
         return r["family"], r["quarter"]
@@ -271,5 +276,8 @@ def assemble(store, cfg, work, slot):
             anchor_families=len(anchor_families),
             data=mappings,
             monitor_keys=save("monitor-keys", sorted(held)),
+            reliability=save(
+                "reliability", {k: quality.summary(v) for k, v in observations.items()}
+            ),
         ),
     )

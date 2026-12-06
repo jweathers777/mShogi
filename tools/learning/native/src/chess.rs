@@ -218,6 +218,9 @@ pub fn project(
     }
     row["pv"] = json!(pv);
     row["pv_claim"] = json!(claim);
+    row["pv_outcome"] = json!(tip.outcome());
+    row["pv_claimable"] = json!(!tip.available_claims().is_empty());
+    row["pv_pieces"] = json!(chess_features::encode(tip.position())[0].len());
     if trace {
         let inputs = chess_features::encode(tip.position());
         let mut board = ChessPosition::from_game(&tip);

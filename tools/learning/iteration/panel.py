@@ -77,13 +77,13 @@ def contenders(store, cfg, work):
     return contenders
 
 
-def collect(store, cfg, work, index):
+def collect(store, cfg, work, index, *, locked=None):
     torch.set_num_threads(1)
     res = common.fetch(store, cfg["reservation"])
     roots = common.fetch(store, res["banks"]["panel"])
     if len(roots) != 256:
         raise ValueError("incomplete move panel")
-    arms = contenders(store, cfg, work)
+    arms = locked if locked is not None else contenders(store, cfg, work)
     f1 = diagnostics.install_baseline(store, work)
     players = {}
     for name, arm in arms.items():

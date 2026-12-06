@@ -446,7 +446,11 @@ def reference(pair):
 
     def probs(field):
         return [
-            original.probability(max(-800, min(800, -b[field]["score"])))
+            original.probability(
+                -b[field]["score"]
+                if field == "shallow"
+                else max(-800, min(800, -b[field]["score"]))
+            )
             for b in branches
         ]
 

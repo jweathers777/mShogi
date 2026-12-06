@@ -213,3 +213,19 @@ class TrainingChoices(unittest.TestCase):
             self.assertEqual(list(saved.rows("train")), [])
             self.assertEqual(next(saved.rows("reserved"))["opening"], reserved)
             self.assertEqual(saved.manifest["source"], campaign.STORE)
+
+    def test_midpoint_requires_both_cost_conditions(self):
+        from tools.learning.leaf.comparisons import delta, stop_expansion
+
+        measured = delta(
+            [1.0, 3.0, 2.0, 2.0, 2.0, 2.0], [0.0] * 6, ["human"] * 2 + ["legal"] * 4
+        )
+        self.assertAlmostEqual(measured["mean"], 2.0)
+        self.assertAlmostEqual(measured["se"], 0.5)
+        anchor = dict(mean=0.00031, se=0.0002)
+        test = dict(bce=measured, anchor=anchor)
+        self.assertFalse(stop_expansion(test))
+        anchor["se"] = 0.0001
+        self.assertTrue(stop_expansion(test))
+        measured["mean"] = 0.5
+        self.assertFalse(stop_expansion(test))

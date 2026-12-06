@@ -210,3 +210,39 @@ one authoritative status read and releases the subscription. Attach the
 blocking command to the owning session's completion wake. After a local
 interruption, reconnect with `python -m tools.learning.iteration.batch wait
 --job "$JOB"`. Resume dependent work from the recorded terminal receipt.
+
+### Project a forced action to a search leaf
+
+Use `project_roots` with the exact frozen Chess model, full history and
+a fresh table for each query. Its returned PV comes from the completed
+iteration. Replay it under the authoritative rules. The search can describe
+a continuation beyond a dead position. The projection stops at the automatic
+outcome and marks that line ineligible. A terminal, claim, checked tip,
+small-ending fallback or failed signed static equality cannot become an
+ordinary training leaf.
+
+For two distinct legal actions from the same pre-move root, apply each action
+before searching. Trace the shallow PV from this child. If the child PV has
+`n` moves, the leaf's mover score must be multiplied by `(-1)^(1+n)` to
+return to the original mover. A separate, deeper search from that same
+child supplies the target. Negate its completed score once and clip the
+target to ±800 cp before converting it to a probability. The deep PV can
+differ from the shallow PV. The target measures the forced action at a
+larger budget. It does not measure an observed result at the tip.
+
+The [leaf study](../../tools/learning/leaf/data.py) stores the real training
+games and their seeds in a standard child dataset. It records the assigned
+training split directly. Use its registered families and role map. Do not
+derive a split by hashing a later transposition representative. The fresh
+monitor and move banks are reserved separately. The child has no new scalar
+rows. Its provenance links the pairs, original games, monitor and raw search
+work under the immutable source folder. Read that projection to train on
+the sibling tips. Only a played history supplies an observed result.
+
+For an approved leaf job, use the same controller dependencies and topic as
+above. Use `python -m tools.learning.leaf.launch "$JOB" --settings
+settings.json --cloud cloud.json` to submit. Reconnect to an existing job
+with `python -m tools.learning.leaf.launch "$JOB"`. The terminal receipt
+records the actual job UID and completion source. A failed event returns a
+nonzero exit code. Reuse completed shards and their original model and
+opening identities before retrying an incomplete range.

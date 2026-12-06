@@ -60,12 +60,12 @@ def search(moves, depth, nodes, model, trace=False):
         or result["depth"] > depth
     ):
         raise ValueError("mismatched F1 model or requested work")
-    if result["kind"] == "move" and (
-        not result["pv"] or result["pv"][0] != result["action"]
+    if (
+        result["kind"] == "move"
+        and result["depth"]
+        and (not result["pv"] or result["pv"][0] != result["action"])
     ):
-        # A node limit before the first complete root PV is ineligible.
-        if result["depth"]:
-            raise ValueError("completed PV action differs")
+        raise ValueError("completed PV action differs")
     result["requested"] = [depth, nodes]
     return result
 
@@ -405,7 +405,7 @@ def collect(store, cfg, work, slot):
                     raise ValueError("incomplete or reordered mover shard")
                 games = {row["opening"]["id"]: row for row in receipt["games"]}
 
-            def run(op):
+            def run(op, name=name, games=games, identity=identity):
                 sources = (
                     prior[op["id"]]
                     if name == "retained"

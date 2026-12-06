@@ -2,6 +2,7 @@
 
 from collections import Counter, defaultdict
 from statistics import mean
+import math
 import random
 
 from tools.learning.iteration import supply as old
@@ -65,10 +66,27 @@ def describe(group):
 
     # Cluster bootstrap on the 50+ cp family means, keeping ties as nonagreement.
     direction = []
+    first = []
     for rows in repeated.values():
         strong = [r["agreement"] for r in rows if abs(r["gap"]) >= 50]
         if strong:
             direction.append(mean(strong))
+            first.append(strong[0])
+    # A small all-success cluster sample cannot estimate its own tail risk by
+    # resampling. Also give Wilson coverage on one ordered comparison per family.
+    wilson = None
+    if first:
+        z = 1.96
+        n = len(first)
+        p = mean(first)
+        scale = 1 + z * z / n
+        center = (p + z * z / (2 * n)) / scale
+        half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / scale
+        wilson = dict(
+            successes=sum(first),
+            families=n,
+            ci95=[max(0.0, center - half), min(1.0, center + half)],
+        )
     interval = None
     if len(direction) > 1:
         rng = random.Random(campaign.SEED)
@@ -90,4 +108,5 @@ def describe(group):
         improvement=stats("improvement"),
         direction=old.estimate(direction) if direction else None,
         bootstrap95=interval,
+        first_per_family=wilson,
     )

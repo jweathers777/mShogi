@@ -135,6 +135,23 @@ def describe(rows):
     )
 
 
+def exposure(op, source, obs):
+    """Include all queried PV states, even when a sibling or proposal failed."""
+    history = op["moves"] + source["game"]["moves"][: obs["ply"]]
+    keys = set(obs["keys"])
+    lines = [(history, p) for p in obs.get("proposers", [])]
+    lines.extend((history + [m], p) for m, p in obs.get("alternates", []))
+    for b in obs["branches"]:
+        lines.extend(
+            (history + [b["move"]], b[k])
+            for k in ("shallow", "judge", "repeat")
+            if k in b
+        )
+    for root, search in lines:
+        keys.update(supply.path_keys(root, search["pv"]))
+    return keys
+
+
 def assemble(store, cfg, work, slot):
     if slot or cfg["tasks"] != 1:
         raise ValueError("one ordered assembly required")
@@ -155,6 +172,9 @@ def assemble(store, cfg, work, slot):
     candidates = []
     # Prevent reuse of a monitor observation, including on a rejected line.
     held = set()
+    protected = set(common.fetch(store, res["protected_roots"])) | set(
+        common.fetch(store, res["protected"])
+    )
     exposed = set()
     owners = defaultdict(set)
 
@@ -170,21 +190,24 @@ def assemble(store, cfg, work, slot):
                     if bank == "monitor":
                         held.update(source["path"])
                     for obs in source["attempts"]:
-                        exposed.update(obs["keys"])
+                        query_keys = exposure(op, source, obs)
+                        exposed.update(query_keys)
                         if bank == "monitor":
-                            held.update(obs["keys"])
+                            held.update(query_keys)
                         if obs["reason"] != "admitted":
                             continue
                         projected_row = projected(op, source, obs, side)
                         candidates.append((bank, projected_row, obs["keys"]))
                         for k in obs["keys"]:
-                            owners[k].add(op["cluster"])
+                            owners[bank == "monitor", k].add(op["cluster"])
     included = defaultdict(list)
     collisions = Counter()
     seen = set()
     for bank, r, keys in candidates:
-        if any(len(owners[k]) != 1 for k in keys) or (
-            bank != "monitor" and not held.isdisjoint(keys)
+        if (
+            not protected.isdisjoint(keys)
+            or any(len(owners[bank == "monitor", k]) != 1 for k in keys)
+            or (bank != "monitor" and not held.isdisjoint(keys))
         ):
             collisions["cross_role_or_family"] += 1
             continue
@@ -212,7 +235,7 @@ def assemble(store, cfg, work, slot):
         raise ValueError("insufficient contributing families")
     summary = {name: describe(rows) for name, rows in data.items()}
     # The old scalar set is reconstructed only from earlier train-only observations.
-    blocked = held | exposed | set(common.fetch(store, res["protected"]))
+    blocked = held | exposed | protected
     remap = common.fetch(store, res["anchor_clusters"])
     refs = []
     anchor_count = 0

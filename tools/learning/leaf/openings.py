@@ -305,7 +305,7 @@ def reserve(store, cfg, work, slot):
             historical_masks=len(roles),
             source_counts=dict(counts),
             history_count=len(coverage),
-            admitted_retained=n * 2,
+            admitted_retained=len(train),
             anchor_clusters=stable_ref,
             protected_roots=starts_ref,
         ),

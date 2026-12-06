@@ -11,7 +11,7 @@ from tools.experiments.gcp import GCSStore
 from tools.learning import generate
 from tools.learning.bootstrap import generation, pv_data, pv_labels
 from tools.learning.iteration import common, supply as original
-from . import campaign
+from . import campaign, openings
 
 CHUNK = 16
 SHALLOW = 16_384
@@ -82,7 +82,7 @@ def path_keys(moves, pv):
 def permitted(k, masks, monitor):
     roles, blocked, old_inputs, _ = masks
     previous = roles.get(bytes.fromhex(k), 0)
-    if k in blocked:
+    if k in blocked or k in masks[3]:
         return False
     if monitor:
         return not previous and k not in old_inputs
@@ -380,15 +380,34 @@ def collect(store, cfg, work, slot):
                 results.append(dict(key=file, sha256=digest(cached)))
                 continue
 
+            t = time.monotonic()
+            games = {}
+            if name != "retained":
+                mover_file = f"movers/{name}/{i:05}.json.gz"
+                if store.exists(mover_file):
+                    receipt = openings.get(store, mover_file)
+                    if receipt["source"] != identity:
+                        raise ValueError(
+                            "mover shard identity differs from planned source"
+                        )
+                else:
+                    movers = list(executor.map(lambda o: new_game(o, model), ops))
+                    receipt = dict(
+                        source=identity, games=movers, seconds=time.monotonic() - t
+                    )
+                    common.save(store, mover_file, receipt)
+                if [g["opening"] for g in receipt["games"]] != ops:
+                    raise ValueError("incomplete or reordered mover shard")
+                games = {row["opening"]["id"]: row for row in receipt["games"]}
+
             def run(op):
                 sources = (
                     prior[op["id"]]
                     if name == "retained"
-                    else dict(neural=new_game(op, model))
+                    else dict(neural=games[op["id"]])
                 )
                 return work_item(op, name, sources, model, masks, identity["pilot"])
 
-            t = time.monotonic()
             rows = list(executor.map(run, ops))
             results.append(
                 common.save(
@@ -457,6 +476,7 @@ def audit(store, cfg, work, slot):
     refs = []
     samples = []
     seconds = 0
+    held_roots = set(common.fetch(store, res["protected_roots"]))
     attempts = 0
     masks = defaultdict(set)
 
@@ -520,7 +540,7 @@ def audit(store, cfg, work, slot):
     keep = [
         (c, n, s, t, k, a)
         for c, n, s, t, k, a, keys in samples
-        if all(len(masks[x]) == 1 for x in keys)
+        if held_roots.isdisjoint(keys) and all(len(masks[x]) == 1 for x in keys)
     ]
     audit_rows = [(c, n, s, t, k, a) for c, n, s, t, k, a in keep if a is not None]
     finite_rows = [r for r in audit_rows if r[-1]]
@@ -535,6 +555,13 @@ def audit(store, cfg, work, slot):
     summary["direction"] = grouped(
         [r for r in finite_rows if abs(r[-1]["gap"]) >= 50], "agreement"
     )
+    summary["by_supplier"] = {}
+    for bank, side, src in sorted({(r[1], r[2], r[3]) for r in keep}):
+        subset = [r for r in finite_rows if r[1:4] == (bank, side, src)]
+        summary["by_supplier"][f"{bank}/{side}/{src}"] = {
+            field: grouped(subset, field)
+            for field in ("bias", "absolute", "improvement")
+        }
     summary.update(
         requests=len(audit_rows), finite=len(finite_rows), post_alias_pairs=len(keep)
     )
@@ -549,6 +576,7 @@ def audit(store, cfg, work, slot):
             metrics=dict(metrics),
             summary=summary,
             attempts=attempts,
+            retained_count=res["sizes"]["retained"],
             repeat_rows=audit_rows,
         ),
     )

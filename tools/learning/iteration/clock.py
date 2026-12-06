@@ -72,7 +72,11 @@ def plan(store, cfg, work):
             opponent = (
                 "classical"
                 if stage == "classical"
-                else diagnostics.register(store, "matched-old-control", lock["control"])
+                else diagnostics.register(
+                    store,
+                    lock.get("control_name", "matched-old-control"),
+                    lock["control"],
+                )
             )
     if stage == "classical":
         primary = decode(store.get("clocks/first.json"))
@@ -92,7 +96,7 @@ def plan(store, cfg, work):
         end=end,
         slots=2,
         study_telemetry=True,
-        series="msh556-" + stage,
+        series=cfg.get("series_prefix", "msh556-") + stage,
         partition=part,
         candidate=name,
         opponent=opponent,
@@ -177,7 +181,7 @@ def telemetry(rows):
 def summarize(store, cfg, work):
     catalog, series = plan(store, cfg, work)
     stage = cfg["stage"]
-    evidence = GCSStore(common.EVIDENCE)
+    evidence = GCSStore(cfg.get("evidence", common.EVIDENCE))
     reader_cfg = dict(series, match_image=cfg["match_image"])
     rows = decision.read_pairs(
         store,
@@ -247,6 +251,10 @@ def summarize(store, cfg, work):
 def run(store, cfg, work, index):
     cat, series = plan(store, cfg, work)
     if cfg.get("replacements"):
-        parents = read(store, GCSStore(common.EVIDENCE), cfg, series, cat)
+        parents = read(
+            store, GCSStore(cfg.get("evidence", common.EVIDENCE)), cfg, series, cat
+        )
         _, series, _ = substitutions(store, cfg, series, cat, parents)
-    return matches.run(store, series, work, index, GCSStore(common.EVIDENCE))
+    return matches.run(
+        store, series, work, index, GCSStore(cfg.get("evidence", common.EVIDENCE))
+    )

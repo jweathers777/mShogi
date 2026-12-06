@@ -50,6 +50,10 @@ def main():
         elif op in ("clock", "clock-result"):
             from tools.learning.iteration import clock
 
+            if cfg["stage"] not in ("first", "second", "classical", "attribution"):
+                raise ValueError("this study only plays earned development blocks")
+            cfg["series_prefix"] = "msh556leaf-"
+
             result = (
                 clock.run(store, cfg, work, index)
                 if op == "clock"

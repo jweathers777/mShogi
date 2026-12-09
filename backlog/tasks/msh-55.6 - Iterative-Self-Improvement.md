@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-09T13:24:00Z'
+updated_date: '2026-12-09T13:29:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -180,6 +180,8 @@ First 192 development pairs, finalist e4ef5a6d vs F1 a2124a2b at 60+0.6 on Iowa 
 Regression and attribution, finalist e4ef5a6d (export e3c76550) at 60+0.6 on Iowa C3, no clock flags or unscored pairs. Vs frozen classical 33cf3c46, 192 first development families (clocks/classical.json): 161/108/115 W/D/L, 55.99% [52.18, 59.80], +41.8 Elo [+15.2, +69.0], pentanomial 13/28/78/46/27. Fresh human 59.90%, seeded legal 52.08%. Median depth 16-17. The lower bound is above 50%, so the regression stop rule is not triggered. For reference, F1 scored 53.58% vs classical in MSH-55.5 development and 53.94% at formal H1. Attribution vs matched-broad-leaf (A+P control), 96 disjoint families (clocks/attribution.json): 44/108/40, 51.04% [46.73, 55.35], +7.2 Elo [-22.5, +37.1]. The .25 legacy weighting is not distinguishable from full-weight leaf at this sample size; the F1 match tests the whole recipe. Campaign infrastructure cost to date: $6.82 (31.69 VM-hours, 118 VM lifecycles, 23 build minutes; runs/MSH-55.6/leaf/cost.json), within the $15 cap. No VMs or msh556 subscriptions remain. Development decision: finalist earned formal qualification. Handoff: formal SPRT vs F1 needs John's separate approval (plan estimate about $35, provisional cap $45). Branch codex/msh-55.6-self-improvement, worktree ~/.codex/worktrees/msh-55-6-campaign.
 
 John approved formal qualification in conversation on 2026-12-09 ("Approve formal"), on the stated estimate of about $35 with a $45 cap. Plan as predeclared above: finalist e4ef5a6d vs F1 a2124a2b at 60+0.6, pentanomial SPRT H0 0 / H1 +10 Elo, alpha=beta=.05, first ordered crossing from 30 pairs, max 3,200 pairs on the unused self-improvement-556-v1 qualification bank (800 book, 800 human, 1,600 seeded, interleaved), formal-spares unused by the SPRT. Feasibility: development measured 10.30 VM-hours for 192 pairs = .0536 VM-h/pair at $.2107/VM-h = $.0113/pair. Full 3,200 = $36.1 plus build and in-flight overshoot, under $45. 8 C3 VMs x 2 slots give about 150 pairs/h, so 3,200 pairs end in about 21.5 h, within a 27 h task limit; 500-ply/600 s game limits had zero flags in 1,152 development games. Expected stop at the development effect (+25 Elo) is well before the maximum.
+
+Formal stage at 2ecad28 (tools/learning/leaf/formal.py), image bootstrap@sha256:e4f86539 from Cloud Build. formal-approval.json published in the leaf store. Local plan check: 3,200 families, zero overlap with any leaf-v2 bank. msh556leaf-formal submitted 13:27 UTC on 8 C3 VMs, 2 slots each, 27 h task limit, Pub/Sub terminal notification. Handoff: when it succeeds, run op formal-result (1 task, same selection/pass, match_image = formal image) to write formal/result.json; on H1 it registers the qualified generation. Then update cost, verify cleanup, and report to John. Promotion to product default is not part of this approval.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

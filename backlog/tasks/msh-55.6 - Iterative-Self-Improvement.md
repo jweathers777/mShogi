@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-09T08:59:00Z'
+updated_date: '2026-12-09T09:03:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -170,6 +170,8 @@ The notified retry and full pilot audit at f721558 passed. Iowa C3, F1/16k play,
 Notified wave1, mid and assembly completed. At f51088d the fresh increment stopped after one eligible pair to buy distinct families economically. 18,233 proposals. The durable study/4096/corpus.json has 4,096 neural pairs across 3,233 families, 2,048 source-matched pairs per continuation across 1,537 families, 368 fresh monitor pairs in 229 families and 469,636 re-audited anchors. Fresh trajectory child 3638b207. Estimated infrastructure $0.88. Next on codex/msh-55.6-self-improvement, six same-start fits (~$0.08), compare midpoint minus shadow at 2,048 updates before buying the remaining labels. Local 71 learning and 33 experiment tests passed, repository checks selected no product suites, CI 47631984944 passed on all three platforms.
 
 Midpoint decision. All six fits completed by terminal event and passed independent export and held-metric replay. At step 2,048, A+P midpoint vs its 2,048-pair shadow changed held leaf BCE by −.000032 ± .000183 and old-anchor MSE by −.000024 ± .000037 (paired family SE). Both reached their 8,192-step plateau. Expansion is supported by the agreed spending rule. Three preordered 1,024-game tranches yielded 932, 948 and 934 new families, 6,047 before exclusions. Infrastructure $1.31. Next on codex/msh-55.6-self-improvement use 400 starts from fresh offset 4,800 (~$0.06) to close the 353-family gap, then verify support, fit the broad controls and lock the panel. Source study/contrasts-midpoint.json.
+
+Claude resumed the campaign on 9 Dec after Codex stopped at a usage limit. wide4 and wide-data finished on 6 Dec by terminal event: study/8192/corpus.json (baea2754) has 8,192 broad pairs in 6,408 families (human 4,096, legal 4,096), with the monitor unchanged. Notified fit msh556leaf-broad-fit trained broad-legacy, broad-leaf, broad-light and broad-shadow. Held leaf BCE minus F1 at the selected step (paired family SE): broad-legacy 8,192 −.000196±.000161 (e4ef5a6d), broad-leaf 4,096 −.000089±.000194 (39a301a8), broad-light 512 +.000220±.000200 (72f71c63), broad-shadow 512 −.000006±.000230 (2292141e). No arm differs from F1 by more than one SE. Anchor MSE rises by up to .0002 for A+P and A+3P. Infrastructure about $1.45. Next on codex/msh-55.6-self-improvement: lock, move panel, select.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

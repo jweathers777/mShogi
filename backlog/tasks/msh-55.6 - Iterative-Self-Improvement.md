@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-09T13:29:00Z'
+updated_date: '2026-12-09T19:06:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -182,6 +182,8 @@ Regression and attribution, finalist e4ef5a6d (export e3c76550) at 60+0.6 on Iow
 John approved formal qualification in conversation on 2026-12-09 ("Approve formal"), on the stated estimate of about $35 with a $45 cap. Plan as predeclared above: finalist e4ef5a6d vs F1 a2124a2b at 60+0.6, pentanomial SPRT H0 0 / H1 +10 Elo, alpha=beta=.05, first ordered crossing from 30 pairs, max 3,200 pairs on the unused self-improvement-556-v1 qualification bank (800 book, 800 human, 1,600 seeded, interleaved), formal-spares unused by the SPRT. Feasibility: development measured 10.30 VM-hours for 192 pairs = .0536 VM-h/pair at $.2107/VM-h = $.0113/pair. Full 3,200 = $36.1 plus build and in-flight overshoot, under $45. 8 C3 VMs x 2 slots give about 150 pairs/h, so 3,200 pairs end in about 21.5 h, within a 27 h task limit; 500-ply/600 s game limits had zero flags in 1,152 development games. Expected stop at the development effect (+25 Elo) is well before the maximum.
 
 Formal stage at 2ecad28 (tools/learning/leaf/formal.py), image bootstrap@sha256:e4f86539 from Cloud Build. formal-approval.json published in the leaf store. Local plan check: 3,200 families, zero overlap with any leaf-v2 bank. msh556leaf-formal submitted 13:27 UTC on 8 C3 VMs, 2 slots each, 27 h task limit, Pub/Sub terminal notification. Handoff: when it succeeds, run op formal-result (1 task, same selection/pass, match_image = formal image) to write formal/result.json; on H1 it registers the qualified generation. Then update cost, verify cleanup, and report to John. Promotion to product default is not part of this approval.
+
+Formal result: H0. Finalist e4ef5a6d (generation ed29ca33) vs F1 a2124a2b at 60+0.6, msh556leaf-formal on 8 Iowa C3 (image e4f86539, commit 2ecad28). The ordered SPRT crossed the lower boundary at 856 pairs: 382/939/391 W/D/L, 49.74%, -1.8 Elo [-11.2, +7.5], pentanomial 24/186/444/179/23, LLR -2.993 (bound -2.944). Book 50.47% (214), human 48.48% (214), seeded 50.00% (428). Zero unscored pairs, zero overshoot; 50 complete post-boundary pairs kept as separate evidence. Result: formal/result.json in the leaf store; evidence gs://mshogi-experiments-216675633801/runs/MSH-55.6/leaves-v2/matches/msh556leaf-formal/. F1 stays the incumbent; no generation registered as qualified. Formal cost about $9.38; campaign total $16.20 infrastructure (76.19 VM-hours, 24 build minutes), within the $15 development and $45 formal caps. No VMs or msh556 subscriptions remain. Finding for the next proposal: the 192-pair development pass (+25 Elo, lower bound +4) did not replicate on 856 fresh formal pairs; the development screen alone overstated this effect. Next: John decides whether to propose another iteration; AC #3 remains open.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

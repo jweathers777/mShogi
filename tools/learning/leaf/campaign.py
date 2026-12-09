@@ -30,3 +30,17 @@ APPROVAL = digest(encode(APPROVED))
 
 def rank(*parts):
     return digest(encode([SEED, *parts]))
+
+
+FORMAL = dict(
+    approval_commit="836c8d3e07079542e3eaed2a08d7cd21fdaad105",
+    cap_usd=45,
+    development=APPROVAL,
+    selection="d7919f36a3b21382b44f2feba6b85c769808713fc741a823e23852480811e3e7",
+    development_pass="937ed0ff101a353acde32fda9da4c27ed76c95d68b7507d5203be78349ee1cea",
+    opponent=common.F1,
+    clock="60+0.6",
+    sprt=dict(elo0=0, elo1=10, alpha=0.05, beta=0.05, min_pairs=30),
+    maximum=3200,
+)
+FORMAL_APPROVAL = digest(encode(FORMAL))

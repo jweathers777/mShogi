@@ -331,7 +331,7 @@ def game(evidence, key, work, opening, players, swap, cpu, nodes, environment):
     return validated(evidence, key, result)
 
 
-def run(store, cfg, work, index, evidence):
+def run(store, cfg, work, index, evidence, formal_plan=None):
     cat = generation.load_catalog(store, cfg)
     openings = cat[cfg['partition']]
     cpus = physical_cpus()
@@ -356,10 +356,9 @@ def run(store, cfg, work, index, evidence):
     assets.put(
         evidence, f"matches/{cfg['series']}/{cfg['candidate']}/configuration.json", protocol_raw
     )
-    formal_plan = None
-    if cfg['partition'] == 'qualification':
-        from . import formal
+    from . import formal
 
+    if cfg['partition'] == 'qualification' and formal_plan is None:
         formal_plan = formal.verify_plan(store, cfg)
 
     def worker(slot):

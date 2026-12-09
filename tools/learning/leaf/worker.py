@@ -63,8 +63,16 @@ def main():
                 if op == "clock"
                 else clock.summarize(store, cfg, work)
             )
+        elif op in ("formal", "formal-result"):
+            from . import formal
+
+            result = (
+                formal.run(store, cfg, work, index)
+                if op == "formal"
+                else formal.finish(store, cfg, work)
+            )
         else:
-            raise ValueError("unrecognized development stage")
+            raise ValueError("unrecognized campaign stage")
     print(encode(result).decode(), end="", flush=True)
 
 

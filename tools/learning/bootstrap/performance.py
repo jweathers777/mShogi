@@ -13,7 +13,7 @@ from tools.strength import workflow
 from . import catalog, generation, matches
 
 
-def bench(player, root, cpu, directory):
+def bench(player, root, cpu, directory, command_limit="nodes 50000"):
     command = ['taskset', '-c', str(cpu), player['path'], *player['args']]
     env = dict(os.environ, MSHOGI_MODEL_DIR=str(directory / 'models'))
     with subprocess.Popen(
@@ -47,7 +47,7 @@ def bench(player, root, cpu, directory):
         moves = ' moves ' + ' '.join(root['moves']) if root.get('moves') else ''
         send('position ' + base + moves)
         start = time.monotonic()
-        send('go nodes 50000')
+        send('go ' + command_limit)
         info = until('bestmove')
         elapsed = time.monotonic() - start
         send('quit')

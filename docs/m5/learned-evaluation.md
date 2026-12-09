@@ -189,6 +189,12 @@ not M5 closure or release prerequisites. Policy/value search (MSH-59) is a
 separate optional path. MSH-292 and MSH-293 can narrow their dependency to the
 completed game-specific subtasks of MSH-135 that a study needs.
 
+The Chess incumbent is F1, the generation that qualified in MSH-55.5. Two
+MSH-55.6 campaigns did not produce a stronger generation. The Backlog document
+"Learned-evaluation research handoff after MSH-55.6" holds their findings,
+the limits of the selection method, open questions and the locations of
+evidence and reusable code.
+
 ## Qualification
 
 - Playing strength at equal thinking time is the qualification criterion. Use
@@ -203,6 +209,61 @@ completed game-specific subtasks of MSH-135 that a study needs.
 - Keep the classical baseline and every qualified generation retrievable, and
   measure each new generation against them for regression.
 - Strength-qualification openings are not training data.
+- Offline diagnostics did not predict play in either MSH-55.6 campaign. Held
+  loss and the move panel (judged by the parent's search) ranked candidates
+  differently from equal-clock games. Do not treat a diagnostic gain as
+  evidence of strength.
+- Against the parent generation, Chess pair scores had a variance of about
+  .04, with about 55% draws. Use measured variance against the actual
+  opponent to size development screens and the formal maximum. A short
+  development screen passes by chance often enough that a pass is only
+  permission to run the formal test. MSH-55.6's 192-pair pass at +25 Elo
+  ended in formal H0.
+
+### Repeat a Chess generation
+
+1. Retrieve the last qualified generation, its exact integer export and the
+   frozen classical executable. Record the engine revision, both opponents and
+   the actual initialization checkpoint. Record an owner-approved protocol in
+   Backlog with the cost cap, opening-source weights, selection and stopping
+   rules. The first iteration's worked protocol is in MSH-55.6.
+2. Reserve independent development, regression, qualification and offline test
+   families by source before fitting. Replay histories and protect both earlier
+   split roles and matching model inputs. Record previous exposure. Keep a
+   structural projection of the sealed data separate from its labels.
+3. Use the qualified export for both self-play movers and the teacher. Join
+   deeper labels to archived histories by game and ply. Compare the paired
+   effects of search depth, outcome blending and new trajectories at the same
+   width, update count, family weights and anchor exposure. A capacity study
+   also needs equal-clock play because inference cost changes search depth.
+   [Learned-engine game and label generation](training-data.md#learn-from-a-frozen-chess-generation)
+4. Re-export the matched checkpoints, check native integer parity, compare
+   their decisions on the independent move panel and lock at most one candidate
+   generation. Record the source dataset, parent generation, optimization
+   checkpoint and the panel decision in its immutable provenance. Play that
+   candidate against the qualified parent at equal thinking time on new
+   color-reversed openings. Apply the approved stop or continuation rule.
+   A passing screen earns the prescribed classical and earlier-generation
+   regression checks and any same-width knowledge-source contrast.
+5. Present the development scores by opening source, uncertainty, costs and
+   remaining independent families to John. A formal test needs its own
+   approval. Bind both model identities through the color swap and replay.
+   Apply the approved paired sequential test in opening order. On H1, publish
+   a qualified generation linked to the candidate, then evaluate its frozen
+   offline test. Retain the previous qualified generation after H0, a capped
+   no-decision or a development stop. A further attempt needs a new campaign
+   with fresh comparison families. MSH-55.6's leaf formal stage is
+   `tools/learning/leaf/formal.py`. It binds the approval in
+   `tools/learning/leaf/campaign.py` and the bootstrap SPRT observer. It
+   reports complete pairs after the boundary separately from the deciding
+   prefix.
+6. Keep the datasets, checkpoints, exports, generation records and the
+   source folder outside the expiring run prefix. Each iteration job keeps
+   its settings, cloud configuration and Batch specification under its
+   source folder's `jobs/<job-name>/`. The [iteration worker](../../tools/learning/iteration/worker.py)
+   verifies the settings digest. For an authorized retry, retrieve the
+   stored Batch specification and use the same image, inputs and family
+   indices. A new generation needs its own source folder and parent identity.
 
 ## Decisions and resources
 

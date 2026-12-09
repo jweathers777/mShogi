@@ -248,6 +248,48 @@ def run(store, cfg, work, index):
             reference=family,
             curves=[dict(step=0, **metrics)],
         )
+    train_pointwise_or_ranking(work, remote, spec, state, model, opt, rng, pairs, scalar, arm)
+    _, best = lifecycle.read_checkpoint(work, tid, state["best_step"], remote)
+    model.load_state_dict(best["model"])
+    sel = dict(
+        training_id=tid,
+        checkpoint_step=state["best_step"],
+        metric="held-out-family-quantized-pair-loss",
+    )
+    model_id, export_id = lifecycle.save_model(
+        work, network.export(model), spec, sel, remote
+    )
+    name = "pv-" + arm + "-" + model_id[:16]
+    assets.put(
+        store,
+        "fits/" + name + ".json",
+        encode(dict(name=name, run=sel | dict(model_id=model_id, export_id=export_id))),
+    )
+    result = dict(
+        name=name,
+        model=model_id,
+        export=export_id,
+        arm=arm,
+        corpus=decision["corpus"],
+        reliability=cfg["input_sha256"],
+        training_id=tid,
+        last_step=state["step"],
+        best_step=state["best_step"],
+        best_loss=state["best_loss"],
+        end=state["end"],
+        curves=state["curves"],
+        excluded_scalar=excluded,
+        train_pairs=len(pairs[d.TRAIN][0]),
+        train_scalar=len(scalar[d.TRAIN][0]),
+        monitor_pairs=len(pairs[d.MONITOR][0]),
+        monitor_scalar=len(scalar[d.MONITOR][0]),
+    )
+    d.save(store, "fit-" + arm + ".json", encode(result))
+    return result
+
+
+def train_pointwise_or_ranking(work, remote, spec, state, model, opt, rng, pairs, scalar, arm):
+    """Use identical family order, updates and monitoring at either transformer width."""
     sx, sy, sf = scalar[d.TRAIN]
     px, ps, pt, pf = pairs[d.TRAIN]
     while state["step"] < LIMIT and state["end"] is None:
@@ -289,40 +331,3 @@ def run(store, cfg, work, index):
                 rng=torch.get_rng_state(),
             )
             lifecycle.save_checkpoint(work, spec, state, remote)
-    _, best = lifecycle.read_checkpoint(work, tid, state["best_step"], remote)
-    model.load_state_dict(best["model"])
-    sel = dict(
-        training_id=tid,
-        checkpoint_step=state["best_step"],
-        metric="held-out-family-quantized-pair-loss",
-    )
-    model_id, export_id = lifecycle.save_model(
-        work, network.export(model), spec, sel, remote
-    )
-    name = "pv-" + arm + "-" + model_id[:16]
-    assets.put(
-        store,
-        "fits/" + name + ".json",
-        encode(dict(name=name, run=sel | dict(model_id=model_id, export_id=export_id))),
-    )
-    result = dict(
-        name=name,
-        model=model_id,
-        export=export_id,
-        arm=arm,
-        corpus=decision["corpus"],
-        reliability=cfg["input_sha256"],
-        training_id=tid,
-        last_step=state["step"],
-        best_step=state["best_step"],
-        best_loss=state["best_loss"],
-        end=state["end"],
-        curves=state["curves"],
-        excluded_scalar=excluded,
-        train_pairs=len(px),
-        train_scalar=len(sx),
-        monitor_pairs=len(pairs[d.MONITOR][0]),
-        monitor_scalar=len(scalar[d.MONITOR][0]),
-    )
-    d.save(store, "fit-" + arm + ".json", encode(result))
-    return result

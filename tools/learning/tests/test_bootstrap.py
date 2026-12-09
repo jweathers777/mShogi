@@ -374,7 +374,7 @@ class BootstrapTests(unittest.TestCase):
         cfg = dict(image='image', series='node', openings_sha256='catalog', slots=1)
         catalog = dict(development=[dict(id='book-0', family='family-0')])
         engines = [
-            dict(model_identity='model', model_sha256='model'),
+            dict(model_identity='model', model_sha256='model', executable_sha256='frozen'),
             dict(model_identity='classical', executable_sha256='frozen'),
         ]
         raw = encode(

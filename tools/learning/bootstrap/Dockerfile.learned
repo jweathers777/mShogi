@@ -1,0 +1,11 @@
+FROM us-central1-docker.pkg.dev/mshogi/mshogi-experiments/worker@sha256:7f0cdcf5b605fe285f0b2c971e4a01113c0507b22e5907ff94f817c5652e3e71 AS build
+ADD source.tgz /tmp/
+ADD vendor.tgz /
+COPY REVISION /tmp/REVISION
+RUN chown -R root:root /tmp/source.git && git clone /tmp/source.git /src && git -C /src rev-parse HEAD | diff /tmp/REVISION -
+WORKDIR /src
+COPY cargo-source.toml .cargo/config.toml
+RUN cargo build --locked --offline --release --manifest-path tools/learning/native/Cargo.toml --target-dir /tmp/native-target
+FROM us-central1-docker.pkg.dev/mshogi/mshogi-experiments/bootstrap@sha256:d354b8133f662814958c5028702c5960956cb746f49d168a87e208e0751ccfa1
+COPY --from=build /tmp/native-target/release/libmshogi_learning.so /tmp/mshogi_learning.so
+RUN python3 -c "import importlib.util,os; os.replace('/tmp/mshogi_learning.so',importlib.util.find_spec('mshogi_learning.mshogi_learning').origin)" && python3 -c "import mshogi_learning as m; assert callable(m.judge_roots)"

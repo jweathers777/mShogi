@@ -3,14 +3,16 @@ use mshogi_core::{
     game::CanonicalRecord,
 };
 use mshogi_search::{
-    alphabeta::MATE_BOUND,
+    alphabeta::{MATE_BOUND, SearchPosition},
+    chess_bitboard::ChessPosition,
     chess_engine::{ChessEngine, MAX_TABLE_MEGABYTES},
     chess_features,
+    chess_model::{Evaluator, Model},
     search::{MAX_DEPTH, SearchChoice, SearchDecision, SearchLimits, SearchResult, SearchStatus},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 pub type Result<T> = std::result::Result<T, String>;
 
@@ -82,8 +84,29 @@ impl Settings {
     }
 }
 
-fn search(game: &AdjudicatedGame, nodes: u64, depth: u16, table_mb: usize) -> Result<SearchResult> {
-    ChessEngine::new(table_mb)
+pub fn learned(bytes: &[u8], sha256: &str) -> Result<Evaluator> {
+    Ok(Evaluator::Learned(Arc::new(Model::from_bytes(
+        bytes, sha256,
+    )?)))
+}
+
+pub fn search(
+    game: &AdjudicatedGame,
+    nodes: u64,
+    depth: u16,
+    table_mb: usize,
+    evaluator: &Evaluator,
+) -> Result<SearchResult> {
+    if nodes == 0
+        || depth == 0
+        || depth > MAX_DEPTH
+        || !(1..=MAX_TABLE_MEGABYTES).contains(&table_mb)
+    {
+        return Err("invalid fixed search limits".into());
+    }
+    let mut engine = ChessEngine::new(table_mb);
+    engine.set_evaluator(evaluator.clone());
+    engine
         .search(
             game,
             SearchLimits {
@@ -97,6 +120,143 @@ fn search(game: &AdjudicatedGame, nodes: u64, depth: u16, table_mb: usize) -> Re
         .map_err(|e| e.to_string())
 }
 
+pub fn judgment(opening: &Opening, depth: u16, nodes: u64, evaluator: &Evaluator) -> Result<Value> {
+    let game = opening.replay()?;
+    let (result, bounded_nodes, bounded_score, replay_nodes) =
+        completed(&game, depth, nodes, evaluator)?;
+    Ok(summary(
+        &game,
+        &result,
+        bounded_nodes,
+        bounded_score,
+        replay_nodes,
+        evaluator,
+    ))
+}
+
+fn completed(
+    game: &AdjudicatedGame,
+    depth: u16,
+    nodes: u64,
+    evaluator: &Evaluator,
+) -> Result<(SearchResult, u64, Option<i32>, u64)> {
+    let bounded = search(game, nodes, depth, 4, evaluator)?;
+    // The playing engine can retain a partial root move on node exhaustion. Only a
+    // completely searched iteration is an admissible training target.
+    let bounded_nodes = bounded.nodes;
+    let bounded_score = bounded.score;
+    let mut replay_nodes = 0;
+    let result = if bounded.status == SearchStatus::NodeLimit && bounded.completed_depth > 0 {
+        let complete = search(game, nodes, bounded.completed_depth, 4, evaluator)?;
+        if complete.status != SearchStatus::Complete
+            || complete.completed_depth != bounded.completed_depth
+        {
+            return Err("completed teacher iteration did not reproduce".into());
+        }
+        replay_nodes = complete.nodes;
+        complete
+    } else {
+        bounded
+    };
+    Ok((result, bounded_nodes, bounded_score, replay_nodes))
+}
+
+fn summary(
+    game: &AdjudicatedGame,
+    result: &SearchResult,
+    bounded_nodes: u64,
+    bounded_score: Option<i32>,
+    replay_nodes: u64,
+    evaluator: &Evaluator,
+) -> Value {
+    let (kind, action) = match result.decision {
+        Some(SearchDecision::Choose(SearchChoice::Move(m))) if result.completed_depth > 0 => {
+            ("move", Some(m.to_string()))
+        }
+        Some(SearchDecision::Choose(SearchChoice::Claim(_))) => ("claim", None),
+        Some(SearchDecision::Finished(_)) => ("terminal", None),
+        _ => ("incomplete", None),
+    };
+    json!({
+        "evaluator":evaluator.identity(), "kind":kind, "action":action, "depth":result.completed_depth,
+        "nodes":bounded_nodes, "bounded_score":bounded_score, "replay_nodes":replay_nodes, "score":result.score,
+        "mate":result.score.is_some_and(|cp|cp.abs()>=MATE_BOUND), "inputs":chess_features::encode(game.position())
+    })
+}
+
+/// A fixed-model completed search, with optional signed static-leaf reconstruction.
+pub fn project(
+    opening: &Opening,
+    depth: u16,
+    nodes: u64,
+    trace: bool,
+    evaluator: &Evaluator,
+) -> Result<Value> {
+    let game = opening.replay()?;
+    if let Some(outcome) = game.outcome() {
+        return Ok(
+            json!({"kind":"terminal","outcome":outcome,"evaluator":evaluator.identity(),
+                        "nodes":0,"replay_nodes":0,"depth":0,"action":null,"score":null,"pv":[]}),
+        );
+    }
+    let (result, bounded, bounded_cp, extra) = completed(&game, depth, nodes, evaluator)?;
+    let mut row = summary(&game, &result, bounded, bounded_cp, extra, evaluator);
+    let mut tip = game.clone();
+    let mut pv = Vec::new();
+    let mut claim = false;
+    // A search PV can extend beyond the automatic draw in the authoritative
+    // history. Preserve the playable prefix and reject this line as a label.
+    for choice in &result.principal_variation {
+        if tip.outcome().is_some() {
+            row["pv_after_outcome"] = json!(true);
+            break;
+        }
+        match choice {
+            SearchChoice::Move(m) => {
+                tip.apply(*m).map_err(|e| e.to_string())?;
+                pv.push(m.to_string());
+            }
+            SearchChoice::Claim(_) => {
+                claim = true;
+                break;
+            }
+        }
+    }
+    row["pv"] = json!(pv);
+    row["pv_claim"] = json!(claim);
+    row["pv_outcome"] = json!(tip.outcome());
+    row["pv_claimable"] = json!(!tip.available_claims().is_empty());
+    row["pv_pieces"] = json!(chess_features::encode(tip.position())[0].len());
+    if trace {
+        let inputs = chess_features::encode(tip.position());
+        let mut board = ChessPosition::from_game(&tip);
+        board.set_evaluator(evaluator);
+        let cp = board.evaluate();
+        let sign = if pv.len() % 2 == 0 { -1 } else { 1 };
+        let reason = if row["kind"] != "move" || row["mate"] == true || pv.is_empty() {
+            Some("nonfinite")
+        } else if claim || tip.outcome().is_some() || !tip.available_claims().is_empty() {
+            Some("terminal_or_claimable")
+        } else if inputs[0].len() <= 5 || tip.position().in_check() {
+            Some("fallback_or_checked")
+        } else if result.score != Some(-sign * cp) {
+            Some("static_disagreement")
+        } else {
+            None
+        };
+        row["tip"] = json!({"inputs":inputs,"sign":sign,"native_cp":cp,"reason":reason});
+    } else {
+        row["legal"] = json!(
+            game.position()
+                .legal_actions()
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+        );
+    }
+    Ok(row)
+}
+
 fn quiet(position: &Position, action: Action) -> bool {
     action.promotion.is_none()
         && position.piece_at(action.to).is_none()
@@ -106,7 +266,13 @@ fn quiet(position: &Position, action: Action) -> bool {
             && action.from.file() != action.to.file())
 }
 
-pub fn play(opening: &Opening, seed: u64, settings: &Settings) -> Result<Value> {
+pub fn play(
+    opening: &Opening,
+    seed: u64,
+    settings: &Settings,
+    evaluator: &Evaluator,
+    defer_labels: bool,
+) -> Result<Value> {
     let mut game = opening.replay()?;
     let mut moves = Vec::new();
     let mut claim = None;
@@ -124,6 +290,7 @@ pub fn play(opening: &Opening, seed: u64, settings: &Settings) -> Result<Value> 
             settings.play_nodes,
             settings.play_depth,
             settings.table_mb,
+            evaluator,
         )?;
         play_work.push([u64::from(played.completed_depth), played.nodes]);
         let action = match played.decision {
@@ -167,12 +334,19 @@ pub fn play(opening: &Opening, seed: u64, settings: &Settings) -> Result<Value> 
                 Some("in_check")
             } else if !quiet(position, action) {
                 Some("nonquiet_move")
+            } else if defer_labels {
+                samples.push(
+                    json!({"ply":ply,"side":position.side_to_move(),"inputs":inputs,
+                    "play_depth":played.completed_depth,"play_nodes":played.nodes}),
+                );
+                None
             } else {
                 let teacher = search(
                     &game,
                     settings.teacher_nodes,
                     settings.teacher_depth,
                     settings.table_mb,
+                    evaluator,
                 )?;
                 teacher_work.push([
                     ply as u64,
@@ -216,8 +390,33 @@ pub fn play(opening: &Opening, seed: u64, settings: &Settings) -> Result<Value> 
         skips.insert("unfinished_game_samples", samples.len());
         samples.clear();
     }
-    Ok(
-        json!({"moves":moves,"claim":claim,"outcome":replayed.outcome(),"first_score_twice":result,"play_work":play_work,"fallback_plies":fallback_plies,
-        "teacher_work":teacher_work,"skips":skips,"samples":samples}),
-    )
+    let mut record = json!({"moves":moves,"claim":claim,"outcome":replayed.outcome(),"first_score_twice":result,"play_work":play_work,"fallback_plies":fallback_plies,
+        "teacher_work":teacher_work,"skips":skips,"samples":samples});
+    if defer_labels {
+        record["play_evaluator"] = json!(evaluator.identity());
+    }
+    Ok(record)
+}
+
+/// Replay structural positions without reading scores or fitting a model.
+pub fn trajectory_inputs(
+    opening: &Opening,
+    moves: &[Action],
+    plies: &[usize],
+) -> Result<Vec<[Vec<u16>; 2]>> {
+    if plies.last().is_some_and(|&ply| ply > moves.len()) || plies.windows(2).any(|p| p[0] >= p[1])
+    {
+        return Err("trajectory indices must increase and stay within the record".into());
+    }
+    let mut game = opening.replay()?;
+    let mut out = Vec::with_capacity(plies.len());
+    let mut previous = 0;
+    for &ply in plies {
+        for action in &moves[previous..ply] {
+            game.apply(*action).map_err(|e| e.to_string())?;
+        }
+        out.push(chess_features::encode(game.position()));
+        previous = ply;
+    }
+    Ok(out)
 }

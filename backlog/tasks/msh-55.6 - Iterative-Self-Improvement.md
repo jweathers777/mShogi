@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-09T09:03:00Z'
+updated_date: '2026-12-09T09:17:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -172,6 +172,8 @@ Notified wave1, mid and assembly completed. At f51088d the fresh increment stopp
 Midpoint decision. All six fits completed by terminal event and passed independent export and held-metric replay. At step 2,048, A+P midpoint vs its 2,048-pair shadow changed held leaf BCE by −.000032 ± .000183 and old-anchor MSE by −.000024 ± .000037 (paired family SE). Both reached their 8,192-step plateau. Expansion is supported by the agreed spending rule. Three preordered 1,024-game tranches yielded 932, 948 and 934 new families, 6,047 before exclusions. Infrastructure $1.31. Next on codex/msh-55.6-self-improvement use 400 starts from fresh offset 4,800 (~$0.06) to close the 353-family gap, then verify support, fit the broad controls and lock the panel. Source study/contrasts-midpoint.json.
 
 Claude resumed the campaign on 9 Dec after Codex stopped at a usage limit. wide4 and wide-data finished on 6 Dec by terminal event: study/8192/corpus.json (baea2754) has 8,192 broad pairs in 6,408 families (human 4,096, legal 4,096), with the monitor unchanged. Notified fit msh556leaf-broad-fit trained broad-legacy, broad-leaf, broad-light and broad-shadow. Held leaf BCE minus F1 at the selected step (paired family SE): broad-legacy 8,192 −.000196±.000161 (e4ef5a6d), broad-leaf 4,096 −.000089±.000194 (39a301a8), broad-light 512 +.000220±.000200 (72f71c63), broad-shadow 512 −.000006±.000230 (2292141e). No arm differs from F1 by more than one SE. Anchor MSE rises by up to .0002 for A+P and A+3P. Infrastructure about $1.45. Next on codex/msh-55.6-self-improvement: lock, move panel, select.
+
+Panel and selection (study/selection.json d7919f36). All five entrants passed native parity and changed 51–58 of 256 moves vs F1. Under completed 524k F1 judgment every entrant's moves were worse than F1's: broad-leaf −.00155±.00055, retained-leaf −.00148±.00054, broad-legacy −.00126±.00065, broad-light −.00119±.00058, retained-legacy −.00071±.00064. Classical judgment showed the same direction (broad-legacy −.00201±.00090). Best was retained-legacy. Within one SE: broad-legacy, broad-light, retained-legacy. The fixed priority locked broad-legacy (A+.25P on the 8,192-pair corpus), step 8,192, model e4ef5a6d, export e3c76550, control matched-broad-leaf. As the plan allows, the negative proxy still goes to the first clock block. Next on codex/msh-55.6-self-improvement: diagnostics and the first 192 pairs vs F1.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

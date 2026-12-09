@@ -189,6 +189,12 @@ not M5 closure or release prerequisites. Policy/value search (MSH-59) is a
 separate optional path. MSH-292 and MSH-293 can narrow their dependency to the
 completed game-specific subtasks of MSH-135 that a study needs.
 
+The Chess incumbent is F1, the generation that qualified in MSH-55.5. Two
+MSH-55.6 campaigns did not produce a stronger generation. The Backlog document
+"Learned-evaluation research handoff after MSH-55.6" holds their findings,
+the limits of the selection method, open questions and the locations of
+evidence and reusable code.
+
 ## Qualification
 
 - Playing strength at equal thinking time is the qualification criterion. Use
@@ -203,6 +209,16 @@ completed game-specific subtasks of MSH-135 that a study needs.
 - Keep the classical baseline and every qualified generation retrievable, and
   measure each new generation against them for regression.
 - Strength-qualification openings are not training data.
+- Offline diagnostics did not predict play in either MSH-55.6 campaign. Held
+  loss and the move panel (judged by the parent's search) ranked candidates
+  differently from equal-clock games. Do not treat a diagnostic gain as
+  evidence of strength.
+- Against the parent generation, Chess pair scores had a variance of about
+  .04, with about 55% draws. Use measured variance against the actual
+  opponent to size development screens and the formal maximum. A short
+  development screen passes by chance often enough that a pass is only
+  permission to run the formal test. MSH-55.6's 192-pair pass at +25 Elo
+  ended in formal H0.
 
 ### Repeat a Chess generation
 
@@ -236,7 +252,11 @@ completed game-specific subtasks of MSH-135 that a study needs.
    a qualified generation linked to the candidate, then evaluate its frozen
    offline test. Retain the previous qualified generation after H0, a capped
    no-decision or a development stop. A further attempt needs a new campaign
-   with fresh comparison families.
+   with fresh comparison families. MSH-55.6's leaf formal stage is
+   `tools/learning/leaf/formal.py`. It binds the approval in
+   `tools/learning/leaf/campaign.py` and the bootstrap SPRT observer. It
+   reports complete pairs after the boundary separately from the deciding
+   prefix.
 6. Keep the datasets, checkpoints, exports, generation records and the
    source folder outside the expiring run prefix. Each iteration job keeps
    its settings, cloud configuration and Batch specification under its

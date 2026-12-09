@@ -395,7 +395,14 @@ def run(store, cfg, work, index, evidence, formal_plan=None):
                 )
                 pair.append(r['score'])
                 if cfg.get('study_telemetry'):
-                    game_work.append(dict(swapped=swap, players=r['telemetry'], flag=r['flag_review'],score=r['score']))
+                    game_work.append(
+                        dict(
+                            swapped=swap,
+                            players=r['telemetry'],
+                            flag=r['flag_review'],
+                            score=r['score'],
+                        )
+                    )
             score = None if None in pair else sum(pair) / 2
             result = dict(
                 configuration_sha256=series_id,

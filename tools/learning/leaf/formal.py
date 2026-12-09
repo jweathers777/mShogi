@@ -24,6 +24,11 @@ def plan(store, cfg, work):
     )
     if approved != campaign.FORMAL:
         raise ValueError("formal approval changed")
+    # Observer and formal_prefix implement exactly this test at the match clock.
+    if cfg.get("nodes") or campaign.FORMAL["sprt"] != dict(
+        elo0=0, elo1=10, alpha=0.05, beta=0.05, min_pairs=30
+    ):
+        raise ValueError("formal settings differ from the approved clocked SPRT")
     lock = common.fetch(store, cfg["selection"])
     first = common.fetch(store, cfg["pass"])
     regression = decode(store.get("clocks/classical.json"))
@@ -89,7 +94,9 @@ def finish(store, cfg, work):
         for k in ("decision", "pentanomial", "prefix", "llr", "lower", "upper")
     ):
         raise ValueError("recomputed formal stopping evidence differs")
-    if result["decision"] is None and result["prefix"] != formal["maximum"]:
+    if not 1 <= result["prefix"] <= formal["maximum"] or (
+        result["decision"] is None and result["prefix"] != formal["maximum"]
+    ):
         raise ValueError("no formal boundary before the declared maximum")
     path = f"matches/{SERIES}/{series['candidate']}/"
     keys = [key[len(path) :].split("/") for key in evidence.list(path)]

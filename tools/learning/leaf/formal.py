@@ -93,12 +93,17 @@ def finish(store, cfg, work):
         raise ValueError("no formal boundary before the declared maximum")
     path = f"matches/{SERIES}/{series['candidate']}/"
     keys = [key[len(path) :].split("/") for key in evidence.list(path)]
+    observed = {int(p[0]) for p in keys if p[0].isdigit()}
     completed = {int(p[0]) for p in keys if p[0].isdigit() and p[1:] == ["pair.json"]}
+    # formal_prefix only sees the stopping prefix; count in-flight pairs here.
+    overshoot = sorted(i for i in completed if i >= stop["prefix"])
     result.update(
         maximum=formal["maximum"],
         series=SERIES,
         candidate_generation=formal["generation"],
-        overshoot_indexes=sorted(i for i in completed if i >= stop["prefix"]),
+        overshoot=len(overshoot),
+        overshoot_indexes=overshoot,
+        partial_indexes=sorted(observed - completed),
         rows=rows,
         settings=reader,
     )

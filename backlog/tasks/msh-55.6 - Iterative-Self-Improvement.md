@@ -3,9 +3,9 @@ id: MSH-55.6
 title: Iterative Self-Improvement
 status: In Progress
 assignee:
-  - '@claude'
+  - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-10T08:46:00Z'
+updated_date: '2026-12-10T20:39:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -111,6 +111,8 @@ Only a promising locked descendant may request separate formal authority: same F
 #### Architecture decision
 
 F1 has 768 sparse piece-square inputs per perspective, one shared clipped affine width-64 transformer and a learned linear readout of both perspectives. The native path above five pieces returns that learned score directly (integer divisors 127×64, rounded, bounded ±20,000 cp). It adds no hand-coded material or positional term. At ≤5 pieces the classical evaluator takes over. Search and move ordering still use rules and material heuristics. A learned raw piece-square/material bypass would be an **additional** inexpensive linear path around clipped lanes. Adding just another linear readout of the same lanes adds no expressiveness. A second nonlinear head could model interactions across sides. The previous residual-8 head fit .014348 on original data vs .014730 linear64 and .013619 linear128. It never had a native equal-clock comparison. King-conditioned piece locations could better represent shelter/attack, with sparse data per king bucket and accumulator refreshes on king changes. Each changes the speed/quality tradeoff. The converged width-128 scalar improved best MSE (.012511 vs .012706), yet its adapted export ran 539k vs 621k nodes/s and scored **49.74% [45.06,54.41]** vs F1 in 96 pairs (90/146 blunders and 4/4 tactics each). Spend this campaign on the missing data/target comparison. Record activation/clipping and held-family errors by material imbalance, king location, shelter and phase. Use aggregated residuals only on development families. A persistent validated material bias would motivate a separately budgeted zero-initialized learned bypass. Systematic within-material king/attack residuals would motivate a small king-bucket or rules-derived relational feature. Require incremental parity, actual C3 depth/speed and equal-clock play for any later architecture claim. [Current trainer and int format](https://github.com/jweathers777/mShogi/blob/534552b/tools/learning/network.py) · [Native readout](https://github.com/jweathers777/mShogi/blob/534552b/crates/mshogi-search/src/chess_model.rs) · [Stockfish authors on incremental and king-conditioned features](https://official-stockfish.github.io/docs/nnue-pytorch-wiki/docs/nnue.html)
+
+Current campaign (doc-2 revision 2 and doc-3 section 4). Reserve all openings against EXPOSURE. Convert the classical corpus and scale F1 for the coupling probe. Benchmark, generate and fit the stage 1 candidates, then screen at equal time and run the two probes. Continue to stage 2 within the approved cap. Forecast each batch and stop for John at gate 1 or before any formal test.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -189,6 +191,8 @@ Formal result: H0. Finalist e4ef5a6d (generation ed29ca33) vs F1 a2124a2b at 60+
 Wrap-up on 2026-12-09 at John's request; the task stays In Progress and F1 stays the incumbent. Overshoot correction: formal/result.json records overshoot 0 because decision.formal_prefix only received prefix rows. A local recount of the evidence found pairs 0-855 complete and contiguous, matching the stored pentanomial and LLR, plus 50 complete post-boundary pairs (indexes 856-956, 52.5%) and no partial pairs; all 906 complete pairs scored 49.89%. H0 is decided on the 856-pair prefix only. The stored result is immutable; formal.py now reports overshoot, overshoot_indexes and partial_indexes. An independent review of the branch found nothing blocking. Fixed: the formal plan now rejects node limits and an SPRT that differs from the approved one, and it checks the stop prefix range. Recorded: the move panel uses movetime 1000 and is not exactly reproducible. Duplicated iteration/leaf tooling goes to MSH-305 (Consolidate learned-evaluation campaign tooling). Asset check: every export and checkpoint of the 19 registered fits and the 10 leaf-study arms, and all 11 generation records, were retrieved from the learning store; F1 36c869f3 is the only qualified Chess generation and ed29ca33 stays a candidate. Cloud check: no VMs, disks, addresses, active Batch jobs, subscriptions or builds remain. Raw match evidence stays under runs/MSH-55.6/ with the 60-day rule. Research handoff: backlog doc-1 (Learned-evaluation research handoff after MSH-55.6).
 
 2026-12-10 (John): approved the US$80 first tranche of doc-2 revision 2 (Learned-evaluation campaign proposal after MSH-55.6): Chess stages 0-2 (US$63: speed and parity, 1M and 8M nested F1 self-play, deep/shallow equal-compute arms, classical 8M supplier control, training benchmarks, adaptive screens against F1, score-scale coupling probe) and Standard Shogi S1 (US$15, MSH-135.1). Gate 1 (doc-2 section 10) decides any further tranche. Formal tests need separate approval. F1 stays the incumbent. Engineering prerequisites: MSH-306 (Generic Learned-Evaluation Stack) and MSH-305 (Consolidate learned-evaluation campaign tooling).
+
+John transferred MSH-55.6 (Iterative Self-Improvement) from @claude to @codex for Chess stages 1 and 2. Resume on codex/msh-55.6-stages from this claim. About US$0.55 spent against US$63 for Chess and US$80 for the tranche. Next prepare the reservation and stage 1 controls from doc-3 section 4.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

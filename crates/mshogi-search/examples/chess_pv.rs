@@ -5,7 +5,7 @@ use mshogi_search::{
     chess_bitboard::ChessPosition,
     chess_engine::ChessEngine,
     chess_features,
-    chess_model::{Evaluator, Model},
+    chess_model::{self, Evaluator},
     search::{SearchChoice, SearchDecision, SearchLimits, SearchResult, SearchStatus},
 };
 use serde_json::{Value, json};
@@ -163,7 +163,7 @@ fn main() -> Result<(), Error> {
     let [path, identity] = args.as_slice() else {
         return Err("expected model path and digest".into());
     };
-    let model = Evaluator::Learned(Arc::new(Model::from_bytes(
+    let model = Evaluator::Learned(Arc::new(chess_model::load(
         &std::fs::read(path)?,
         identity,
     )?));

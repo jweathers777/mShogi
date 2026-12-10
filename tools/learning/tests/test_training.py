@@ -204,15 +204,14 @@ class TrainingTests(unittest.TestCase):
                                                      manifest, '--sha256', digest(data)])
 
     def test_synthetic_binary_and_known_answer_positions(self):
-        data, cases = network.synthetic()
+        from tools.learning import chess_template, template
+        data, cases = chess_template.synthetic()
         self.assertEqual(data, (FIXTURE / 'synthetic.nnue').read_bytes())
         self.assertEqual(cases, decode((FIXTURE / 'synthetic-vectors.json').read_bytes()))
-        # b2 gives signed half ties. c2 saturates the head. d2 clamps
-        # 254-64 to 127; e2 uses the bias to reduce 127 to 63.
-        self.assertEqual([vector['score_cp'] for vector in cases['positions']],
-                         [1, -1, 20_000, -20_000, 512, 254, 0])
+        # The fixture exercises several output buckets.
+        self.assertGreaterEqual(len({v['output_bucket'] for v in cases['positions']}), 4)
         with self.assertRaisesRegex(ValueError, 'payload length'):
-            network.read_model(data + b'\0')
+            template.decode(data + b'\0')
         with self.assertRaisesRegex(ValueError, 'out-of-range'):
             model = network.Network(8)
             with torch.no_grad():

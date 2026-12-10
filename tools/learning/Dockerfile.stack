@@ -1,0 +1,19 @@
+# Self-play generator, speed probe and shard trainer of the generic learned
+# stack (MSH-306). Build context: `git archive` of the commit to run.
+FROM rust:1.99.1-slim-bookworm@sha256:f2c004e3d2d8b547e8cf7ffbc29205385f4e71d23e53e4e383065db5e9f822cd AS build
+WORKDIR /src
+COPY . .
+# .cargo/config.toml makes this an x86-64-v3 build.
+RUN cargo build --release --locked -p mshogi-search --example selfplay --example learned_speed
+
+FROM python:3.13.15-slim@sha256:7c61056e61ac89e852de05f3dc6fa51a6dd2181797bceed46aa725dd7cb2cd3b
+WORKDIR /opt/mshogi
+COPY tools/learning/pyproject.toml tools/learning/uv.lock tools/learning/
+RUN pip install --no-cache-dir uv==0.12.18 \
+    && uv sync --locked --no-dev --project tools/learning
+COPY tools/learning tools/learning
+COPY tools/experiments tools/experiments
+COPY desktop/src-tauri/models models
+COPY --from=build /src/target/release/examples/selfplay /src/target/release/examples/learned_speed /opt/engines/
+ENV PATH="/opt/mshogi/tools/learning/.venv/bin:${PATH}" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ENTRYPOINT ["python3"]

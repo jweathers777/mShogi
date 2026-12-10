@@ -1225,7 +1225,7 @@ mod retention_tests {
     fn model_change_is_atomic_and_retires_pending_chess_work() {
         use crate::{chess_record::ChessRecord, game_adapter::Chess};
         use mshogi_core::chess::{AdjudicatedGame, ClaimPolicy, Color};
-        let id = "0f954084e7d966bb1d23e21b781e023e88cd1658b96fd724628199b38454cebf"
+        let id = "00d019343c9a2f868d134a6682f8457155f15259d1e22b751b4c9e5759c1a2c6"
             .parse()
             .unwrap();
         let other = "0".repeat(64).parse().unwrap();

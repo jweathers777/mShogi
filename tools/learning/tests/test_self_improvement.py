@@ -12,7 +12,7 @@ class LearnedSupplierTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         bundle = Path(__file__).resolve().parents[3] / "desktop/src-tauri/models"
-        cls.model = next(bundle.glob("a2124a2b*.nnue")).read_bytes()
+        cls.model = next(bundle.glob("*.nnue")).read_bytes()
         cls.identity = digest(cls.model)
 
     def test_learned_search_checks_model_and_replays_both_colors(self):

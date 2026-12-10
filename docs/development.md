@@ -21,7 +21,9 @@ cargo run --locked --bin mshogi -- --help
 ```
 
 `rust-toolchain.toml` pins stable Rust 1.99.1 with rustfmt and Clippy; the
-workspace uses edition 2024. A `cargo +toolchain` or rustup override takes
+workspace uses edition 2024. `.cargo/config.toml` builds every x86-64 target for
+`x86-64-v3` (see the [design](design.md)). A `RUSTFLAGS` environment variable
+replaces those flags, so do not set one for product or CI builds. A `cargo +toolchain` or rustup override takes
 precedence over the pin, so check `rustc --version` when results differ.
 
 ## Workspace

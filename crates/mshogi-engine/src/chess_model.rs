@@ -1,5 +1,5 @@
 //! Resolve a Chess model by its content identity in the product resource directory.
-use mshogi_search::chess_model::{Evaluator, MAX_BYTES, Model};
+use mshogi_search::chess_model::{self, Evaluator, MAX_BYTES};
 use serde::{Deserialize, Serialize};
 use std::{
     fmt,
@@ -77,7 +77,7 @@ impl ChessModelId {
         File::open(path)
             .and_then(|f| f.take((MAX_BYTES + 1) as u64).read_to_end(&mut bytes))
             .map_err(|e| format!("Chess model {}: {e}", path.display()))?;
-        Ok(Evaluator::Learned(Arc::new(Model::from_bytes(
+        Ok(Evaluator::Learned(Arc::new(chess_model::load(
             &bytes,
             &self.to_string(),
         )?)))

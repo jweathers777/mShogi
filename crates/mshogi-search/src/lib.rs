@@ -13,6 +13,7 @@ pub mod chess_features;
 mod chess_kpk;
 pub mod chess_model;
 pub mod chu;
+pub mod learned;
 mod repetition;
 pub mod root;
 pub mod shogi;

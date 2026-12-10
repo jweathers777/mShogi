@@ -35,6 +35,8 @@ must produce a stronger engine and then improve it again.
   game-specific where justified.
 - Shared infrastructure stays simple. Its abstractions come from actual
   requirements of Chess and then of the other games, not from prediction.
+- The [generic learned-evaluation stack](learned-stack.md) holds the shared
+  network, self-play generator and trainer.
 
 ## First Chess evaluator
 

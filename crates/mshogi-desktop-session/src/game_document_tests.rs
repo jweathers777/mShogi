@@ -143,7 +143,7 @@ fn chess_document_preserves_the_model_and_other_games_reject_it() {
     use crate::{chess_record::ChessRecord, game_adapter::Chess};
     use mshogi_core::chess::{AdjudicatedGame, ClaimPolicy, Color};
     let id = Some(
-        "0f954084e7d966bb1d23e21b781e023e88cd1658b96fd724628199b38454cebf"
+        "00d019343c9a2f868d134a6682f8457155f15259d1e22b751b4c9e5759c1a2c6"
             .parse()
             .unwrap(),
     );

@@ -5,7 +5,7 @@ use mshogi_search::{
     chess_bitboard::ChessPosition,
     chess_engine::ChessEngine,
     chess_eval,
-    chess_model::{Evaluator, Model},
+    chess_model::{self, Evaluator},
     search::{SearchChoice, SearchDecision, SearchLimits, SearchResult},
 };
 use serde_json::{Value, json};
@@ -94,7 +94,7 @@ fn main() -> Result<(), Error> {
     let evaluator = match args.as_slice() {
         [] => None,
         [flag, path, digest] if flag == "--accumulator" => Some(Evaluator::Learned(
-            std::sync::Arc::new(Model::from_bytes(&std::fs::read(path)?, digest)?),
+            std::sync::Arc::new(chess_model::load(&std::fs::read(path)?, digest)?),
         )),
         _ => return Err("expected no arguments or --accumulator MODEL SHA256".into()),
     };

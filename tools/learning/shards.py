@@ -44,7 +44,8 @@ def dataset(paths, positions=None):
         if end is not None and first != end:
             raise ValueError(f'shards are not consecutive at game {first}')
         if headers and any(header[k] != headers[0][k] for k in
-                           ('profile', 'packing', 'evaluator', 'nodes', 'random_plies', 'seed')):
+                           ('profile', 'packing', 'evaluator', 'nodes', 'random_plies', 'seed',
+                            'max_plies', 'openings')):
             raise ValueError(f'shard settings differ: {path}')
         headers.append(header)
         parts.append(records)
@@ -93,14 +94,18 @@ def chess_inputs(records, feature_map, output_buckets):
     return out, buckets
 
 
+def keys(records):
+    """One 32-byte identity per record: board and side to move (the model input)."""
+    k = np.ascontiguousarray(np.stack([records['occupancy'], records['pieces'].view('<u8')[:, 0],
+                                       records['pieces'].view('<u8')[:, 1],
+                                       records['side'].astype(np.uint64)], axis=1))
+    return k.view(np.dtype((np.void, 32))).ravel()
+
+
 def statistics(records, headers=()):
     """Yield and diversity of a dataset. Unique positions are counted by the
     model input (board and side to move)."""
-    key = np.ascontiguousarray(np.stack([records['occupancy'],
-                                         records['pieces'].view('<u8')[:, 0],
-                                         records['pieces'].view('<u8')[:, 1],
-                                         records['side'].astype(np.uint64)], axis=1))
-    unique = len(np.unique(key.view(np.dtype((np.void, 32))))) if len(records) else 0
+    unique = len(np.unique(keys(records))) if len(records) else 0
     counts = {}
     for header in headers:
         for name, value in header['counts'].items():
@@ -117,10 +122,5 @@ def statistics(records, headers=()):
 
 def overlap(a, b):
     """Share of `a`'s unique positions that also occur in `b`."""
-    def keys(r):
-        k = np.ascontiguousarray(np.stack([r['occupancy'], r['pieces'].view('<u8')[:, 0],
-                                           r['pieces'].view('<u8')[:, 1],
-                                           r['side'].astype(np.uint64)], axis=1))
-        return np.unique(k.view(np.dtype((np.void, 32))))
-    ka = keys(a)
-    return float(np.isin(ka, keys(b)).mean()) if len(ka) else 0.0
+    ka = np.unique(keys(a))
+    return float(np.isin(ka, np.unique(keys(b))).mean()) if len(ka) else 0.0

@@ -22,6 +22,9 @@ ACTIVATIONS = ('crelu', 'screlu')
 HEADER = struct.Struct('<8s8I2H')
 I16 = (1 << 15) - 1
 I32 = (1 << 31) - 1
+MAX_INPUTS = 1 << 17
+MAX_BUCKETS = 64
+MAX_BYTES = 64 << 20
 
 
 class Template(nn.Module):
@@ -30,8 +33,8 @@ class Template(nn.Module):
         super().__init__()
         if activation not in ACTIVATIONS:
             raise ValueError(f'activation must be one of {ACTIVATIONS}')
-        if not (1 <= width <= 1024 and royal_buckets >= 1 and output_buckets >= 1
-                and 1 <= max_active <= inputs):
+        if not (1 <= width <= 1024 and 1 <= royal_buckets <= MAX_BUCKETS
+                and 1 <= output_buckets <= MAX_BUCKETS and 1 <= max_active <= inputs <= MAX_INPUTS):
             raise ValueError('invalid template dimensions')
         self.inputs, self.max_active, self.width = inputs, max_active, width
         self.profile, self.feature_map, self.activation = profile, feature_map, activation
@@ -135,13 +138,14 @@ def export(model):
 
 def decode(data):
     """Parse and bound-check v2 bytes exactly as the native loader does."""
-    if len(data) < HEADER.size:
-        raise ValueError('truncated model header')
+    if len(data) < HEADER.size or len(data) > MAX_BYTES:
+        raise ValueError('truncated or oversized model')
     (magic, version, inputs, width, activation, royal, out, bypass, max_active,
      profile_len, map_len) = HEADER.unpack_from(data)
     if magic != MAGIC or version != VERSION or activation > 1 or bypass > 1:
         raise ValueError('unsupported model header')
-    if not (1 <= width <= 1024 and royal >= 1 and out >= 1 and 1 <= max_active <= inputs):
+    if not (1 <= width <= 1024 and 1 <= royal <= MAX_BUCKETS and 1 <= out <= MAX_BUCKETS
+            and 1 <= max_active <= inputs <= MAX_INPUTS):
         raise ValueError('invalid model dimensions')
     at = HEADER.size
     profile = data[at:at + profile_len].decode()

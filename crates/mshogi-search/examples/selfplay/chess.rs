@@ -21,7 +21,7 @@ pub(super) const PROFILE: &str = mshogi_core::CHESS_MATCH_PROFILE_ID;
 /// - side to move `u8` (White = 0);
 /// - result for the side to move `u8` (0 loss, 1 draw, 2 win);
 /// - search score for the side to move `i16`, in centipawns;
-/// - ply `u16`, from the opening root;
+/// - ply `u16`, counted after the catalog moves and including the random plies;
 /// - opening line `u32`; game number `u32`.
 pub(super) const PACKING: &str = "mshogi.chess.packed-38.v1";
 pub(super) const RECORD: usize = 38;

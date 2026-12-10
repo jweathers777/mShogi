@@ -36,14 +36,30 @@ def configuration(raw):
     config = DEFAULTS | raw
     if config['feature_map'] not in chess_template.ROYAL_BUCKETS:
         raise ValueError('unknown feature map')
-    if not (0 <= config['outcome_weight'] <= 1 and config['learning_rate'] > 0
+    if not (0 <= config['outcome_weight'] <= 1
+            and 0 < config['final_learning_rate'] <= config['learning_rate']
             and config['epochs'] >= 1 and config['batch_size'] >= 1 and config['score_scale'] > 0):
         raise ValueError('invalid optimizer settings')
     return config
 
 
 def held_out(games, modulus):
-    return (games.astype(np.uint64) * np.uint64(0x9E3779B1) % np.uint64(1 << 32)) % np.uint64(modulus) == 0
+    """Games whose SplitMix64 hash is 0 modulo `modulus`."""
+    z = games.astype(np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return (z ^ (z >> np.uint64(31))) % np.uint64(modulus) == 0
+
+
+def split(records, modulus):
+    """Training and validation records. Training drops every position that
+    also occurs in a validation game, so that repeated games cannot leak."""
+    validation = held_out(records['game'], modulus)
+    train, valid = records[~validation], records[validation]
+    if not len(valid) or not len(train):
+        raise ValueError('the dataset is too small for a validation split')
+    keep = ~np.isin(shards.keys(train), np.unique(shards.keys(valid)))
+    return train[keep], valid, int((~keep).sum())
 
 
 def tensors(records, config):
@@ -72,14 +88,25 @@ def validate(model, records, config, device):
 
 @torch.no_grad()
 def initialize(model, data):
-    """Copy an exported model into a model of the same or larger size. Extra
-    lanes get zero head weights, extra buckets copy the source, and a new
-    bypass starts at zero, so the score is preserved when the activation is
-    the same."""
+    """Copy an exported model into a model with the same feature map and the
+    same or a larger size. Extra lanes get zero head weights, extra buckets
+    copy the source, and a new bypass starts at zero. With the same
+    activation the start gives the source's exact scores; a source that the
+    new model's weight limits would change is rejected."""
     shape, profile, feature_map, parts = template.decode(data)
-    if (profile, shape['inputs']) != (model.profile, model.inputs) or shape['width'] > model.width:
-        raise ValueError('initial model is for another game or is wider')
-    w, scale = shape['width'], template.FIRST_SCALE
+    if (profile, shape['inputs'], feature_map) != (model.profile, model.inputs, model.feature_map):
+        raise ValueError('initial model has another game or feature map')
+    if (shape['width'] > model.width or shape['royal_buckets'] > model.royal_buckets
+            or shape['output_buckets'] > model.output_buckets
+            or (shape['bypass'] and not model.has_bypass)):
+        raise ValueError('initial model is larger than the new model')
+    first, head_limit, bypass_limit = model.limits()
+    scale = template.FIRST_SCALE
+    if (max(abs(parts['rows']).max(), abs(parts['bias']).max()) / scale > first
+            or abs(parts['head']).max() / template.HEAD_SCALE > head_limit
+            or (shape['bypass'] and abs(parts['bypass']).max() / template.BYPASS_SCALE > bypass_limit)):
+        raise ValueError('initial model exceeds the weight limits of the new model')
+    w = shape['width']
     rows = torch.tensor(parts['rows'], dtype=torch.float32).reshape(-1, model.inputs, w) / scale
     for bucket in range(model.royal_buckets):
         source = rows[bucket % shape['royal_buckets']]
@@ -93,14 +120,16 @@ def initialize(model, data):
         model.head[bucket, :w] = head[source, 0]
         model.head[bucket, model.width:model.width + w] = head[source, 1]
         model.head_bias[bucket] = float(parts['head_bias'][source]) / divisor
-    if model.bypass is not None and shape['bypass']:
-        bypass = torch.tensor(parts['bypass'], dtype=torch.float32).reshape(-1, model.inputs,
-                                                                         shape['output_buckets'])
-        for bucket in range(model.royal_buckets):
-            for out in range(model.output_buckets):
-                model.bypass.weight[bucket * model.inputs:(bucket + 1) * model.inputs, out] = (
-                    bypass[bucket % shape['royal_buckets'], :, out % shape['output_buckets']]
-                    / template.BYPASS_SCALE)
+    if model.bypass is not None:
+        model.bypass.weight.zero_()
+        if shape['bypass']:
+            bypass = torch.tensor(parts['bypass'], dtype=torch.float32).reshape(
+                -1, model.inputs, shape['output_buckets'])
+            for bucket in range(model.royal_buckets):
+                for out in range(model.output_buckets):
+                    model.bypass.weight[bucket * model.inputs:(bucket + 1) * model.inputs, out] = (
+                        bypass[bucket % shape['royal_buckets'], :, out % shape['output_buckets']]
+                        / template.BYPASS_SCALE)
 
 
 def fit(raw, out, resume=False):
@@ -114,10 +143,10 @@ def fit(raw, out, resume=False):
         torch.use_deterministic_algorithms(True)
     torch.manual_seed(config['seed'])
     headers, records = shards.dataset(config['shards'], config['positions'])
-    validation = held_out(records['game'], config['validation_modulus'])
-    train, valid = records[~validation], records[validation]
+    train, valid, dropped = split(records, config['validation_modulus'])
     spec = dict(config=config, shards=[file_hash(Path(p)) for p in config['shards']],
                 positions=len(records), train=len(train), validation=len(valid),
+                dropped_as_validation_duplicates=dropped,
                 source_sha256={n: file_hash(Path(__file__).parent / n)
                                for n in ('fit.py', 'shards.py', 'template.py', 'chess_template.py')},
                 runtime=dict(python=platform.python_version(), machine=platform.machine(),

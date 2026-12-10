@@ -38,6 +38,30 @@ class FitTests(unittest.TestCase):
             self.assertEqual(fit.fit(config, out, resume=True)['history'], report['history'])
         with self.assertRaisesRegex(ValueError, 'unknown'):
             fit.configuration(dict(config, depth=3))
+        with self.assertRaisesRegex(ValueError, 'optimizer'):
+            fit.configuration(dict(config, final_learning_rate=0))
+
+    def test_initialization_refuses_starts_that_change_the_scores(self):
+        f1 = next((ROOT / 'desktop/src-tauri/models').glob('*.nnue')).read_bytes()
+        for target in (ct.make(128, ct.KING_MIRROR_4), ct.make(32)):
+            with self.assertRaises(ValueError):
+                fit.initialize(target, f1)
+        bypassed = template.export(ct.make(16, output_buckets=2, bypass=True))
+        with self.assertRaisesRegex(ValueError, 'larger'):
+            fit.initialize(ct.make(16, output_buckets=2), bypassed)
+
+    def test_validation_games_are_spread_and_never_repeat_in_training(self):
+        import numpy as np
+        from tools.learning import shards
+        held = fit.held_out(np.arange(64 * 1000), 64)
+        self.assertTrue(600 < held.sum() < 1400)
+        self.assertGreater(len(set((np.flatnonzero(held) % 12).tolist())), 6)
+        _, records = shards.read(FIXTURE / 'selfplay.shard')
+        doubled = np.concatenate([records, records.copy()])
+        doubled['game'][len(records):] += 1000
+        train, valid, dropped = fit.split(doubled, 4)
+        self.assertGreater(dropped, 0)
+        self.assertFalse(np.isin(shards.keys(train), shards.keys(valid)).any())
 
 
 if __name__ == '__main__':

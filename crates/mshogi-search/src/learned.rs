@@ -378,9 +378,10 @@ impl Accumulator {
         }
         let divisor = model.divisor();
         if model.shape.bypass {
-            let difference =
-                self.bypass[mover][output_bucket] - self.bypass[1 - mover][output_bucket];
-            total += i64::from(difference) * (divisor / i64::from(BYPASS_SCALE));
+            // Each perspective's sum is proven to fit in i32; their difference may not.
+            let difference = i64::from(self.bypass[mover][output_bucket])
+                - i64::from(self.bypass[1 - mover][output_bucket]);
+            total += difference * (divisor / i64::from(BYPASS_SCALE));
         }
         let rounded = (total.abs() + divisor / 2) / divisor * total.signum();
         rounded.clamp(-i64::from(OUTPUT_LIMIT), i64::from(OUTPUT_LIMIT)) as i32

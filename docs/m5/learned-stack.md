@@ -93,7 +93,7 @@ reason, results). A Chess record (`mshogi.chess.packed-38.v1`) is 38 bytes:
 | Side to move (0 White) | u8 |
 | Result for the side to move (0 loss, 1 draw, 2 win) | u8 |
 | Search score for the side to move, cp | i16 |
-| Ply from the catalog position | u16 |
+| Ply after the catalog moves, random plies included | u16 |
 | Catalog line, game number | 2 × u32 |
 
 [`shards.py`](../../tools/learning/shards.py) reads shards, decodes Chess
@@ -112,15 +112,18 @@ learning rate with exponential decay to `final_learning_rate`,
 `outcome_weight` (default 0.25), `score_scale` and `device`. The target is
 `(1 − w) × sigmoid(score × k) + w × result`, with
 `k = ln 10 × 0.95 / 400`. The prediction is `sigmoid(output × k × score_scale)`.
-Games whose number hashes to zero modulo `validation_modulus` (default 64)
-are held out. Each epoch writes a checkpoint and a format-2 export. `fit.json`
+Games whose number hashes (SplitMix64) to zero modulo `validation_modulus`
+(default 64) are held out. Training drops every position that also occurs in
+a validation game. Each epoch writes a checkpoint and a format-2 export. `fit.json`
 records the history, the selected epoch (lowest validation loss), throughput
 and dataset statistics. Loss describes; strength decides.
 
-`initialize_from` starts from an export with the same or a smaller width.
-Extra lanes get zero head weights, buckets copy the source, and a new bypass
-starts at zero. With the same activation, the start gives the source's exact
-scores; a test checks this for F1 in a width-128, eight-bucket, bypass model.
+`initialize_from` starts from an export with the same feature map and the
+same or a smaller size. Extra lanes get zero head weights, buckets copy the
+source, and a new bypass starts at zero. A source outside the new model's
+weight limits is rejected. With the same activation, the start gives the
+source's exact scores; a test checks this for F1 in a width-128,
+eight-bucket, bypass model.
 
 ## Google Cloud Batch
 
@@ -128,7 +131,8 @@ scores; a test checks this for F1 in a width-128, eight-bucket, bypass model.
 image built from [`Dockerfile.stack`](../../tools/learning/Dockerfile.stack):
 
 - `speed`: fixed-work node rate of the classical evaluator, F1 and the
-  candidate architectures A1 and A2 (random weights) on one thread;
+  candidate architectures A1, A2 and A2 with King buckets (random weights)
+  on one thread;
 - `generate`: one shard for each task; set `dataset`, `openings` (`key` and
   `sha256` under the store), `first_game`, `games_per_task`, `nodes`,
   `random_plies`, `seed` and `model` (a bundled model ID, or null for
@@ -150,5 +154,7 @@ gcloud builds submit "$CTX" --project=mshogi --region=us-central1 \
 ```
 
 Pin the image by digest in the settings. Submit with
-`python -m tools.learning.stack submit --job NAME --settings S.json --cloud C.json`.
+`python -m tools.learning.stack submit --job NAME --settings S.json --cloud C.json`
+from an environment that has the learning dependencies and
+`tools/experiments/requirements-controller.txt` (the wait uses Pub/Sub).
 Use the network settings of [model training](model-training.md#run-on-google-cloud-batch).

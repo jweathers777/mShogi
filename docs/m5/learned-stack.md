@@ -127,8 +127,7 @@ eight-bucket, bypass model.
 
 ## Google Cloud Batch
 
-[`stack.py`](../../tools/learning/stack.py) runs three operations from one
-image built from [`Dockerfile.stack`](../../tools/learning/Dockerfile.stack):
+[`stack.py`](../../tools/learning/stack.py) runs three operations:
 
 - `speed`: fixed-work node rate of the classical evaluator, F1 and the
   candidate architectures A1, A2 and A2 with King buckets (random weights)
@@ -141,12 +140,18 @@ image built from [`Dockerfile.stack`](../../tools/learning/Dockerfile.stack):
 
 Datasets and fits are learning assets under
 `gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/stack-v1/`.
-Task reports are run evidence under `runs/MSH-306/`. Build the image from a
-committed revision:
+Task reports are run evidence under `runs/MSH-306/jobs/`.
+
+One image, built from [`Dockerfile.stack`](../../tools/learning/Dockerfile.stack),
+serves the stack and every campaign operation. It holds the self-play
+generator, the speed probe, the trainer, the `mshogi` engine, the
+`mshogi-match` runner, the strength helper and the native opening-identity
+module. Build it from a committed revision:
 
 ```sh
 CTX=$(mktemp -d)
 git archive HEAD | tar -x -C "$CTX"
+git rev-parse HEAD > "$CTX/REVISION"
 cp tools/learning/Dockerfile.stack "$CTX/Dockerfile"
 gcloud builds submit "$CTX" --project=mshogi --region=us-central1 \
   --machine-type=e2-highcpu-8 \
@@ -157,4 +162,86 @@ Pin the image by digest in the settings. Submit with
 `python -m tools.learning.stack submit --job NAME --settings S.json --cloud C.json`
 from an environment that has the learning dependencies and
 `tools/experiments/requirements-controller.txt` (the wait uses Pub/Sub).
-Use the network settings of [model training](model-training.md#run-on-google-cloud-batch).
+Use `wait --job NAME` to reconnect after a local interruption. In the cloud
+configuration, set `network` to `projects/mshogi/global/networks/mshogi-batch`
+and `subnetwork` to
+`projects/mshogi/regions/us-central1/subnetworks/mshogi-batch-us-central1`.
+This subnet reaches the registry and the learning assets.
+
+## Campaigns
+
+A campaign is one constants module in
+[`tools/learning/campaigns/`](../../tools/learning/campaigns/). It names its
+store (a learning-asset folder), its evidence prefix under `runs/`, its
+approval, the rules of its clocked blocks and the stored decisions that the
+replay re-derives. A running campaign also defines `OPERATIONS` and ends with
+`jobs.main(sys.modules[__name__])`. Then `python -m tools.learning.campaigns.NAME`
+has the same `submit` and `wait` commands as the stack. The shared parts are
+in [`tools/learning/campaign/`](../../tools/learning/campaign/):
+
+| Module | Purpose |
+| --- | --- |
+| `objects` | Digest-bound JSON objects: `save` returns a key and SHA-256, `fetch` checks it |
+| `jobs` | Settings under `STORE/jobs/NAME/`, Batch submission, the UID-filtered Pub/Sub terminal event, the worker that checks the campaign identity and writes `EVIDENCE/jobs/NAME/task-NNNNN.json` |
+| `families` | Opening identities (`root`, `prefix`, linked `family`), seeded legal starts, the depth-4 balance screen, the exposure ledger and source-balanced reservation |
+| `matches` | Paired color-swapped games with the native runner, one game per physical CPU, with replay and technical reviews |
+| `estimate` | Pair strength, source-stratified score, paired differences and the ordered SPRT |
+| `clock` | A clocked block against one opponent with same-source replacements and a stage rule |
+| `screen` | The adaptive multi-candidate screen |
+| `formal` | The ordered formal SPRT, its stop observer and the H1 promotion |
+| `operations` | `clock`, `screen` and `formal` operations, each with its `-result` step |
+| `replay` | Re-derive stored decisions |
+
+### Reserve openings
+
+Annotate candidate rows (`id`, `source`, `moves`) with `families.annotate`,
+then `families.link` them with every earlier row. `families.ledger(store, refs)`
+collects exposed families, roots and prefixes from stored key lists, opening
+rows, bank maps and decisions. The latest ledger is `EXPOSURE` in
+[`msh556_leaves.py`](../../tools/learning/campaigns/msh556_leaves.py): it
+folds in all earlier campaigns (about 1.04 million keys) and the whole
+3,200-family formal bank, whose 2,294 unplayed families stay reserved for a
+formal test. `families.reserve` takes unexposed families in a seeded order,
+one family once, and builds each bank by alternating the sources.
+
+### Play and decide
+
+A match series names its opening `bank`, its `players` (a model digest, with
+an optional store `key`, or null for classical), `candidates`, `opponent`,
+index range, `clock` (for example `60+0.6`) or `nodes`, `slots` and `tasks`.
+Each candidate's configuration identity binds every pair. A flagged or faulty
+game counts only after a `technical-review.json` beside it: `unscored`, or
+`genuine-clock-loss` for a clean verified clock conclusion. A failed attempt
+can be retried only when the review shows that no game began.
+
+- **Clocked block** (`clock`, then `clock-result`): development,
+  confirmation and regression. The stage rule maps the source-stratified
+  score and standard error to an action. Unscored pairs take the next spare
+  family of the same source in a separate series (`replacements: true`).
+- **Adaptive screen** (`screen` and `screen-result` for each `round`): all
+  candidates play one opponent on one shared bank in blocks of 64 pairs.
+  After each round the leader has the highest mean over the pairs that every
+  active candidate scored. A candidate whose paired difference from the
+  leader is below zero by more than two standard errors is dropped. The
+  screen stops with one candidate or at 384 pairs. `screen/SERIES/round-N.json`
+  keeps the active and dropped candidates, the paired differences and each
+  candidate's stratified and per-source scores.
+- **Formal test** (`formal`, then `formal-result`): one candidate on the
+  reserved families from index 0. Each slot reads the ordered prefix before
+  it starts a pair. The first boundary or the maximum writes `stop.json`.
+  The result recomputes the stop, records overshoot pairs apart, and on H1
+  calls the campaign's `promote` to publish the qualified generation.
+
+### Replay stored decisions
+
+```sh
+uv run --project tools/learning --no-sync python -m tools.learning.campaign.replay \
+  msh555 msh556 msh556_leaves
+```
+
+The replay reads durable stored objects only. It re-derives the MSH-55.5
+development rankings and the formal result that qualified F1 (from its
+pentanomial counts), and the clocked blocks and formal result of both
+MSH-55.6 campaigns (from their stored pair rows). It fails on the first
+difference. Offline selections (move panels, losses) were diagnostics and are
+not replayed.

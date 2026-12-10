@@ -7,6 +7,16 @@ fn git(args: &[&str]) -> String {
 }
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=MSHOGI_REVISION");
+    // A container build from an exported commit names that commit.
+    if let Ok(revision) = std::env::var("MSHOGI_REVISION") {
+        assert!(
+            revision.len() == 40 && revision.bytes().all(|b| b.is_ascii_hexdigit()),
+            "MSHOGI_REVISION must be a full commit"
+        );
+        println!("cargo:rustc-env=ENGINE_REVISION={revision}");
+        return;
+    }
     // Stamp the compiled engine, not the checkout from which Python later runs.
     let head = git(&["rev-parse", "--git-path", "HEAD"]);
     println!("cargo:rerun-if-changed={head}");

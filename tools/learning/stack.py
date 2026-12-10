@@ -6,21 +6,19 @@
 - `fit`: train the template on a dataset prefix and keep every epoch export.
 
 `python -m tools.learning.stack submit --job NAME --settings S.json --cloud C.json`
-publishes the settings, submits the job and waits for it. Datasets and fits
-are learning assets under `STORE`; speed reports are run evidence.
+publishes the settings, submits the job and waits for it (see
+`tools.learning.campaign.jobs`). Datasets and fits are learning assets under
+`STORE`; task reports are run evidence.
 """
-import argparse
 import json
-import os
 import platform
 import subprocess
-import tempfile
+import sys
 from pathlib import Path
 
-from tools.experiments.core import decode, digest, encode
-from tools.experiments.gcp import GCSStore
+from tools.experiments.core import digest
 from . import assets, chess_template, fit as fitting
-from .train import worker_settings
+from .campaign import jobs
 
 STORE = assets.BUCKET + '/chess/mshogi.chess.match.v1/stack-v1'
 EVIDENCE = 'gs://mshogi-experiments-216675633801/runs/MSH-306'
@@ -51,7 +49,7 @@ def cpu():
     return platform.processor()
 
 
-def speed(cfg, work):
+def speed(store, cfg, work, index):
     import torch
     torch.manual_seed(cfg.get('seed', 1))
     names = {'classical': 'classical', 'F1': str(MODELS / f'{F1}.nnue')}
@@ -78,7 +76,7 @@ def speed(cfg, work):
     return dict(cpu=cpu(), threads=1, nodes=cfg['nodes'], rows=rows)
 
 
-def generate(store, cfg, index, work):
+def generate(store, cfg, work, index):
     openings = work / 'openings.jsonl'
     raw = store.get(cfg['openings']['key'])
     if digest(raw) != cfg['openings']['sha256']:
@@ -98,7 +96,9 @@ def generate(store, cfg, index, work):
     return dict(summary, key=key, sha256=digest(data), cpu=cpu())
 
 
-def fit(store, cfg, work):
+def fit(store, cfg, work, index):
+    if cfg['tasks'] != 1:
+        raise ValueError('a fit is one task')
     shards = []
     for i, key in enumerate(cfg['shards']):
         path = work / f'shard-{i:05d}.bin'
@@ -112,55 +112,7 @@ def fit(store, cfg, work):
     return dict(selected=report['selected'], history=report['history'], cpu=cpu())
 
 
-def worker(manifest, sha256):
-    cfg = worker_settings(manifest, sha256)
-    if (cfg['store'], cfg['evidence'], cfg['approval']) != (STORE, EVIDENCE, APPROVAL):
-        raise ValueError('stack campaign identity differs')
-    index = int(os.environ.get('BATCH_TASK_INDEX', '0'))
-    if not 0 <= index < cfg['tasks']:
-        raise ValueError('invalid task index')
-    store, evidence = GCSStore(STORE), GCSStore(EVIDENCE)
-    with tempfile.TemporaryDirectory() as folder:
-        work = Path(folder)
-        if cfg['operation'] == 'speed':
-            result = speed(cfg, work)
-        elif cfg['operation'] == 'generate':
-            result = generate(store, cfg, index, work)
-        elif cfg['operation'] == 'fit' and cfg['tasks'] == 1:
-            result = fit(store, cfg, work)
-        else:
-            raise ValueError('unknown operation')
-    assets.put(evidence, f"{cfg['job']}/task-{index:05d}.json", encode(result))
-    print(encode(result).decode(), flush=True)
-
-
-def submit(name, settings, cloud):
-    from tools.learning.iteration import batch
-    import sys
-    program = sys.modules[__name__]
-    settings = dict(settings, job=name)
-    return batch.submit(GCSStore(STORE), name, settings, cloud, program=program,
-                        worker='tools.learning.stack')
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--manifest')
-    parser.add_argument('--sha256')
-    sub = parser.add_subparsers(dest='action')
-    launch = sub.add_parser('submit')
-    launch.add_argument('--job', required=True)
-    launch.add_argument('--settings', type=Path, required=True)
-    launch.add_argument('--cloud', type=Path, required=True)
-    args = parser.parse_args()
-    if args.action == 'submit':
-        result = submit(args.job, decode(args.settings.read_bytes()), decode(args.cloud.read_bytes()))
-        print(encode(result).decode())
-        if result['state'] != 'SUCCEEDED':
-            raise SystemExit(1)
-    else:
-        worker(args.manifest, args.sha256)
-
+OPERATIONS = dict(speed=speed, generate=generate, fit=fit)
 
 if __name__ == '__main__':
-    main()
+    jobs.main(sys.modules[__name__])

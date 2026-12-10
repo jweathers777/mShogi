@@ -4,7 +4,7 @@ title: Consolidate learned-evaluation campaign tooling
 status: Ready
 assignee: []
 created_date: '2026-12-09T20:03:00Z'
-updated_date: '2026-12-10T08:46:00Z'
+updated_date: '2026-12-10T09:29:00Z'
 labels:
   - model:large
   - effort:high
@@ -31,4 +31,6 @@ The Chess learning campaigns left two parallel pipelines, tools/learning/iterati
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-10 (John): approved doc-2 revision 2 first tranche. The campaign needs this consolidation plus the adaptive screen (doc-2 section 8) before Chess stage 1 screening.
+
+From MSH-306 (Generic Learned-Evaluation Stack): the engine now loads only model format 2. Format-1 exports, including the original F1 file a2124a2b…, no longer load natively; the bundled F1 is its exact format-2 re-encoding b392c294… with identical scores. tools/learning/network.py and trainer.py still write format 1, and iteration/common.py still names a2124a2b. Move these tools onto tools/learning/template.py, shards.py and fit.py (docs/m5/learned-stack.md).
 <!-- SECTION:NOTES:END -->

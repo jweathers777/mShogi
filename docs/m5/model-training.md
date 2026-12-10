@@ -4,8 +4,8 @@ Use the verified datasets from [Training datasets](training-data.md). The
 [learned-evaluation program](learned-evaluation.md#first-chess-evaluator)
 defines the reference features, targets and arithmetic. The trainer fits one
 shared sparse transformer and a mover-first linear head. Its width is a
-setting. The 64-lane synthetic fixture gives native inference a fixed parity
-case. Campaign architecture, data volume and compute come from measured
+setting. The synthetic fixture of the
+[generic stack](learned-stack.md) gives native inference a fixed parity case. Campaign architecture, data volume and compute come from measured
 comparisons.
 
 ## Run the fixture
@@ -132,42 +132,11 @@ A missing or mismatched disposition leaves that observation pending.
 
 ## Model file for Rust
 
-The model is a little-endian binary identified by the SHA-256 of all bytes.
-Read the following fields in order. Format 1 has a 44-byte fixed header.
-
-| Field | Type | Value |
-| --- | --- | --- |
-| Magic | 8 bytes | `MSHNNUE` followed by a zero byte |
-| Format version | u32 | 1 |
-| Input count | u32 | 768 |
-| Transformer width | u32 | 1 through 1,024 |
-| First-layer scale | u32 | 127 |
-| Head scale | u32 | 64 |
-| Head bias scale and output divisor | u32 | 8,128 |
-| Absolute score limit | u32 | 20,000 cp |
-| Payload bytes | u32 | `2 * (768 + 3) * width + 4` |
-| Rules-profile byte length | u16 | Length of `mshogi.chess.match.v1` |
-| Encoding byte length | u16 | Length of `mshogi.chess.piece-square-768.v1` |
-| Rules profile, then feature encoding | UTF-8 bytes | Exact strings from above, with no terminators |
-| Transformer weights | i16 array | Feature-index order, width lanes per feature |
-| Transformer bias | i16 array | Width lanes |
-| Head weights | i16 array | Width mover lanes, then width opponent lanes |
-| Head bias | i32 | One value |
-
-Sum each perspective's rows and bias in 32 bits and clip lanes to [0,127] at
-readout. Use a 64-bit head dot product and add the bias before dividing by
-8,128. Export and readout round to nearest with ties away from zero. Clamp
-the final score to ±20,000 cp. Import requires the expected whole-file digest,
-header values and exact payload length.
-
-The committed [synthetic model](../../tools/learning/fixture/synthetic.nnue)
-and [known answers](../../tools/learning/fixture/synthetic-vectors.json) cover
-both mover orders, signed half ties, and activation and output clipping. Each
-case gives a FEN, the expected ordered feature vectors and an integer score.
-Use direct inference for these cases. Normal search uses the classical
-endgame evaluator on boards with five or fewer pieces. Reproduce the two
-files with `python -m tools.learning.train synthetic --out DIR` in the locked
-environment. [Integer PyTorch reference](../../tools/learning/network.py)
+The engine loads model format 2, which the
+[generic learned-evaluation stack](learned-stack.md#model-file-format-2)
+describes. This trainer still exports format 1. Format-1 exports do not load
+in the engine; MSH-305 (Learning Pipeline Consolidation) moves the campaign
+tools onto the stack.
 
 ## Use a model in the engine
 

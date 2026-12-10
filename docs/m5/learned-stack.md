@@ -88,7 +88,10 @@ export `a2124a2b…`. [F1 known answers](../../tools/learning/fixture/f1-vectors
 A shard is the magic `MSHSHRD` and a zero byte, version 1 (u32), the header
 length (u32), a JSON header, and the records. The header holds the settings,
 the evaluator identity and the generator counts (searches, nodes, skips by
-reason, results). A Chess record (`mshogi.chess.packed-38.v1`) is 38 bytes:
+reason, results). New shards include `game_work`, the node and search totals for
+each game in order. A node-matched dataset includes whole games up to the
+budget. A fixed-position prefix charges the full last game because its result
+supplies training labels. A Chess record (`mshogi.chess.packed-38.v1`) is 38 bytes:
 
 | Field | Type |
 | --- | --- |
@@ -238,7 +241,10 @@ can be retried only when the review shows that no game began.
   After each round the leader has the highest mean over the pairs that every
   active candidate scored. A candidate whose paired difference from the
   leader is below zero by more than two standard errors is dropped. The
-  screen stops with one candidate or at 384 pairs. `screen/SERIES/round-N.json`
+  screen stops with one candidate or at the per-candidate maximum (default
+  384 pairs). When `pair_budget` is set, the screen also stops if the next
+  complete block for the survivors would exceed the stage total.
+  `screen/SERIES/round-N.json`
   keeps the active and dropped candidates, the paired differences and each
   candidate's stratified and per-source scores.
 - **Formal test** (`formal`, then `formal-result`): one candidate on the

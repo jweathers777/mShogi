@@ -57,6 +57,18 @@ class StageTests(unittest.TestCase):
         train, valid, _ = fit.split(np.concatenate((records, repeated)), 4, 'line')
         self.assertFalse(set(train['line']).intersection(valid['line']))
 
+    def test_matched_compute_counts_unlabelled_games_and_stops_at_a_game_boundary(self):
+        header = dict(games=[7, 11], counts=dict(nodes=90, searches=9),
+                      game_work=[[10, 1], [20, 2], [40, 4], [20, 2]])
+        rows = np.zeros(5, shards.CHESS)
+        rows['game'] = [7, 9, 9, 9, 10]
+        # Game 8 has no retained label but used two searches.
+        self.assertEqual(stages.prefix_work(header, rows, 'nodes', 69), (1, 30, 3, 9, True))
+        self.assertEqual(stages.prefix_work(header, rows, 'nodes', 70), (4, 70, 7, 10, True))
+        # A partial position prefix still pays for the final game's result.
+        self.assertEqual(stages.prefix_work(header, rows, 'positions', 2), (2, 70, 7, 10, True))
+        self.assertEqual(stages.prefix_work(header, rows, 'nodes', 100), (5, 90, 9, 11, False))
+
     def test_archived_partitions_cannot_be_mixed(self):
         with tempfile.TemporaryDirectory() as output:
             shard = str(FIXTURE / 'selfplay.shard')

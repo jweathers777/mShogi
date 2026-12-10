@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-10T21:31:00Z'
+updated_date: '2026-12-10T21:38:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -211,6 +211,8 @@ All four stage 1 fits at 7c41067 succeeded on Iowa C3-8, four threads and 32 epo
 The original 848,713 classical training inputs are all unique, span 26,328 games and 15,203 families, with 60.66% decisive result labels; pieces_histogram is in fits/stage1-A2-classical/fit.json. Complete its label-noise diagnostic by hashing 64 archived training games and up to two plies per game; replay original moves and compare current classical 524,288-node references on at most 67.1M nodes against archived scores, preserving each teacher depth and nodes. Stage 1 F1 diagnostic completed in 96 VM seconds at 131k; with 4x reference budget, 15 minutes on C3-4 costs about $0.06 and is below its 6 h limit. Python-only Cloud Build budget $0.02. About $1.24 spent including prior work and builds, about $4.20 projected for the active first probe slices, screen round 0 and benchmark. Register and overlap each cost $0.004 and both VMs were deleted. Handoff on codex/msh-55.6-stages: run archived_noise while waiting for the common development pairs.
 
 Both 1M A0 CPU timings used the same shards, seed, batch and 32 epochs, selected byte-identical epoch 32 (cea2ddf8), and passed all 32 native export checks. C3-8 (4 threads) vs C3-22 (11): selected-epoch samples/s 134,691 vs 142,290, seconds to selected checkpoint including download 243.50 vs 227.82, total fit operation 248.17 vs 232.97, VM cost through deletion $0.036 vs $0.098. Use C3-8 for routine 1M fits. Repeat at 8M before deciding the larger-stage machine. Jobs msh556-s1-a0 and msh556-s1-a0-c3-22; evidence under stages-v1/jobs, fits under the durable campaign source. With all completed VMs deleted, about $1.35 accrued including the earlier $0.55 and builds. Projected cost still active is $1.24 across the two initial probe slices, $2.89 screen round 0 and <$0.06 archived diagnostic. Queue the two remaining score-scale ranges, indexes 64..384 of each series on eight C3-4s, 40 pairs/VM x 0.0536 VM-h = 2.15 h/VM within 6 h; about $3.62 per job. Decision reads indexes 0..384 once per probe. Even with both remaining full architecture rounds ($5.79) and the original $40 stage-2 estimate, the combined forecast is below $59 against $63. Handoff codex/msh-55.6-stages: complete both probes, the archived label check, and screen rounds through the prescribed drop or maximum.
+
+Prepared the stage-2 budget accounting locally while stage-1 clocks run. A position prefix counts all search work through its last game because its result is a training label. Deep and shallow prefixes stop at the last complete game inside that measured node budget. The native fixture reproduced all 339 old records and all aggregate counts; 169 retained positions consumed 96,302 nodes across six complete games, which independently yielded 174 positions when selected by nodes. The adaptive screen counts dropped candidates against the 1,500-pair stage-2 allocation and stops before a partial block. All 49 learning tests and rustfmt passed. Stage 1 screen and both full probe ranges are submitted. Handoff on codex/msh-55.6-stages: await each current Batch event; run screen-result for round 0 then play survivors, measure each complete scale block, and finish the archived label diagnostic. Stage 2 has not dispatched.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

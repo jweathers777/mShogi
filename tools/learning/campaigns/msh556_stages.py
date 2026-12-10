@@ -207,6 +207,28 @@ def protected_inputs(store):
     return np.unique(shards.keys(np.frombuffer(data, shards.CHESS)))
 
 
+def prefix_work(header, records, unit, remaining):
+    """Count work through the last game of a position or whole-game node prefix."""
+    import numpy as np
+    first, end = header['games']
+    nodes, searches = (header['counts'].get(k, 0) for k in ('nodes', 'searches'))
+    available = len(records) if unit == 'positions' else nodes
+    if remaining >= available:
+        return len(records), nodes, searches, end, remaining == available
+    per_game = np.asarray(header['game_work'], dtype=np.int64)
+    if per_game.shape != (end - first, 2) or tuple(per_game.sum(axis=0)) != (nodes, searches):
+        raise ValueError('per-game node/search counts differ from the shard totals')
+    if unit == 'positions':
+        take = remaining
+        end = int(records[take - 1]['game']) + 1
+    else:
+        costs = per_game[:, 0].cumsum()
+        end = first + int(np.searchsorted(costs, remaining, side='right'))
+        take = int(np.searchsorted(records['game'], end))
+    nodes, searches = map(int, per_game[:end - first].sum(axis=0))
+    return take, nodes, searches, end, True
+
+
 def dataset_audit(store, cfg, work, index):
     """Measure a prefix and remove exact transpositions to reserved inputs."""
     import numpy as np
@@ -214,7 +236,12 @@ def dataset_audit(store, cfg, work, index):
     operations.single(cfg)
     protected = protected_inputs(store)
     used, parts, headers, refs = 0, [], [], []
-    total_before = 0
+    unit = 'nodes' if 'nodes' in cfg else 'positions'
+    if cfg[unit] <= 0 or ('nodes' in cfg and 'positions' in cfg):
+        raise ValueError('select a positive position count or node budget')
+    measure_work = unit == 'nodes' or cfg.get('measure_work', False)
+    total_before = nodes = searches = 0
+    complete = False
     for key in cfg['shards']:
         path = work / 'part.bin'
         raw = store.get(key)
@@ -233,19 +260,29 @@ def dataset_audit(store, cfg, work, index):
         refs.append(dict(key=key, sha256=digest(raw)))
         total_before += len(overlap)
         headers.append(header)
-        take = min(len(records), cfg['positions'] - used)
+        if measure_work:
+            remaining = cfg[unit] - (used if unit == 'positions' else nodes)
+            cut = prefix_work(header, records, unit, remaining)
+            take, more_nodes, more_searches, end_game, complete = cut
+            nodes += more_nodes
+            searches += more_searches
+        else:
+            take = min(len(records), cfg['positions'] - used)
+            complete = used + take == cfg['positions']
         parts.append(records[:take])
         used += take
-        if used == cfg['positions']:
+        if complete:
             break
-    if used != cfg['positions']:
-        raise ValueError(f'only {used} positions available after reservation')
+    if not complete or not used:
+        raise ValueError(f'not enough generated games for {cfg[unit]} {unit}: {used} rows, {nodes} nodes')
     records = np.concatenate(parts)
-    stats = shards.statistics(records, headers)
-    return objects.save(store, f"datasets/{cfg['name']}/audit-{used}.json",
-                        dict(statistics=stats, protected_keys=len(protected),
-                             source_rows=total_before, shards=refs,
-                             prefix=used, source_shards=cfg['shards'][:len(refs)]))
+    result = dict(statistics=shards.statistics(records, headers), protected_keys=len(protected),
+                  source_rows=total_before, shards=refs,
+                  prefix=used, source_shards=cfg['shards'][:len(refs)])
+    if measure_work:
+        result['work'] = dict(nodes=nodes, searches=searches, end_game=end_game,
+                              budget_unit=unit, budget=cfg[unit], retained_per_search=used / searches)
+    return objects.save(store, f"datasets/{cfg['name']}/audit-{used}.json", result)
 
 
 def noise(store, cfg, work, index):

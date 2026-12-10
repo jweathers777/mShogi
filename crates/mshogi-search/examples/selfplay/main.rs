@@ -166,7 +166,13 @@ fn main() -> Result<()> {
         .map(std::fs::File::create)
         .transpose()?
         .map(std::io::BufWriter::new);
+    // Per-game work lets a training prefix stop at a common node budget.
+    let mut game_work = Vec::with_capacity(end - first);
     for (number, game) in results {
+        game_work.push([
+            game.counts.get("nodes").copied().unwrap_or_default(),
+            game.counts.get("searches").copied().unwrap_or_default(),
+        ]);
         if let (Some(writer), Some(moves)) = (&mut histories, game.moves) {
             writeln!(writer, "{}", json!({"game": number, "moves": moves}))?;
         }
@@ -183,7 +189,7 @@ fn main() -> Result<()> {
         "positions": body.len() / chess::RECORD, "games": [first, end], "openings": lines.len(),
         "evaluator": evaluator.identity(), "nodes": settings.nodes,
         "random_plies": settings.random_plies, "max_plies": settings.max_plies,
-        "seed": settings.seed, "counts": counts,
+        "seed": settings.seed, "counts": counts, "game_work": game_work,
     });
     let text = serde_json::to_vec(&header)?;
     let mut file = std::io::BufWriter::new(std::fs::File::create(out)?);

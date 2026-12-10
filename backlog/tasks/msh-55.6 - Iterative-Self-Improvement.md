@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-10T20:39:00Z'
+updated_date: '2026-12-10T20:45:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -193,6 +193,8 @@ Wrap-up on 2026-12-09 at John's request; the task stays In Progress and F1 stays
 2026-12-10 (John): approved the US$80 first tranche of doc-2 revision 2 (Learned-evaluation campaign proposal after MSH-55.6): Chess stages 0-2 (US$63: speed and parity, 1M and 8M nested F1 self-play, deep/shallow equal-compute arms, classical 8M supplier control, training benchmarks, adaptive screens against F1, score-scale coupling probe) and Standard Shogi S1 (US$15, MSH-135.1). Gate 1 (doc-2 section 10) decides any further tranche. Formal tests need separate approval. F1 stays the incumbent. Engineering prerequisites: MSH-306 (Generic Learned-Evaluation Stack) and MSH-305 (Consolidate learned-evaluation campaign tooling).
 
 John transferred MSH-55.6 (Iterative Self-Improvement) from @claude to @codex for Chess stages 1 and 2. Resume on codex/msh-55.6-stages from this claim. About US$0.55 spent against US$63 for Chess and US$80 for the tranche. Next prepare the reservation and stage 1 controls from doc-3 section 4.
+
+Stage 1 feasibility and handoff, codex/msh-55.6-stages. About $0.55 spent, $0 active. Reuse 31,634 March human lines and 24,576 legal candidate seeds from the leaf pool; reserve only fresh families and protect all 3,200 formal starts. One Iowa c3-standard-4 registers openings and the two scaled exports. At 2,500 depth-4 checks (50k nodes maximum each), 0.95M nodes/s and five seconds per check including process startup as an adverse estimate, the job fits six hours; expected under $0.25, adverse $1.27 plus under $0.05 for a Python layer built on the pinned stack. No games in this unit. Stage 1 generation at 5k nodes, 60% kept, about 8.3B nodes per million retained; 512 plies and the original fixed-node terminal policies. Matched 60+0.6 pairs previously cost $0.0113 and finished within the 500-ply/600-second game limits. Stage 1 screens and probes cost at most $17.36 in play. Project-wide GPU quota is zero; use C3 8/22-vCPU benchmarks and defer a quota request to gate 1. Next publish the reservation, convert classical train and validation in their original roles, and measure the production yield.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

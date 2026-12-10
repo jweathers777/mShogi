@@ -118,12 +118,13 @@ def ledger(store, refs):
     return keys
 
 
-def reserve(candidates, exposed, quotas, sources, order):
+def reserve(candidates, exposed, quotas, sources, order, eligible=None):
     """Banks of unexposed families, alternating by source.
 
     `candidates` are annotated and linked rows. `order(row)` is a seeded key
     that no result can influence. Each bank takes `quotas[name]` families of
-    every source, one family once, in the order of `quotas`.
+    every source, one family once, in the order of `quotas`. An optional
+    `eligible(bank, row)` filters the draws for that bank.
     """
     # A family is exposed when any member's family, root or prefix is.
     blocked = {r['family'] for r in candidates if {r['family'], r['root'], r['prefix']} & exposed}
@@ -137,6 +138,20 @@ def reserve(candidates, exposed, quotas, sources, order):
         pools[s].append(dict(row, source=s))
     banks = {}
     for name, n in quotas.items():
+        if eligible is not None:
+            for s in sources:
+                chosen, skipped = [], []
+                remaining = iter(pools[s])
+                for row in remaining:
+                    if eligible(name, row):
+                        chosen.append(row)
+                        if len(chosen) == n:
+                            break
+                    else:
+                        skipped.append(row)
+                if len(chosen) != n:
+                    raise ValueError(f'insufficient eligible {s} families for {name}')
+                pools[s] = chosen + skipped + list(remaining)
         if any(len(pools[s]) < n for s in sources):
             raise ValueError(f'insufficient fresh families for {name}')
         banks[name] = [dict(r, role=name) for group in zip(*(pools[s][:n] for s in sources)) for r in group]

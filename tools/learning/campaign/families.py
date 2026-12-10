@@ -138,7 +138,7 @@ def reserve(candidates, exposed, quotas, sources, order, eligible=None):
         pools[s].append(dict(row, source=s))
     banks = {}
     for name, n in quotas.items():
-        if eligible is not None:
+        if eligible is not None and n:
             for s in sources:
                 chosen, skipped = [], []
                 remaining = iter(pools[s])

@@ -1,6 +1,7 @@
 """MSH-55.6, Chess data and architecture stages of doc-2 revision 2."""
 
 import gzip
+import json
 import struct
 import sys
 
@@ -185,8 +186,122 @@ def convert(store, cfg, work, index):
                              splits=refs, identities=mapping))
 
 
+def protected_inputs(store):
+    """Packed mover-relative inputs for every reserved formal and stage start."""
+    import numpy as np
+    import mshogi_learning as native
+    from tools.learning import generate, shards
+    previous = GCSStore(msh556_leaves.STORE)
+    rows = objects.get(previous, 'formal/catalog.json.gz')['qualification']
+    reservation = objects.get(store, 'reservation.json')
+    for role, ref in reservation['banks'].items():
+        if role != 'selfplay':
+            rows.extend(objects.fetch(store, ref))
+    roots = ({'moves': r['moves'][:end], **({'fen': r['fen']} if 'fen' in r else {})}
+             for r in rows for end in (families.PREFIX_PLIES, len(r['moves'])))
+    data = bytearray()
+    for chunk in generate.batches(roots, 256):
+        for inputs in native.encode_roots(chunk):
+            row = dict(inputs=inputs, side='white', result_to_move=0.5, teacher_cp=0, ply=0)
+            data.extend(pack_classical(row, 0, 0))
+    return np.unique(shards.keys(np.frombuffer(data, shards.CHESS)))
+
+
+def dataset_audit(store, cfg, work, index):
+    """Measure a prefix and remove exact transpositions to reserved inputs."""
+    import numpy as np
+    from tools.learning import shards
+    operations.single(cfg)
+    protected = protected_inputs(store)
+    used, parts, headers, refs = 0, [], [], []
+    total_before = 0
+    for key in cfg['shards']:
+        path = work / 'part.bin'
+        raw = store.get(key)
+        path.write_bytes(raw)
+        header, records = shards.read(path)
+        keys = shards.keys(records)
+        overlap = np.isin(keys, protected)
+        if overlap.any():
+            records = records[~overlap]
+            header = dict(header, positions=len(records), counts=dict(header['counts']))
+            header['counts']['reserved_inputs_removed'] = int(overlap.sum())
+            meta = encode(header)
+            raw = struct.pack('<8sII', shards.MAGIC, shards.VERSION, len(meta)) + meta + records.tobytes()
+            key = key.replace('datasets/', 'datasets/reservation-filtered/', 1)
+            assets.put(store, key, raw)
+        refs.append(dict(key=key, sha256=digest(raw)))
+        total_before += len(overlap)
+        headers.append(header)
+        take = min(len(records), cfg['positions'] - used)
+        parts.append(records[:take])
+        used += take
+        if used == cfg['positions']:
+            break
+    if used != cfg['positions']:
+        raise ValueError(f'only {used} positions available after reservation')
+    records = np.concatenate(parts)
+    stats = shards.statistics(records, headers)
+    return objects.save(store, f"datasets/{cfg['name']}/audit-{used}.json",
+                        dict(statistics=stats, protected_keys=len(protected),
+                             source_rows=total_before, shards=refs,
+                             prefix=used, source_shards=cfg['shards'][:len(refs)]))
+
+
+def noise(store, cfg, work, index):
+    """Compare fixed plies from the first 64 games to deeper same-evaluator search."""
+    import numpy as np
+    import mshogi_learning as native
+    from tools.learning import shards
+    operations.single(cfg)
+    source = objects.fetch(store, cfg['generation'])
+    first = source['first_game']
+    end = first + 64
+    paths = work / 'histories.jsonl'
+    replay, _ = stack.play_shard(store, source, work, first, end, paths)
+    _, sample = shards.read(replay)
+    path = work / 'source.bin'
+    path.write_bytes(store.get(cfg['shard']))
+    _, original = shards.read(path)
+    if not np.array_equal(sample, original[(original['game'] >= first) & (original['game'] < end)]):
+        raise ValueError('replayed sample differs from generated labels')
+    catalog = [json.loads(row) for row in store.get(source['openings']['key']).splitlines()]
+    history = {r['game']: r['moves'] for r in map(json.loads, paths.read_text().splitlines())}
+    selected, requests = [], []
+    for game in sorted(set(sample['game'].tolist())):
+        records = sample[sample['game'] == game]
+        for row in sorted(records, key=lambda r: objects.rank(SEED, game, int(r['ply'])))[:2]:
+            ply, line = int(row['ply']), int(row['line'])
+            root = catalog[line]
+            opening_moves = root.get('moves', [])
+            n = len(opening_moves)
+            if history[game][:n] != opening_moves:
+                raise ValueError('replayed history differs from the opening')
+            requests.append((dict(root, moves=history[game][:n + ply]), 24, 131072))
+            selected.append(row)
+    model = source['model']
+    judged = (native.judge_classical_roots(requests) if model is None else
+              native.judge_roots(requests, (stack.MODELS / f'{model}.nnue').read_bytes(), model))
+    paired = []
+    for r, j in zip(selected, judged, strict=True):
+        # Check the restored board in the same units as the source label.
+        packed = pack_classical(dict(inputs=j['inputs'], side=('white', 'black')[r['side']],
+                                     teacher_cp=int(r['score']), result_to_move=r['result'] / 2,
+                                     ply=int(r['ply'])), int(r['line']), int(r['game']))
+        if packed != r.tobytes():
+            raise ValueError('deeper judgment used a different board')
+        paired.append(dict(game=int(r['game']), ply=int(r['ply']), label_cp=int(r['score']),
+                           deep_cp=j['score'], kind=j['kind'], mate=j['mate'], depth=j['depth']))
+    differences = [r['label_cp'] - r['deep_cp'] for r in paired
+                   if r['kind'] == 'move' and not r['mate'] and r['deep_cp'] is not None]
+    result = dict(sample=paired, deep_nodes=131072, finite=len(differences),
+                  mean_absolute_cp=float(np.mean(np.abs(differences))) if differences else None,
+                  mean_signed_cp=float(np.mean(differences)) if differences else None)
+    return objects.save(store, f"datasets/{source['dataset']}/label-noise.json", result)
+
+
 OPERATIONS = dict(stack.OPERATIONS, **operations.standard(sys.modules[__name__]),
-                  reserve=reserve, convert=convert)
+                  reserve=reserve, convert=convert, dataset_audit=dataset_audit, noise=noise)
 
 
 if __name__ == '__main__':

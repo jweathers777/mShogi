@@ -194,6 +194,9 @@ impl Player {
             return Ok(out);
         };
         out.count(["black_wins", "draws", "white_wins"][usize::from(white)], 1);
+        if settings.keep_histories {
+            out.moves = Some(game.history().actions().map(|a| a.to_string()).collect());
+        }
         for mut k in kept {
             k.pack[25] = if k.white_to_move { white } else { 2 - white };
             out.records.extend_from_slice(&k.pack);

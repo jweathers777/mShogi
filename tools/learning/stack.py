@@ -78,20 +78,27 @@ def speed(store, cfg, work, index):
     return dict(cpu=cpu(), threads=1, nodes=cfg['nodes'], rows=rows)
 
 
-def generate(store, cfg, work, index):
+def play_shard(store, cfg, work, first, end, histories=None):
     openings = work / 'openings.jsonl'
     raw = store.get(cfg['openings']['key'])
     if digest(raw) != cfg['openings']['sha256']:
         raise ValueError('opening catalog checksum mismatch')
     openings.write_bytes(raw)
-    first, end = games(cfg, index)
     shard = work / 'shard.bin'
     command = [str(ENGINES / 'selfplay'), str(openings), str(shard), '--games', f'{first}..{end}',
                '--nodes', str(cfg['nodes']), '--random-plies', str(cfg['random_plies']),
                '--seed', str(cfg['seed'])]
     if cfg['model'] is not None:
         command += ['--model', str(MODELS / f"{cfg['model']}.nnue")]
+    if histories is not None:
+        command += ['--histories', str(histories)]
     summary = json.loads(subprocess.run(command, check=True, capture_output=True, text=True).stdout)
+    return shard, summary
+
+
+def generate(store, cfg, work, index):
+    first, end = games(cfg, index)
+    shard, summary = play_shard(store, cfg, work, first, end)
     shard_number = cfg.get('first_shard', 0) + index
     key = f"datasets/{cfg['dataset']}/shard-{shard_number:05d}.bin"
     data = shard.read_bytes()

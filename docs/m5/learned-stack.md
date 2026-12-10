@@ -66,7 +66,7 @@ export `a2124a2b…`. [F1 known answers](../../tools/learning/fixture/f1-vectors
 
 ## Self-play generator
 
-`cargo run --release -p mshogi-search --example selfplay -- OPENINGS.jsonl OUT.shard --games FIRST..END --nodes N [--random-plies R] [--seed S] [--max-plies P] [--threads T] [--model FILE.nnue]`
+`cargo run --release -p mshogi-search --example selfplay -- OPENINGS.jsonl OUT.shard --games FIRST..END --nodes N [--random-plies R] [--seed S] [--max-plies P] [--threads T] [--model FILE.nnue] [--histories FILE.jsonl]`
 
 - Each line of the catalog has an optional `fen` and optional `moves`.
 - Game `g` starts from line `g mod lines`. Then it plays 0 to R uniformly
@@ -77,6 +77,10 @@ export `a2124a2b…`. [F1 known answers](../../tools/learning/fixture/f1-vectors
   in check, the chosen move is quiet, and the score is finite and not a mate
   score. Its labels are the playing search's score and the game result.
 - Positions of unfinished games are dropped.
+- For a diagnostic replay, `--histories` writes one JSON line per concluded
+  game with its game number and complete move list, including the opening.
+  Compare the replayed packed records with the original shard before using a
+  history for a deeper search.
 - The output does not depend on the thread count. A dataset of N positions is
   the first N records of consecutive shards. Thus every smaller stage is a
   prefix of a larger stage.

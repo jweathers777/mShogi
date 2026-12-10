@@ -25,8 +25,10 @@ QUOTAS = dict(selfplay=2048, stage1=96, stage2=192, coupling=192,
 RULES = dict(confirmation=lambda score, se: 'pass' if score >= 0.515 else 'stop',
              regression=msh556_leaves.regression,
              **{f'scale-{p}': lambda score, se: 'measured' for p in (85, 115)})
-# Add each stored round or clock here when its result is available.
-DECISIONS = []
+DECISIONS = [
+    dict(kind='screen', key='screen/msh556-s1-screen/round-0.json',
+         sha256='9f59add3cf5f9a85f4261d06c4611093959723ae9e81b195d565baa84a6c2e09'),
+]
 
 
 def scaled(data, percent):

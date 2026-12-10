@@ -1,17 +1,22 @@
-"""Immutable checkpoints, model exports and generation records."""
-import io
+"""Immutable model exports and generation records.
+
+A model export is a format-2 model file and the provenance that selected it.
+`training` holds at least `datasets` (dataset IDs) and `config` with
+`parent_generation`. A generation record names its model export, its parent
+generation and, when qualified, its candidate generation and formal result.
+"""
 import re
 import tempfile
 from pathlib import Path
 
-import torch
-
 from tools.experiments.core import decode, digest, encode
 from tools.experiments.gcp import GCSStore
+from . import template
 from .assets import BUCKET, LIMIT, checked_id, install_file, put
-from .network import ENCODING, GAME, PROFILE, VERSION, read_model
 
 SCHEMA = 'mshogi.learning.asset.v1'
+GAME = 'chess'
+PROFILE = 'mshogi.chess.match.v1'
 URI = f'{BUCKET}/{GAME}/{PROFILE}'
 
 
@@ -69,76 +74,12 @@ def _read(root, key, remote=None, *, identity=None, expected_files=()):
     return metadata, files
 
 
-def _checkpoint_key(training_id, step):
-    if type(step) is not int or step < 1:
-        raise ValueError('checkpoint step must be positive')
-    return f'checkpoints/{checked_id(training_id)}/{step}'
-
-
-def save_checkpoint(root, spec, state, remote=None):
-    training_id = digest(encode(spec))
-    step = state['step']
-    buffer = io.BytesIO()
-    torch.save(state, buffer)
-    data = buffer.getvalue()
-    state_id = digest(data)
-    key = _checkpoint_key(training_id, step)
-    metadata = dict(training_id=training_id, step=step, training=spec, state_sha256=state_id)
-    try:
-        _publish(root, key, metadata, {f'state-{state_id}.pt': data}, remote)
-    except ValueError as conflict:
-        # A concurrent retry can serialize the same logical state differently.
-        try:
-            _, published = read_checkpoint(root, training_id, step, remote)
-        except FileNotFoundError:
-            raise conflict from None
-        if not _same_state(state, published):
-            raise
-
-
-def _same_state(left, right):
-    if isinstance(left, torch.Tensor):
-        return isinstance(right, torch.Tensor) and left.dtype == right.dtype and torch.equal(left, right)
-    if isinstance(left, dict):
-        return (isinstance(right, dict) and left.keys() == right.keys()
-                and all(_same_state(value, right[key]) for key, value in left.items()))
-    if isinstance(left, (list, tuple)):
-        return (type(left) is type(right) and len(left) == len(right)
-                and all(_same_state(x, y) for x, y in zip(left, right)))
-    return left == right
-
-
-def read_checkpoint(root, training_id, step, remote=None):
-    def state_file(metadata):
-        return (f"state-{checked_id(metadata['state_sha256'])}.pt",)
-
-    metadata, files = _read(root, _checkpoint_key(training_id, step), remote, expected_files=state_file)
-    if (metadata['training_id'] != training_id or digest(encode(metadata['training'])) != training_id
-            or metadata['step'] != step):
-        raise ValueError('checkpoint identity mismatch')
-    data, = files.values()
-    if digest(data) != metadata['state_sha256']:
-        raise ValueError('checkpoint checksum mismatch')
-    state = torch.load(io.BytesIO(data), map_location='cpu', weights_only=True)
-    if state['step'] != step:
-        raise ValueError('checkpoint cursor mismatch')
-    return metadata['training'], state
-
-
-def latest_checkpoint(root, training_id, remote=None):
-    prefix = f'checkpoints/{checked_id(training_id)}/'
-    manifests = (remote.list(prefix) if remote is not None else
-                 [f'{prefix}{p.parent.name}/manifest.json' for p in (root / prefix).glob('*/manifest.json')])
-    steps = (re.fullmatch(re.escape(prefix) + r'([1-9][0-9]*)/manifest\.json', key) for key in manifests)
-    return max((int(match[1]) for match in steps if match), default=None)
-
-
 def save_model(root, data, training, selection, remote=None):
-    rows, _, _, _ = read_model(data)
+    shape, profile, feature_map, _ = template.decode(data)
     model_id = digest(data)
     key = f'models/{model_id}'
-    metadata = dict(model_sha256=model_id, encoding=ENCODING, profile=PROFILE, format=VERSION,
-                    features=rows.shape[0], width=rows.shape[1])
+    metadata = dict(model_sha256=model_id, profile=profile, feature_map=feature_map,
+                    format=template.VERSION, **shape)
     _publish(root, key, metadata, {'model.nnue': data}, remote)
     ancestry = dict(model_sha256=model_id, training=training, selection=selection)
     export_id = digest(_manifest(ancestry, {}))
@@ -153,7 +94,7 @@ def read_model_export(root, model_id, export_id, remote=None):
     data = files['model.nnue']
     if digest(data) != model_id or metadata['model_sha256'] != model_id or provenance['model_sha256'] != model_id:
         raise ValueError('model identity mismatch')
-    read_model(data)
+    template.decode(data)
     return provenance, data
 
 

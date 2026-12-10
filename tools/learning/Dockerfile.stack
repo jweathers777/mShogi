@@ -1,10 +1,16 @@
-# Self-play generator, speed probe and shard trainer of the generic learned
-# stack (MSH-306). Build context: `git archive` of the commit to run.
+# Image of the generic learned stack and its campaigns: self-play generator,
+# speed probe, shard trainer, engine, match runner, strength helper and the
+# native opening-identity module. Build context: `git archive` of the commit
+# to run, plus a REVISION file that holds that commit.
 FROM rust:1.99.1-slim-bookworm@sha256:f2c004e3d2d8b547e8cf7ffbc29205385f4e71d23e53e4e383065db5e9f822cd AS build
 WORKDIR /src
 COPY . .
-# .cargo/config.toml makes this an x86-64-v3 build.
-RUN cargo build --release --locked -p mshogi-search --example selfplay --example learned_speed
+# .cargo/config.toml makes these x86-64-v3 builds.
+RUN cargo build --release --locked -p mshogi-search --example selfplay --example learned_speed \
+    && cargo build --release --locked -p mshogi-console --bin mshogi \
+    && cargo build --release --locked -p mshogi-runner --bin mshogi-match --example strength \
+    && MSHOGI_REVISION=$(cat REVISION) cargo build --release --locked \
+       --manifest-path tools/learning/native/Cargo.toml --target-dir /tmp/native
 
 FROM python:3.13.15-slim@sha256:7c61056e61ac89e852de05f3dc6fa51a6dd2181797bceed46aa725dd7cb2cd3b
 WORKDIR /opt/mshogi
@@ -13,7 +19,13 @@ RUN pip install --no-cache-dir uv==0.12.18 \
     && uv sync --locked --no-dev --project tools/learning
 COPY tools/learning tools/learning
 COPY tools/experiments tools/experiments
+COPY tools/strength tools/strength
 COPY desktop/src-tauri/models models
-COPY --from=build /src/target/release/examples/selfplay /src/target/release/examples/learned_speed /opt/engines/
+COPY --from=build /src/target/release/examples/selfplay /src/target/release/examples/learned_speed \
+     /src/target/release/mshogi /src/target/release/mshogi-match /opt/engines/
+COPY --from=build /src/target/release/examples/strength /opt/engines/strength
+COPY --from=build /tmp/native/release/libmshogi_learning.so \
+     /opt/mshogi/tools/learning/.venv/lib/python3.13/site-packages/mshogi_learning.abi3.so
 ENV PATH="/opt/mshogi/tools/learning/.venv/bin:${PATH}" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+RUN python3 -c "import mshogi_learning as m; assert len(m.REVISION) == 40"
 ENTRYPOINT ["python3"]

@@ -233,20 +233,16 @@ evidence and reusable code.
    families by source before fitting. Replay histories and protect both earlier
    split roles and matching model inputs. Record previous exposure. Keep a
    structural projection of the sealed data separate from its labels.
-3. Use the qualified export for both self-play movers and the teacher. Join
-   deeper labels to archived histories by game and ply. Compare the paired
-   effects of search depth, outcome blending and new trajectories at the same
-   width, update count, family weights and anchor exposure. A capacity study
-   also needs equal-clock play because inference cost changes search depth.
-   [Learned-engine game and label generation](training-data.md#learn-from-a-frozen-chess-generation)
-4. Re-export the matched checkpoints, check native integer parity, compare
-   their decisions on the independent move panel and lock at most one candidate
-   generation. Record the source dataset, parent generation, optimization
-   checkpoint and the panel decision in its immutable provenance. Play that
-   candidate against the qualified parent at equal thinking time on new
-   color-reversed openings. Apply the approved stop or continuation rule.
-   A passing screen earns the prescribed classical and earlier-generation
-   regression checks and any same-width knowledge-source contrast.
+3. Generate self-play shards with the qualified export at a fixed node
+   budget from openings outside every reserved family, and fit the candidate
+   architectures on nested dataset prefixes.
+   [Self-play generator and trainer](learned-stack.md#self-play-generator)
+4. Check native integer parity of each export. Play the candidates against
+   the qualified parent at equal thinking time in the adaptive screen on
+   common, color-reversed development families. Confirm the leader on fresh
+   development families that no screen used, then run the classical and
+   earlier-generation regression blocks. Record the source dataset, parent
+   generation and screen decision in the candidate's immutable provenance.
 5. Present the development scores by opening source, uncertainty, costs and
    remaining independent families to John. A formal test needs its own
    approval. Bind both model identities through the color swap and replay.
@@ -254,18 +250,17 @@ evidence and reusable code.
    a qualified generation linked to the candidate, then evaluate its frozen
    offline test. Retain the previous qualified generation after H0, a capped
    no-decision or a development stop. A further attempt needs a new campaign
-   with fresh comparison families. MSH-55.6's leaf formal stage is
-   `tools/learning/leaf/formal.py`. It binds the approval in
-   `tools/learning/leaf/campaign.py` and the bootstrap SPRT observer. It
-   reports complete pairs after the boundary separately from the deciding
-   prefix.
-6. Keep the datasets, checkpoints, exports, generation records and the
-   source folder outside the expiring run prefix. Each iteration job keeps
-   its settings, cloud configuration and Batch specification under its
-   source folder's `jobs/<job-name>/`. The [iteration worker](../../tools/learning/iteration/worker.py)
-   verifies the settings digest. For an authorized retry, retrieve the
-   stored Batch specification and use the same image, inputs and family
-   indices. A new generation needs its own source folder and parent identity.
+   with fresh comparison families. The shared
+   [campaign tools](learned-stack.md#campaigns) play the screen, the clocked
+   blocks and the formal test. The formal result reports complete pairs after
+   the boundary separately from the deciding prefix.
+6. Keep the datasets, exports, generation records and the source folder
+   outside the expiring run prefix. Each job keeps its settings, cloud
+   configuration and Batch specification under the source folder's
+   `jobs/<job-name>/`, and the worker verifies the settings digest. For an
+   authorized retry, use the stored settings with the same image, inputs and
+   family indexes. A new campaign has its own constants module in
+   `tools/learning/campaigns/`, its own source folder and its parent identity.
 
 ## Decisions and resources
 

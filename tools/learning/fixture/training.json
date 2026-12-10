@@ -1,9 +1,0 @@
-{
-  "dataset": "9adc091782a4b9310f1d68436eabe17bb95436eb1e05bbe7f9a3a2c6d2c68b43",
-  "seed": 553,
-  "batch_size": 8,
-  "epochs": 8,
-  "threads": 1,
-  "width": 64,
-  "checkpoint_batches": 2
-}

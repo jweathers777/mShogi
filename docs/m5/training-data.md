@@ -112,60 +112,16 @@ in any ancestral partition. It rejects parents whose existing data conflict.
 Read each accepted lineage through the ancestry iterator.
 
 
-## Parallel classical bootstrap
+## Earlier campaign records
 
-The Chess bootstrap reserves training, development and qualification opening
-families before generation. The original source catalog retains complete move
-prefixes. The native producer runs one independent game per fixed seed.
-Generation tasks store small ordered chunks, including the complete moves,
-outcome, actual search work and original labels. The merge worker verifies
-opening IDs and seeds, then sends the games through the same family reservation
-and global input deduplication as serial generation. A later dataset can name
-the prefix dataset as its parent. Independent validation and qualification
-families remain reserved across generations.
-
-A merge takes the `first` and exclusive `end` indexes, the parent dataset
-IDs and a `producers` list. Each producer entry identifies the original Batch
-settings by `uri` and `sha256`. The worker retains a verified copy under
-`producers/<sha256>.json` in the durable source prefix. The published dataset
-records each game's source settings, complete opening identity and original
-chunk digest. Early production chunks that predate source identities also
-undergo native replay of every stored input and the complete continuation.
-
-Each Batch job reads a content-identified JSON settings object. It identifies
-the operation, frozen revision, pinned image, durable source prefix, temporary
-evidence prefix and operation settings. A production job takes `first` and
-exclusive `end` catalog indexes, task count, workers per task, teacher nodes
-and opening catalog digest. The task index chooses disjoint chunks. Rerunning
-the same job reads completed chunks and checks their settings before resuming.
-Density calibration compares their exact bytes at each worker count.
-
-To reconstruct the Batch specification from a retained settings object, supply
-the project cloud configuration with the machine, subnet and wall limit. Upload
-the exact settings bytes to the named URI before submission.
-
-```sh
-python -m tools.learning.bootstrap.batch --settings settings.json \
-  --manifest "$MANIFEST_URI" --cloud cloud.json --tasks 8 > batch.json
-gcloud batch jobs submit "$JOB" --config=batch.json --location=us-central1 --project=mshogi
-```
-
-The [bootstrap worker recipe](../../tools/learning/bootstrap/Dockerfile) uses
-the frozen Linux Chess engine, native producer and classical search helper.
-To build a new worker, put that Dockerfile at the root of a scratch Cloud Build
-context. Copy `tools/learning/bootstrap/` into the context as `bootstrap/`
-and copy the five Python modules named by the recipe beside it. Use Cloud
-Build and record the resulting digest in the settings object. When changing the research-only Rust helper, use the
-[native helper recipe](../../tools/learning/bootstrap/Dockerfile.native). It
-builds the example on the frozen engine revision and copies the resulting
-executable into the existing worker. Its context contains a compressed bare
-clone named `frozen.tgz` (top directory `frozen.git`), vendored Cargo crates
-in `vendor.tgz` (top directory `vendor`), an offline Cargo source configuration
-that points to `/vendor`, the Chess example source and `performance.py`. The
-native producer and the playing engine continue to come from the frozen
-worker image. The baseline
-generation carries the verified original executable. Keep the durable source
-and model information as specified in the [learning program](learned-evaluation.md#durable-learning-assets).
+The MSH-55.5 classical corpus and both MSH-55.6 campaigns kept their
+settings, banks, game chunks and decisions in their source folders under
+`learning/chess/mshogi.chess.match.v1/sources/`. Their datasets remain
+readable with `fetch`. New self-play data uses the packed shards of the
+[generic stack](learned-stack.md#self-play-generator), and campaigns use the
+[shared campaign tools](learned-stack.md#campaigns). The constants of each
+finished campaign and the replay of its stored decisions are in
+[`tools/learning/campaigns/`](../../tools/learning/campaigns/).
 
 ## Learn from a frozen Chess generation
 
@@ -182,34 +138,6 @@ teacher query replays the last completed depth with a fresh table. It returns
 the completed score and action, bounded search score, realized depth, and
 separate node counts for the initial search and replay. Use the actual mover's
 perspective when combining a finite teacher score with a game outcome.
-
-The iteration worker joins archived labels by dataset, game and ply. Its
-paired study preserves genuine agreement when a new game reaches an earlier
-same-role position. The standard child dataset stores novel sample vectors
-and inherits the earlier sample through its parent when the vector repeats.
-The durable paired observations retain the new teacher and outcome in both
-cases. Ordinary sample, game and opening joins use the original stable family
-ID. The game also records the cluster used to group transposed histories.
-The sealed cohort has a structural membership projection that can be read
-independently of its targets.
-
-
-For an approved iteration job, retain its worker settings and cloud JSON.
-Install the local controller dependencies from
-`tools/experiments/requirements-controller.txt`. Submit from the repository root:
-
-```sh
-python -m tools.learning.iteration.batch submit --job "$JOB" \
-  --settings settings.json --cloud cloud.json
-```
-
-The controller adds the project's `mshogi-batch-events` topic to the actual
-Batch specification, stores the configuration under `jobs/<job-name>/` and
-blocks on the UID-filtered Pub/Sub subscription. The terminal event causes
-one authoritative status read and releases the subscription. Attach the
-blocking command to the owning session's completion wake. After a local
-interruption, reconnect with `python -m tools.learning.iteration.batch wait
---job "$JOB"`. Resume dependent work from the recorded terminal receipt.
 
 ### Project a forced action to a search leaf
 
@@ -229,20 +157,3 @@ child supplies the target. Negate its completed score once and clip the
 target to ±800 cp before converting it to a probability. The deep PV can
 differ from the shallow PV. The target measures the forced action at a
 larger budget. It does not measure an observed result at the tip.
-
-The [leaf study](../../tools/learning/leaf/data.py) stores the real training
-games and their seeds in a standard child dataset. It records the assigned
-training split directly. Use its registered families and role map. Do not
-derive a split by hashing a later transposition representative. The fresh
-monitor and move banks are reserved separately. The child has no new scalar
-rows. Its provenance links the pairs, original games, monitor and raw search
-work under the immutable source folder. Read that projection to train on
-the sibling tips. Only a played history supplies an observed result.
-
-For an approved leaf job, use the same controller dependencies and topic as
-above. Use `python -m tools.learning.leaf.launch "$JOB" --settings
-settings.json --cloud cloud.json` to submit. Reconnect to an existing job
-with `python -m tools.learning.leaf.launch "$JOB"`. The terminal receipt
-records the actual job UID and completion source. A failed event returns a
-nonzero exit code. Reuse completed shards and their original model and
-opening identities before retrying an incomplete range.

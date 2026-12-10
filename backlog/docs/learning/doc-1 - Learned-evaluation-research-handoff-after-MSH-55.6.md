@@ -3,7 +3,7 @@ id: doc-1
 title: Learned-evaluation research handoff after MSH-55.6
 type: guide
 created_date: '2026-12-09T20:03:00Z'
-updated_date: '2026-12-09T20:03:00Z'
+updated_date: '2026-12-10T08:25:00Z'
 tags:
   - learning
   - chess
@@ -240,8 +240,12 @@ outside `runs/`.
   expire under the 60-day `runs/` rule. Result summaries with per-pair rows
   are kept in the source folders above.
 - **Unused reserved families:** the v1 qualification bank has 2,294
-  families that the formal test never played (indexes 906–3199). They have
-  not been played or trained on. They can serve as fresh formal families.
+  families that the formal test never played: the 51 gap indexes from 871
+  to 955 and indexes 957–3199. Post-boundary indexes 906, 908, 910, 920,
+  921, 924, 926, 936, 940, 942 and 956 were played. The exposure audit of
+  2026-12-10 (doc-2, section 3) found none of the 2,294 in any training,
+  validation, test, game, development, panel, attribution or screen record.
+  They can serve as fresh formal families.
 - **Sealed test:** the v1 256-family sealed test is still unopened. The rules
   allow it to be scored only after a formal H1.
 

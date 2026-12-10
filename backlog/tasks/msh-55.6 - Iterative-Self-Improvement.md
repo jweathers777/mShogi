@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-10T21:02:00Z'
+updated_date: '2026-12-10T21:12:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -203,6 +203,8 @@ Reservation msh556-s1-reserve succeeded on Iowa C3-4 at d54a0c5. All 4,096 self-
 msh556-s1-f1-00000 succeeded on eight Iowa C3-4s at d54a0c5 using generate, dataset f1-5000, games 0..16384, 5k nodes, 0..6 random plies. 1,038,166 positions from 1,700,570 searches (61.05%), 8.373B nodes, all games finished. All eight VMs deleted, 0.692 VM-hours, about $0.146. Total about $0.73, $0.10 estimated active for classical packing. Evidence jobs/msh556-s1-f1-00000 under the stage evidence prefix. The next 1M audit and label checks cost below $0.20. Both scale probes use the full 384 paired families at 60+0.6 against F1, about $4.34 each. Start indexes 0..64 for each while fitting, one C3-4 with two slots per probe. Prior 0.0536 VM-h/pair gives 3.43 h per first slice, within 6 h. Play the remaining 320 regardless of the slice score; decide from all 384. CPU benchmark and stage 1 fits use a common seed, batch 1,024, 32 epochs, Adam 0.001 to 0.0001, 25% outcomes. Choose the export by the standard trainer and compare architectures only at equal time. Count the 8-vCPU A0 benchmark as its stage 1 fit. Budget about $2.50 for both full A0 benchmarks and four fits, including 22-vCPU A0. The forecast for stages 0–2 fits $63 using observed generator cost.
 
 msh556-s1-classical-pack succeeded, 7c41067, operation convert, one Iowa C3-4, about $0.006 for 96 s through deletion. Original 848,713 train and 96,500 validation rows retained across the three ancestors of 46a00010. Store datasets/classical-original/manifest.json. Follow-up MSH-307 (Retire the format-1 Chess dataset generator). A2-classical fit submitted, 32 epochs, four threads on C3-8; both scale probes in flight. About $0.74 spent plus active forecasts of $1.45 for the two 64-pair slices and $0.75 for this fit. Next use dataset_audit, noise, and the 8/22-vCPU A0 fits. Local diagnostics replayed the 339 fixture records byte-for-byte, and their full move histories reconstructed all 339 boards. Branch codex/msh-55.6-stages.
+
+Stage-1 measured 1M prefix, e71ef3b, operation dataset_audit, C3-4 ($0.004): 960,424 unique mover-relative inputs, 39,576 duplicates, 15,660 games, 4,094 catalog families, 76.92% decisive-result rows. No held start or prefix collision among 10,112 protected inputs. msh556-s1-noise ($0.006, C3-4) replayed the source bytes and sampled two plies in each of 64 games. Against completed-depth 131,072-node F1 labels, 122/128 judgments were finite nonmate moves; mean absolute difference 45.98 cp, source minus reference -18.25 cp. Durable results datasets/f1-5000/{audit-1000000,label-noise}.json. msh556-s1-a2-classical at 7c41067, 32 epochs, C3-8, $0.057: selected epoch 32, a885c33f, validation MSE .013257, 32 native-checked exports. All completed VMs deleted. Around $0.90 to date including active use; remaining active probes about $1.40 plus four CPU fits under $1. Probes and 1M CPU fits continue. Next compare original vs F1 model-input overlap and register candidate generations (~$0.03 and one short Python image build), then screen: at most 4 x 192 x $0.0113 = $8.68. Round 0 (256 pairs) projects 13.72 C3-4 VM-h, about $2.89; 8 tasks with 2 physical slots, 32 pairs per VM, previously 1.72 h under the 6 h limit. Handoff codex/msh-55.6-stages.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

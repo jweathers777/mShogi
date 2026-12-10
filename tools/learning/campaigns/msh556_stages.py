@@ -300,8 +300,95 @@ def noise(store, cfg, work, index):
     return objects.save(store, f"datasets/{source['dataset']}/label-noise.json", result)
 
 
+def dataset_overlap(store, cfg, work, index):
+    """Compare unique mover-relative inputs of the exact fitted prefixes."""
+    import numpy as np
+    from tools.learning import shards
+    operations.single(cfg)
+    keys = {}
+    for name, ref in cfg['datasets'].items():
+        manifest = objects.fetch(store, ref)
+        if 'splits' in manifest:
+            # The archival validation and test positions cannot enter a fit.
+            parts = [manifest['splits']['train']]
+            remaining = parts[0]['positions']
+        else:
+            parts, remaining = manifest['shards'], manifest['prefix']
+        spans = []
+        path = work / 'part.bin'
+        for part in parts:
+            raw = store.get(part['key'])
+            if digest(raw) != part['sha256']:
+                raise ValueError(f"{name} shard checksum mismatch")
+            path.write_bytes(raw)
+            _, records = shards.read(path)
+            portion = records[:remaining]
+            spans.append(shards.keys(portion))
+            remaining -= len(portion)
+        if remaining:
+            raise ValueError(f'{name} has a missing shard')
+        keys[name] = np.unique(np.concatenate(spans))
+    counts = {}
+    for i, a in enumerate(keys):
+        for b in list(keys)[:i]:
+            small, large = sorted((keys[a], keys[b]), key=len)
+            shared = 0
+            for start in range(0, len(small), 250000):
+                chunk = small[start:start + 250000]
+                where = np.searchsorted(large, chunk)
+                valid = where < len(large)
+                shared += int(np.count_nonzero(large[where[valid]] == chunk[valid]))
+            counts[f'{a}/{b}'] = dict(shared=shared, fractions={a: shared / len(keys[a]),
+                                                                 b: shared / len(keys[b])})
+    return objects.save(store, f"datasets/overlap-{cfg['stage']}.json",
+                        dict(datasets=cfg['datasets'], unique={n: len(v) for n, v in keys.items()},
+                             intersections=counts))
+
+
+def register_candidates(store, cfg, work, index):
+    """Register each selected epoch and its corpus before the common screen."""
+    from tools.learning import lifecycle
+    import mshogi_learning as native
+    operations.single(cfg)
+    remote = lifecycle.store()
+    players = {}
+    for name, run in cfg['fits'].items():
+        settings = objects.fetch(store, run['settings'])
+        report_key = f"fits/{settings['name']}/fit.json"
+        report_raw = store.get(report_key)
+        report = json.loads(report_raw)
+        selected = report['selected']
+        key = f"fits/{settings['name']}/{selected['model']}"
+        dataset = objects.fetch(store, run['dataset'])
+        if 'splits' in dataset:
+            if (report['spec']['shards'] != [dataset['splits']['train']['sha256']]
+                    or report['spec']['validation_shards'] != [dataset['splits']['validation']['sha256']]):
+                raise ValueError(f'{name} has different classical splits')
+        elif (report['spec']['shards'] != [part['sha256'] for part in dataset['shards']]
+              or report['spec']['positions'] != dataset['prefix']):
+            raise ValueError(f'{name} has a different training prefix')
+        datasets = [run['dataset']['sha256']]
+        ancestry = dict(datasets=datasets, config=dict(parent_generation=msh555.F1),
+                        source=STORE, fit=run['settings'], corpus=run['dataset'],
+                        report=dict(key=report_key, sha256=digest(report_raw)))
+        selection = dict(epoch=selected['epoch'], criterion='minimum validation loss within the fit')
+        data = store.get(key)
+        if not selected['model'].endswith(f'-{digest(data)}.nnue'):
+            raise ValueError(f'{name} export differs from the selected epoch')
+        model, export = lifecycle.save_model(work, data, ancestry, selection, remote)
+        origin = dict(source=STORE, training=run['settings'], stage=cfg['stage'], shape=name,
+                      initialize_from=settings['config'].get('initialize_from'))
+        record = dict(status='candidate', engine_revision=native.REVISION, parent_generation=msh555.F1,
+                      candidate_generation=None, model=dict(sha256=model, export_id=export),
+                      datasets=datasets, settings=origin, match=None)
+        generation = lifecycle.save_generation(work, record, remote=remote)
+        players[name] = dict(key=key, model=model, export=export, generation=generation)
+    return objects.save(store, f"candidates/{cfg['stage']}.json", players)
+
+
 OPERATIONS = dict(stack.OPERATIONS, **operations.standard(sys.modules[__name__]),
-                  reserve=reserve, convert=convert, dataset_audit=dataset_audit, noise=noise)
+                  reserve=reserve, convert=convert, dataset_audit=dataset_audit, noise=noise,
+                  register_candidates=register_candidates, dataset_overlap=dataset_overlap)
 
 
 if __name__ == '__main__':

@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T08:45:00Z'
+updated_date: '2026-12-10T08:46:00Z'
 labels:
   - learning
   - model:large
@@ -34,4 +35,11 @@ The Chess learned evaluator is bound to one fixed 768-input, width-64 topology, 
 - [ ] #5 The trainer trains the template from packed shards and exports v2 models
 - [ ] #6 Node rate of the three first architectures (A0, A1, A2 in doc-2) against F1 is measured on C3 and on an Apple laptop
 - [ ] #7 Documentation in docs/m5 describes the stack
+- [ ] #8 x86_64 builds (product, CI and cloud) target x86-64-v3 with no unsafe code; aarch64 keeps its default target; docs/design.md and docs/development.md state the requirement
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-10 (John): Rust safety is important. Use a newer x86-64 target (x86-64-v3) for vectorized inference rather than runtime dispatch, which would need unsafe code or a dependency that contains it. aarch64 targets keep their default (NEON is baseline).
+<!-- SECTION:NOTES:END -->

@@ -84,6 +84,16 @@ class FamilyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'insufficient'):
             families.reserve(rows, set(), dict(development=2), ('human', 'legal'), lambda r: r['id'])
 
+    def test_a_family_with_any_exposed_member_is_blocked(self):
+        old = [dict(root='m', prefix='n', family='x')]
+        new = [dict(id='human-a', source='human', root='b', prefix='c'),
+               dict(id='human-b', source='human', root='m', prefix='c'),
+               dict(id='legal-c', source='legal', root='d', prefix='e')]
+        families.link(old, new)
+        with self.assertRaisesRegex(ValueError, 'insufficient'):
+            families.reserve(new, {'m', 'n', 'x'}, dict(development=1), ('human', 'legal'),
+                             lambda r: r['id'])
+
     def test_link_joins_transpositions_and_stored_families(self):
         old = [dict(root='a', prefix='b', family='z')]
         new = [dict(root='c', prefix='b'), dict(root='a', prefix='d'), dict(root='e', prefix='f')]
@@ -105,7 +115,7 @@ class BlockTests(unittest.TestCase):
     def setUp(self):
         self.store, self.evidence = MemoryStore(), MemoryStore()
         bank = [dict(id=f"{('human', 'legal')[i % 2]}-{i}", family=f'f{i}') for i in range(8)]
-        spares = [dict(id=f'legal-s{i}', family=f's{i}', source='legal') for i in range(2)]
+        spares = [dict(id=f'legal-s{i}', family=f's{i}', source='legal') for i in range(3)]
         spares.insert(1, dict(id='human-s0', family='hs0'))
         self.cfg = dict(series='dev', bank=objects.save(self.store, 'bank.json', bank),
                         spares=objects.save(self.store, 'spares.json', spares), candidates=['c'],
@@ -129,6 +139,13 @@ class BlockTests(unittest.TestCase):
         self.assertEqual(stored['rows'][3]['i'], 3)
         self.assertEqual(result['action'], 'pass')
         self.assertEqual(set(stored['sources']), {'human', 'legal'})
+
+    def test_a_later_block_takes_spares_that_no_block_used(self):
+        rows = balanced([0.5, 1.0, 0.5, None, 0.5, 1.0, 1.0, 0.5])
+        objects.save(self.store, 'clocks/other-spares.json.gz', [dict(id='legal-s0', family='s0')])
+        with patch.object(matches, 'read', lambda *a, **k: rows):
+            series, _ = clock.replacement(self.store, self.evidence, self.cfg)
+        self.assertEqual([r['id'] for r in objects.fetch(self.store, series['bank'])], ['legal-s1'])
 
     def test_a_continued_block_needs_an_earlier_continue(self):
         before = objects.save(self.store, 'clocks/first.json', dict(action='stop', rows=[]))
@@ -179,7 +196,26 @@ class ScreenTests(unittest.TestCase):
             screen.series(store, dict(cfg, round=2))
 
 
+FORMAL = dict(series='formal', candidates=['c'], opponent='o', first=0, end=40, clock='60+0.6',
+              slots=2, image='img', players=dict(c=dict(model='m1'), o=dict(model='m0')))
+
+
 class FormalTests(unittest.TestCase):
+    def plan(self, store, **change):
+        values = dict(series='formal', candidate='c', opponent='o', candidate_model='m1',
+                      opponent_model='m0', bank='b' * 64, maximum=40, sprt=estimate.SPRT,
+                      clock='60+0.6', slots=2, image='img')
+        return objects.save(store, 'formal-plan.json', dict(values, **change))
+
+    def test_settings_must_match_the_approved_plan(self):
+        store = MemoryStore()
+        cfg = dict(FORMAL, bank=dict(key='bank', sha256='b' * 64), plan=self.plan(store))
+        self.assertEqual(formal.check(store, cfg)['maximum'], 40)
+        with self.assertRaisesRegex(ValueError, r"\['maximum'\]"):
+            formal.check(store, dict(cfg, end=12))
+        with self.assertRaisesRegex(ValueError, 'candidate_model'):
+            formal.check(store, dict(cfg, players=dict(c=dict(model='m9'), o=dict(model='m0'))))
+
     def test_observer_writes_the_stop_at_the_first_boundary(self):
         evidence = MemoryStore()
         bank = [dict(id=f'q-{i}', family=f'f{i}') for i in range(40)]
@@ -198,7 +234,7 @@ class FormalTests(unittest.TestCase):
 
     def test_a_formal_test_is_one_clocked_candidate(self):
         with self.assertRaisesRegex(ValueError, 'one clocked candidate'):
-            formal.check(dict(candidates=['a'], first=0, nodes=50_000))
+            formal.check(MemoryStore(), dict(candidates=['a'], first=0, nodes=50_000))
 
 
 class JobTests(unittest.TestCase):
@@ -235,6 +271,19 @@ class ReplayTests(unittest.TestCase):
             campaign.DECISIONS = [dict(kind='clock', key='clocks/bad.json', rule='first')]
             with self.assertRaisesRegex(ValueError, 'stored action'):
                 replay.run(campaign)
+
+    def test_replay_rederives_a_stored_screen_round(self):
+        store, evidence = MemoryStore(), MemoryStore()
+        rows = {'a': [0.5] * 64, 'b': [1.0] * 64}
+        cfg = dict(series='s', candidates=['a', 'b'], round=0, tasks=1)
+        with patch.object(matches, 'read', lambda s, e, c, n, f, end: balanced(rows[n][:end])):
+            screen.summarize(store, evidence, cfg)
+        campaign = types.ModuleType('tools.learning.campaigns.example')
+        campaign.STORE = 'gs://b/example'
+        campaign.DECISIONS = [dict(kind='screen', key=screen.key(cfg, 0))]
+        with patch.object(replay, 'GCSStore', lambda uri: store):
+            (line,) = replay.run(campaign)
+        self.assertEqual(line['outcome'], 'b')
 
     def test_finished_campaigns_name_only_known_decision_kinds(self):
         from tools.learning.campaigns import msh555, msh556, msh556_leaves

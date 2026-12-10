@@ -201,7 +201,8 @@ rows, bank maps and decisions. The latest ledger is `EXPOSURE` in
 [`msh556_leaves.py`](../../tools/learning/campaigns/msh556_leaves.py): it
 folds in all earlier campaigns (about 1.04 million keys) and the whole
 3,200-family formal bank, whose 2,294 unplayed families stay reserved for a
-formal test. `families.reserve` takes unexposed families in a seeded order,
+formal test. `families.reserve` blocks every family that has an exposed member and takes
+the other families in a seeded order,
 one family once, and builds each bank by alternating the sources.
 
 ### Play and decide
@@ -217,7 +218,9 @@ can be retried only when the review shows that no game began.
 - **Clocked block** (`clock`, then `clock-result`): development,
   confirmation and regression. The stage rule maps the source-stratified
   score and standard error to an action. Unscored pairs take the next spare
-  family of the same source in a separate series (`replacements: true`).
+  family of the same source in a separate series (`replacements: true`),
+  skipping spares that this block or an earlier block used. A continued block
+  (`previous`) must keep the candidate, opponent, players, bank and clock.
 - **Adaptive screen** (`screen` and `screen-result` for each `round`): all
   candidates play one opponent on one shared bank in blocks of 64 pairs.
   After each round the leader has the highest mean over the pairs that every
@@ -227,10 +230,13 @@ can be retried only when the review shows that no game began.
   keeps the active and dropped candidates, the paired differences and each
   candidate's stratified and per-source scores.
 - **Formal test** (`formal`, then `formal-result`): one candidate on the
-  reserved families from index 0. Each slot reads the ordered prefix before
+  reserved families from index 0. `plan` references the plan object that John
+  approved; every formal operation checks the series, both players and
+  models, bank, maximum, SPRT, clock, slots and image against it. Each slot reads the ordered prefix before
   it starts a pair. The first boundary or the maximum writes `stop.json`.
   The result recomputes the stop, records overshoot pairs apart, and on H1
-  calls the campaign's `promote` to publish the qualified generation.
+  calls the campaign's `promote` to publish the qualified generation (an H1
+  without `promote` is an error).
 
 ### Replay stored decisions
 
@@ -243,5 +249,6 @@ The replay reads durable stored objects only. It re-derives the MSH-55.5
 development rankings and the formal result that qualified F1 (from its
 pentanomial counts), and the clocked blocks and formal result of both
 MSH-55.6 campaigns (from their stored pair rows). It fails on the first
-difference. Offline selections (move panels, losses) were diagnostics and are
+difference. A later campaign lists its screen rounds as `screen` decisions;
+each round keeps its pair rows. Offline selections (move panels, losses) were diagnostics and are
 not replayed.

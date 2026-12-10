@@ -8,6 +8,7 @@ stored object (`key`, optional `sha256`) and a `kind`:
   module's `RULES`;
 - `formal`: an ordered SPRT result with its rows;
 - `formal-counts`: an SPRT result that keeps only its pentanomial counts;
+- `screen`: one round of the adaptive screen with its pair rows;
 - `rank`: an equal-time development ranking that keeps its paired
   differences and node rates.
 
@@ -22,7 +23,7 @@ import math
 from tools.experiments.core import encode
 from tools.experiments.gcp import GCSStore
 from tools.strength import stats
-from . import clock, estimate, objects
+from . import clock, estimate, objects, screen
 
 
 def same(a, b):
@@ -42,7 +43,8 @@ def expect(stored, derived, fields, key):
 
 
 def clock_decision(campaign, entry, stored):
-    derived = clock.decide(stored['rows'], campaign.RULES[entry['rule']], ('human', 'legal'))
+    sources = stored.get('settings', {}).get('sources') or entry.get('sources')
+    derived = clock.decide(stored['rows'], campaign.RULES[entry['rule']], sources)
     expect(stored, derived, ('action', 'score', 'se', 'interval', 'overall', 'sources'), entry['key'])
     return derived['action']
 
@@ -75,7 +77,15 @@ def rank(campaign, entry, stored):
     return selected
 
 
-KINDS = {'clock': clock_decision, 'formal': formal_decision, 'formal-counts': formal_counts,
+def screen_round(campaign, entry, stored):
+    derived = screen.decide(stored['tables'], stored['settings'].get('drop_se', screen.DROP_SE))
+    expect(stored, derived, ('leader', 'common', 'common_scores', 'differences'), entry['key'])
+    if [n for n in stored['tables'] if n not in derived['dropped']] != stored['active']:
+        raise ValueError(f"{entry['key']}: stored active candidates differ")
+    return derived['leader']
+
+
+KINDS = {'clock': clock_decision, 'screen': screen_round, 'formal': formal_decision, 'formal-counts': formal_counts,
          'rank': rank}
 
 

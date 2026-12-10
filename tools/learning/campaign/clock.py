@@ -26,8 +26,18 @@ def replacement(store, evidence, cfg):
     if not missing:
         return None, []
     spares = objects.fetch(store, cfg['spares'])
+    # Spares that an earlier block or this block's rows used are not free.
+    own = f"clocks/{cfg['series']}-spares.json.gz"
+    used = {r['family'] for r in rows}
+    if cfg.get('previous'):
+        used |= {r['family'] for r in objects.fetch(store, cfg['previous'])['rows']}
+    for key in store.list('clocks/'):
+        if key.endswith('-spares.json.gz') and key != own:
+            used |= {r['family'] for r in objects.get(store, key)}
     pools = {}
     for row in spares:
+        if row['family'] in used:
+            continue
         pools.setdefault(bank_source(row), []).append(row)
     pools = {s: iter(v) for s, v in pools.items()}
     chosen = []
@@ -36,7 +46,7 @@ def replacement(store, evidence, cfg):
         if spare is None:
             raise ValueError('same-source spare supply exhausted')
         chosen.append(spare)
-    ref = objects.save(store, f"clocks/{cfg['series']}-spares.json.gz", chosen)
+    ref = objects.save(store, own, chosen)
     return dict(cfg, series=cfg['series'] + '-spares', bank=ref, first=0, end=len(chosen)), missing
 
 
@@ -88,8 +98,10 @@ def summarize(store, evidence, cfg, rule):
         rows = [by_index.get(r['i'], r) for r in rows]
     if cfg.get('previous'):
         before = objects.fetch(store, cfg['previous'])
-        if before['action'] != 'continue':
-            raise ValueError('the earlier block did not continue')
+        same = ('candidates', 'opponent', 'players', 'bank', 'sources', 'clock', 'nodes')
+        if before['action'] != 'continue' or any(
+                before['settings'].get(k) != cfg.get(k) for k in same):
+            raise ValueError('the earlier block did not continue with the same candidate and bank')
         rows = before['rows'] + rows
     result = dict(decide(rows, rule, cfg.get('sources')), rows=rows, settings=cfg)
     ref = objects.save(store, f"clocks/{cfg['stage']}.json", result)

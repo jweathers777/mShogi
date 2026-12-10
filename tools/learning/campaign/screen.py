@@ -69,6 +69,13 @@ def decide(tables, drop_se=DROP_SE):
                 differences=differences, dropped=dropped)
 
 
+def stratified(rows):
+    """Source-stratified score, or None while a source has fewer than two scored pairs."""
+    if any(len(estimate.scored(v)) < 2 for v in estimate.by_source(rows).values()):
+        return None
+    return estimate.stratified(rows, balanced=False)
+
+
 def summarize(store, evidence, cfg):
     """Decide the configured round and store the screen state."""
     block, maximum = size(cfg)
@@ -92,7 +99,8 @@ def summarize(store, evidence, cfg):
         common=result['common'],
         common_scores=result['common_scores'],
         differences=result['differences'],
-        candidates={n: dict(stratified=estimate.stratified(tables[n], balanced=False),
+        tables=tables,
+        candidates={n: dict(stratified=stratified(tables[n]),
                             overall=estimate.strength(tables[n]),
                             sources={s: estimate.strength(v)
                                      for s, v in estimate.by_source(tables[n]).items()})

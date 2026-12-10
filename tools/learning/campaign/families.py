@@ -125,13 +125,13 @@ def reserve(candidates, exposed, quotas, sources, order):
     that no result can influence. Each bank takes `quotas[name]` families of
     every source, one family once, in the order of `quotas`.
     """
+    # A family is exposed when any member's family, root or prefix is.
+    blocked = {r['family'] for r in candidates if {r['family'], r['root'], r['prefix']} & exposed}
     pools = defaultdict(list)
     used = set()
     for row in sorted(candidates, key=order):
         s = source(row)
-        if s not in sources or row['family'] in used:
-            continue
-        if {row['family'], row['root'], row['prefix']} & exposed:
+        if s not in sources or row['family'] in used or row['family'] in blocked:
             continue
         used.add(row['family'])
         pools[s].append(dict(row, source=s))

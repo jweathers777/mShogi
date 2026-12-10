@@ -1,7 +1,10 @@
 """The formal test: an ordered SPRT over reserved fresh families.
 
 Settings are a match series (see `matches`) with one candidate, `first` 0 and
-`end` the declared maximum, plus `sprt` (default `estimate.SPRT`). Every
+`end` the declared maximum, plus `plan`: a reference to the plan object that
+John approved. The plan fixes `series`, `candidate`, `opponent`, both model
+digests, `bank` (its SHA-256), `maximum`, `sprt`, `clock`, `slots` and
+`image`. Every formal operation checks the settings against it. Every
 worker slot checks the stored ordered prefix before it starts a pair. The
 first slot that sees a boundary or the maximum writes
 `matches/SERIES/stop.json`; no slot starts a pair after it. Pairs that were in
@@ -53,13 +56,25 @@ class Observer:
         return False
 
 
-def check(cfg):
+def check(store, cfg):
+    """The approved plan. The settings must match it exactly."""
     if cfg.get('nodes') or cfg['first'] != 0 or len(cfg['candidates']) != 1:
         raise ValueError('a formal test is one clocked candidate from the first reserved family')
+    plan = objects.fetch(store, cfg['plan'])
+    (candidate,) = cfg['candidates']
+    actual = dict(series=cfg['series'], candidate=candidate, opponent=cfg['opponent'],
+                  candidate_model=cfg['players'][candidate].get('model'),
+                  opponent_model=cfg['players'][cfg['opponent']].get('model'),
+                  bank=cfg['bank']['sha256'], maximum=cfg['end'], sprt=cfg.get('sprt', estimate.SPRT),
+                  clock=cfg['clock'], slots=cfg['slots'], image=cfg['image'])
+    differs = sorted(k for k in actual if plan.get(k) != actual[k])
+    if differs:
+        raise ValueError(f'formal settings differ from the approved plan: {differs}')
+    return plan
 
 
 def run(store, evidence, cfg, work, index):
-    check(cfg)
+    check(store, cfg)
     bank = objects.fetch(store, cfg['bank'])
     return matches.run(store, evidence, cfg, work, index,
                        observer=lambda ids: Observer(evidence, cfg, bank, ids[cfg['candidates'][0]]))
@@ -77,7 +92,7 @@ def verify(rows, stop, maximum, sprt=estimate.SPRT):
 
 def finish(store, evidence, cfg, promote=None):
     """Verify the stop, record overshoot and, on H1, call `promote(result)`."""
-    check(cfg)
+    plan = check(store, cfg)
     (candidate,) = cfg['candidates']
     stop = decode(evidence.get(f"matches/{cfg['series']}/stop.json"))
     rows = matches.read(store, evidence, cfg, candidate, 0, stop['prefix'])
@@ -89,8 +104,10 @@ def finish(store, evidence, cfg, promote=None):
     overshoot = sorted(i for i in completed if i >= stop['prefix'])
     result.update(maximum=cfg['end'], series=cfg['series'], overshoot=len(overshoot),
                   overshoot_indexes=overshoot, partial_indexes=sorted(observed - completed),
-                  rows=rows, settings=cfg)
-    if result['decision'] == 'H1' and promote is not None:
+                  rows=rows, settings=cfg, plan=plan)
+    if result['decision'] == 'H1':
+        if promote is None:
+            raise ValueError('an H1 result needs the campaign promotion')
         result['qualified_generation'] = promote({k: v for k, v in result.items() if k != 'rows'})
     ref = objects.save(store, 'formal/result.json', result)
     return dict(result=ref, decision=result['decision'], prefix=result['prefix'],

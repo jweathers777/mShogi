@@ -351,7 +351,7 @@ fn losing_rook_score(info: &str) -> bool {
 #[test]
 fn selects_verified_model_reports_it_and_retires_running_search() {
     let dir = support::cli::Dir::new();
-    let sha = "0f954084e7d966bb1d23e21b781e023e88cd1658b96fd724628199b38454cebf";
+    let sha = "00d019343c9a2f868d134a6682f8457155f15259d1e22b751b4c9e5759c1a2c6";
     std::fs::write(
         dir.0.join(format!("{sha}.nnue")),
         include_bytes!("../../../tools/learning/fixture/synthetic.nnue"),

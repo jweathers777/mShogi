@@ -342,77 +342,171 @@ fn neural_scores_match_all_integer_reference_positions() {
     for case in answers["positions"].as_array().unwrap() {
         let pos = Position::from_fen(case["fen"].as_str().unwrap()).unwrap();
         assert_eq!(
-            serde_json::json!(crate::chess_features::encode(&pos)),
+            serde_json::json!(crate::chess_features::encode_layout(
+                &pos,
+                crate::chess_features::Layout::KingMirror4
+            )),
             case["inputs"]
         );
         let mut board = ChessPosition::from_position(&pos);
         board.set_evaluator(&model);
+        let pieces = board.all().count_ones() as usize;
         assert_eq!(
-            i64::from(board.neural.as_ref().unwrap().score(board.side)),
-            case["score_cp"].as_i64().unwrap()
+            crate::learned::count_bucket(pieces, 32, 8) as i64,
+            case["output_bucket"].as_i64().unwrap()
         );
-        assert_eq!(board.evaluate(), crate::chess_eval::evaluate(&board));
+        let expected = case["score_cp"].as_i64().unwrap();
+        let neural = board.neural.as_ref().unwrap();
+        assert_eq!(i64::from(neural.score(board.side, pieces)), expected);
+        if pieces <= 5 {
+            assert_eq!(board.evaluate(), crate::chess_eval::evaluate(&board));
+        } else {
+            assert_eq!(i64::from(board.evaluate()), expected);
+        }
     }
+}
+
+/// Dense signed weights distinguish piece-square errors that could cancel.
+fn dense_model(
+    layout: crate::chess_features::Layout,
+    activation: crate::learned::Activation,
+    bypass: bool,
+) -> crate::chess_model::Evaluator {
+    let royal = layout.royal_buckets();
+    let shape = crate::learned::Shape {
+        inputs: 768,
+        width: 16,
+        activation,
+        royal_buckets: royal,
+        output_buckets: 8,
+        bypass,
+        max_active: 32,
+    };
+    let mut rng = TestRng(997);
+    let mut draw = |n: usize, span: u64| -> Vec<i64> {
+        (0..n)
+            .map(|_| (rng.next() % (2 * span + 1)) as i64 - span as i64)
+            .collect()
+    };
+    let rows: Vec<i16> = draw(royal * 768 * 16, 50)
+        .into_iter()
+        .map(|v| v as i16)
+        .collect();
+    let bias: Vec<i16> = draw(16, 50).into_iter().map(|v| v as i16).collect();
+    let extra: Vec<i32> = if bypass {
+        draw(royal * 768 * 8, 5_000)
+            .into_iter()
+            .map(|v| v as i32)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let head: Vec<i16> = draw(8 * 32, 100).into_iter().map(|v| v as i16).collect();
+    let bytes = crate::learned::tests::encode(
+        shape,
+        mshogi_core::CHESS_MATCH_PROFILE_ID,
+        layout.map(),
+        &rows,
+        &bias,
+        &extra,
+        &head,
+        &[7; 8],
+    );
+    let digest = crate::learned::tests::digest(&bytes);
+    crate::chess_model::Evaluator::Learned(std::sync::Arc::new(
+        crate::chess_model::load(&bytes, &digest).unwrap(),
+    ))
 }
 
 #[test]
 fn neural_sums_survive_special_moves_rollback_null_and_root_replay() {
-    use crate::chess_model::tests::{FILE, digest, sums};
-    // Dense signed weights distinguish piece-square errors that can cancel at readout.
-    let mut bytes = FILE.to_vec();
-    let first =
-        44 + mshogi_core::CHESS_MATCH_PROFILE_ID.len() + crate::chess_features::ENCODING.len();
-    let mut rng = TestRng(997);
-    for w in bytes[first..].as_chunks_mut::<2>().0 {
-        w.copy_from_slice(&((rng.next() % 101) as i16 - 50).to_le_bytes());
-    }
-    let model = crate::chess_model::Evaluator::Learned(std::sync::Arc::new(
-        crate::chess_model::Model::from_bytes(&bytes, &digest(&bytes)).unwrap(),
-    ));
-    let compare = |position: &ChessPosition| {
-        let mut rebuilt = position.clone();
-        rebuilt.set_evaluator(&model);
-        assert_eq!(
-            sums(position.neural.as_ref().unwrap()),
-            sums(rebuilt.neural.as_ref().unwrap())
-        );
-        assert_eq!(position.evaluate(), rebuilt.evaluate());
-    };
-    for fen in [
-        "r3k2r/pp3ppp/8/8/8/8/PP3PPP/R3K2R w KQkq - 0 1",
-        "r3k3/1P4pp/8/3pP3/8/8/1P5P/R3K3 w - d6 0 2",
-        "k3r3/pp3p2/8/8/8/8/4R2P/4K3 w - - 0 1",
+    use crate::chess_features::Layout;
+    use crate::learned::Activation;
+    for (layout, activation, bypass) in [
+        (Layout::PieceSquare, Activation::Clipped, false),
+        (Layout::KingMirror4, Activation::SquaredClipped, true),
     ] {
-        let mut b = board(fen);
-        b.set_evaluator(&model);
-        let mut moves = Vec::new();
-        for stage in [Stage::Tactical, Stage::Quiet] {
-            b.generate(stage, &mut moves);
-        }
-        for m in moves {
-            if b.make(m) {
+        let model = dense_model(layout, activation, bypass);
+        let compare = |position: &ChessPosition| {
+            let mut rebuilt = position.clone();
+            rebuilt.set_evaluator(&model);
+            let (a, b) = (
+                position.neural.as_ref().unwrap().accumulator(),
+                rebuilt.neural.as_ref().unwrap().accumulator(),
+            );
+            assert_eq!(a.state(), b.state(), "{layout:?}");
+            assert_eq!(position.evaluate(), rebuilt.evaluate());
+        };
+        for fen in [
+            "r3k2r/pp3ppp/8/8/8/8/PP3PPP/R3K2R w KQkq - 0 1",
+            "r3k3/1P4pp/8/3pP3/8/8/1P5P/R3K3 w - d6 0 2",
+            "k3r3/pp3p2/8/8/8/8/4R2P/4K3 w - - 0 1",
+            // Kings next to the mirror line and on bucket edges.
+            "8/2p5/3k4/8/4K3/8/2P1P3/8 w - - 0 1",
+            "8/8/8/3k4/8/3K4/4p3/8 b - - 0 1",
+        ] {
+            let mut b = board(fen);
+            b.set_evaluator(&model);
+            for m in legal_moves(&mut b) {
+                assert!(b.make(m));
                 compare(&b);
+                // One reply deep, so that both perspectives move their King.
+                for r in legal_moves(&mut b) {
+                    assert!(b.make(r));
+                    compare(&b);
+                    b.unmake();
+                    compare(&b);
+                }
                 b.unmake();
+                compare(&b);
             }
+            // Illegal moves are made and rolled back inside make.
+            let mut all = Vec::new();
+            for stage in [Stage::Tactical, Stage::Quiet] {
+                b.generate(stage, &mut all);
+            }
+            for m in all {
+                if b.make(m) {
+                    b.unmake();
+                }
+                compare(&b);
+            }
+            b.make_null();
+            compare(&b);
+            b.unmake_null();
             compare(&b);
         }
-        b.make_null();
-        compare(&b);
-        b.unmake_null();
-        compare(&b);
+        let mut g = AdjudicatedGame::new(ClaimPolicy::ExplicitOnly);
+        let mut b = ChessPosition::from_game(&g);
+        b.set_evaluator(&model);
+        for label in [
+            "e2e4", "c7c5", "g1f3", "d7d6", "f1e2", "e7e6", "e1g1", "e8e7",
+        ] {
+            let action: Action = label.parse().unwrap();
+            assert!(b.make(b.find(action).unwrap()));
+            g.apply(action).unwrap();
+            compare(&b);
+        }
+        let mut rebuilt = ChessPosition::from_game(&g);
+        rebuilt.set_evaluator(&model);
+        assert_eq!(
+            b.neural.as_ref().unwrap().accumulator().state(),
+            rebuilt.neural.as_ref().unwrap().accumulator().state()
+        );
     }
-    let mut g = AdjudicatedGame::new(ClaimPolicy::ExplicitOnly);
-    let mut b = ChessPosition::from_game(&g);
-    b.set_evaluator(&model);
-    for label in ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4"] {
-        let action: Action = label.parse().unwrap();
-        assert!(b.make(b.find(action).unwrap()));
-        g.apply(action).unwrap();
+}
+
+fn legal_moves(b: &mut ChessPosition) -> Vec<Move> {
+    let mut moves = Vec::new();
+    for stage in [Stage::Tactical, Stage::Quiet] {
+        b.generate(stage, &mut moves);
     }
-    let mut rebuilt = ChessPosition::from_game(&g);
-    rebuilt.set_evaluator(&model);
-    assert_eq!(
-        sums(b.neural.as_ref().unwrap()),
-        sums(rebuilt.neural.as_ref().unwrap())
-    );
+    moves.retain(|&m| {
+        let legal = b.make(m);
+        if legal {
+            b.unmake();
+        }
+        legal
+    });
+    moves
 }

@@ -28,6 +28,11 @@ The product runs locally. A hosted service, mobile application, public online
 play, a user-defined variant language and a distributed training platform are
 outside the delivery plan.
 
+On x86-64 computers the product requires the x86-64-v3 level (AVX2, BMI2 and
+FMA; Intel Haswell and AMD Excavator, 2013–2015, or later). This lets safe Rust
+vectorize learned evaluation without `unsafe` code or runtime dispatch. ARM64
+builds use their default target. John decided this on 2026-12-10 (MSH-306).
+
 ### Variant completeness
 
 mShogi is a game-playing engine, not a historical reconstruction project.

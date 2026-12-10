@@ -1,0 +1,7 @@
+# x86-64 builds require x86-64-v3 (AVX2, BMI2, FMA), so that safe Rust can
+# vectorize learned-evaluation inference without runtime dispatch or unsafe
+# code. John decided this on 2026-12-10 (MSH-306). aarch64 keeps its default
+# target, where 128-bit NEON is baseline. A RUSTFLAGS environment variable
+# replaces these flags, so do not set one for product or CI builds.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=x86-64-v3"]

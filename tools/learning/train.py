@@ -6,7 +6,7 @@ from pathlib import Path
 from tools.experiments.core import decode, digest, encode
 from tools.experiments.gcp import GCSStore, batch_config, parse_uri
 from . import assets, lifecycle
-from .network import synthetic
+from .chess_template import synthetic
 from .trainer import configuration, train
 
 

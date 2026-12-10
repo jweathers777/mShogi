@@ -179,7 +179,10 @@ digest and format before searching. A missing or invalid model produces an
 error. The classical evaluator is the default.
 
 The desktop includes the first qualified Chess evaluator. Select it with the
-full model ID `a2124a2b8b00873d2a3916ed66f20d626d32d6221c744fcdb1880271b39a756b`.
+full model ID `b392c294f3829c2a636484d7d9526e1c3ae99e256d7a41af317ec72e4fced8dc`.
+This file is the exact format-version-2 re-encoding of F1's original export
+`a2124a2b8b00873d2a3916ed66f20d626d32d6221c744fcdb1880271b39a756b`; its scores
+are identical.
 For a standalone console, point `MSHOGI_MODEL_DIR` at the
 [bundled models directory](../../desktop/src-tauri/models/), or copy the
 digest-named file beside the console as described above.

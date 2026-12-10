@@ -7,7 +7,7 @@ use mshogi_search::{
     chess_bitboard::ChessPosition,
     chess_engine::{ChessEngine, MAX_TABLE_MEGABYTES},
     chess_features,
-    chess_model::{Evaluator, Model},
+    chess_model::{self, Evaluator},
     search::{MAX_DEPTH, SearchChoice, SearchDecision, SearchLimits, SearchResult, SearchStatus},
 };
 use serde::Deserialize;
@@ -85,7 +85,7 @@ impl Settings {
 }
 
 pub fn learned(bytes: &[u8], sha256: &str) -> Result<Evaluator> {
-    Ok(Evaluator::Learned(Arc::new(Model::from_bytes(
+    Ok(Evaluator::Learned(Arc::new(chess_model::load(
         bytes, sha256,
     )?)))
 }

@@ -2,7 +2,9 @@
 
 from pathlib import Path
 import unittest
+from unittest import mock
 import mshogi_learning as native
+from tools.experiments.core import digest
 from tools.learning.iteration import common
 from tools.learning.leaf import supply
 
@@ -10,8 +12,16 @@ from tools.learning.leaf import supply
 class LearnedLeafTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # The campaign constant names F1's original export; the bundle holds its
+        # exact re-encoding, whose scores are identical.
         bundle = Path(__file__).resolve().parents[3] / "desktop/src-tauri/models"
-        cls.model = (bundle / (common.MODEL + ".nnue")).read_bytes()
+        cls.model = next(bundle.glob("*.nnue")).read_bytes()
+        cls.patch = mock.patch.object(common, "MODEL", digest(cls.model))
+        cls.patch.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.patch.stop()
 
     def test_both_perspectives_reconstruct_completed_search(self):
         for moves in (["e2e4"], ["e2e4", "e7e5"], ["g1f3", "d7d5", "d2d4"]):

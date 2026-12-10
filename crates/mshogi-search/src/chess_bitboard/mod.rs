@@ -173,7 +173,7 @@ pub struct ChessPosition {
     pub(crate) material: [i32; 2],
     pub(crate) placement: [(i32, i32); 2],
     pub(crate) phase: i32,
-    neural: Option<crate::chess_model::Accumulator>,
+    neural: Option<crate::chess_model::Neural>,
     stack: Vec<Undo>,
     /// Hashes of all earlier positions: the game before the root, then the path.
     keys: Vec<u64>,
@@ -282,15 +282,31 @@ impl ChessPosition {
         self.neural = match evaluator {
             crate::chess_model::Evaluator::Classical => None,
             crate::chess_model::Evaluator::Learned(model) => {
-                let mut sums = crate::chess_model::Accumulator::new(model.clone());
-                for sq in 0..64 {
-                    if let Some((color, kind)) = self.kind_at(sq) {
-                        sums.change::<true>(color, kind, sq);
-                    }
-                }
-                Some(sums)
+                Some(crate::chess_model::Neural::new(model.clone()))
             }
         };
+        self.sync_neural();
+    }
+
+    /// Learned static score, whatever the number of pieces.
+    #[cfg(test)]
+    pub(crate) fn learned_score(&self) -> i32 {
+        let pieces = self.all().count_ones() as usize;
+        self.neural
+            .as_ref()
+            .expect("a learned evaluator")
+            .score(self.side, pieces)
+    }
+
+    /// Rebuild any perspective whose royal bucket changed.
+    #[inline]
+    fn sync_neural(&mut self) {
+        if let Some(neural) = &mut self.neural
+            && neural.is_stale()
+        {
+            let kings = [lsb(self.pieces[WHITE][KING]), lsb(self.pieces[BLACK][KING])];
+            neural.rebuild(&self.board, kings);
+        }
     }
 
     /// Action for a move of this board.
@@ -376,8 +392,8 @@ impl ChessPosition {
 
     #[inline]
     fn put(&mut self, color: usize, kind: usize, sq: usize) {
-        if let Some(sums) = &mut self.neural {
-            sums.change::<true>(color, kind, sq);
+        if let Some(neural) = &mut self.neural {
+            neural.change::<true>(color, kind, sq);
         }
         self.pieces[color][kind] |= bit(sq);
         self.occupied[color] |= bit(sq);
@@ -392,8 +408,8 @@ impl ChessPosition {
     }
     #[inline]
     fn remove(&mut self, color: usize, kind: usize, sq: usize) {
-        if let Some(sums) = &mut self.neural {
-            sums.change::<false>(color, kind, sq);
+        if let Some(neural) = &mut self.neural {
+            neural.change::<false>(color, kind, sq);
         }
         self.pieces[color][kind] &= !bit(sq);
         self.occupied[color] &= !bit(sq);
@@ -703,6 +719,7 @@ impl ChessPosition {
         self.since_null = undo.since_null;
         self.hash = undo.hash;
         self.checkers = undo.checkers;
+        self.sync_neural();
     }
 }
 
@@ -816,6 +833,7 @@ impl SearchPosition for ChessPosition {
         self.checkers = self.attackers_of_king(them);
         self.stack.push(undo);
         self.keys.push(undo.hash);
+        self.sync_neural();
         true
     }
 
@@ -902,10 +920,11 @@ impl SearchPosition for ChessPosition {
     }
 
     fn evaluate(&self) -> i32 {
-        if let Some(sums) = &self.neural
-            && self.all().count_ones() > 5
+        let pieces = self.all().count_ones() as usize;
+        if let Some(neural) = &self.neural
+            && pieces > 5
         {
-            return sums.score(self.side);
+            return neural.score(self.side, pieces);
         }
         crate::chess_eval::evaluate(self)
     }

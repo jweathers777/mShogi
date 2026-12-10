@@ -1,6 +1,7 @@
 """MSH-55.6, Chess data and architecture stages of doc-2 revision 2."""
 
 import gzip
+import struct
 import sys
 
 from tools.experiments.core import digest, encode
@@ -107,7 +108,85 @@ def reserve(store, cfg, work, index):
     return objects.save(store, 'reservation.json', result)
 
 
-OPERATIONS = dict(stack.OPERATIONS, **operations.standard(sys.modules[__name__]), reserve=reserve)
+CLASSICAL_CORPUS = '46a000109b9bf46b0a48164873cac1d7efb8cdaf036f91d1264a5341407cf3c3'
+RECORD = struct.Struct('<Q16sBBhHII')
+
+
+def pack_classical(row, line, game):
+    """Recover the absolute board from the two validated mover-relative halves."""
+    mover, opponent = row['inputs']
+    side = {'white': 0, 'black': 1}[row['side']]
+    if not 1 <= len(mover) <= 32 or any(not 0 <= i < 768 for i in mover):
+        raise ValueError('invalid classical sparse board')
+    if opponent != sorted(((i + 384) % 768) ^ 56 for i in mover):
+        raise ValueError('inconsistent opponent perspective')
+    occupancy = 0
+    pieces = bytearray(16)
+    for n, (square, code) in enumerate(sorted(((i % 64) ^ (side * 56),
+                                                ((i // 64) + side * 6) % 12) for i in mover)):
+        mask = 1 << square
+        if occupancy & mask:
+            raise ValueError('two pieces on the same square')
+        occupancy |= mask
+        pieces[n // 2] |= code << (4 * (n % 2))
+    result = {0: 0, 0.5: 1, 1: 2}[row['result_to_move']]
+    return RECORD.pack(occupancy, pieces, side, result, row['teacher_cp'], row['ply'], line, game)
+
+
+def convert(store, cfg, work, index):
+    """Pack only the original training and validation roles, through all parents."""
+    import numpy as np
+    from tools.learning import chess_template, shards
+    operations.single(cfg)
+    remote = assets.cloud('chess', chess_template.PROFILE)
+    manifests = {}
+
+    def visit(identity):
+        if identity not in manifests:
+            manifest = assets.checked_manifest(remote.get(f'{identity}/manifest.json'), identity)
+            if (manifest['profile'], manifest['encoding']) != (chess_template.PROFILE,
+                                                               chess_template.PIECE_SQUARE):
+                raise ValueError('unexpected classical feature map')
+            for parent in manifest['parents']:
+                visit(parent)
+            manifests[identity] = manifest
+
+    visit(CLASSICAL_CORPUS)
+    games, lines, roles, refs = {}, {}, {}, {}
+    for part in ('train', 'validation'):
+        body = bytearray()
+        first = len(games)
+        for identity, manifest in manifests.items():
+            for descriptor in manifest['shards'][part]:
+                data = remote.get(f"{identity}/{descriptor['name']}")
+                for row in assets.shard_rows(descriptor, data):
+                    family = row['family']
+                    if roles.setdefault(family, part) != part:
+                        raise ValueError('an original family occurs in both splits')
+                    game = games.setdefault((identity, row['game_id']), len(games))
+                    line = lines.setdefault(family, len(lines))
+                    body.extend(pack_classical(row, line, game))
+        n = len(body) // RECORD.size
+        header = dict(profile=chess_template.PROFILE, packing=shards.CHESS_PACKING,
+                      record_bytes=RECORD.size, positions=n, games=[first, len(games)],
+                      openings=len(lines), counts=dict(positions=n), source=CLASSICAL_CORPUS,
+                      part=part, evaluator='mshogi.chess.classical-texel.v2',
+                      nodes=None, random_plies=None, max_plies=None, seed=None)
+        meta = encode(header)
+        data = struct.pack('<8sII', shards.MAGIC, shards.VERSION, len(meta)) + meta + body
+        key = f'datasets/classical-original/{part}.bin'
+        assets.put(store, key, data)
+        refs[part] = dict(key=key, sha256=digest(data), positions=n,
+                          games=len(np.unique(np.frombuffer(body, shards.CHESS)['game'])))
+    mapping = objects.save(store, 'datasets/classical-original/identities.json.gz',
+                           dict(games=list(games), families=list(lines)))
+    return objects.save(store, 'datasets/classical-original/manifest.json',
+                        dict(source=CLASSICAL_CORPUS, lineage=list(manifests),
+                             splits=refs, identities=mapping))
+
+
+OPERATIONS = dict(stack.OPERATIONS, **operations.standard(sys.modules[__name__]),
+                  reserve=reserve, convert=convert)
 
 
 if __name__ == '__main__':

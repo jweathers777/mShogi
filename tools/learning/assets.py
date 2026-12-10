@@ -106,15 +106,20 @@ class Dataset:
         """Read a verified shard at a time; split rows need no engine or Python binding."""
         for shard in self.manifest['shards'][kind]:
             data = (self.path / shard['name']).read_bytes()
-            if len(data) != shard['bytes'] or digest(data) != shard['sha256']:
-                raise ValueError(f"shard checksum mismatch: {shard['name']}")
-            count = 0
-            with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
-                for line in stream:
-                    count += 1
-                    yield decode(line)
-            if count != shard['rows']:
-                raise ValueError('shard row count mismatch')
+            yield from shard_rows(shard, data)
+
+
+def shard_rows(shard, data):
+    """Read verified rows from one local or remote split shard."""
+    if len(data) != shard['bytes'] or digest(data) != shard['sha256']:
+        raise ValueError(f"shard checksum mismatch: {shard['name']}")
+    count = 0
+    with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
+        for line in stream:
+            count += 1
+            yield decode(line)
+    if count != shard['rows']:
+        raise ValueError('shard row count mismatch')
 
 
 def ancestry(root, ids):

@@ -95,11 +95,23 @@ def chess_inputs(records, feature_map, output_buckets):
 
 
 def keys(records):
-    """One 32-byte identity per record: board and side to move (the model input)."""
-    k = np.ascontiguousarray(np.stack([records['occupancy'], records['pieces'].view('<u8')[:, 0],
-                                       records['pieces'].view('<u8')[:, 1],
-                                       records['side'].astype(np.uint64)], axis=1))
-    return k.view(np.dtype((np.void, 32))).ravel()
+    """The mover-relative board, packed into 32 bytes (two squares per byte).
+
+    A rank flip with colors and turn reversed gives the same model input.
+    Fixed-size chunks bound the working arrays on the larger datasets.
+    """
+    packed = np.empty((len(records), 32), dtype=np.uint8)
+    for start in range(0, len(records), 16384):
+        batch = records[start:start + 16384]
+        squares, colors, kinds, present = chess_board(batch)
+        side = batch['side'][:, None]
+        square = squares ^ (56 * side)
+        piece = 1 + kinds + 6 * (colors != side)
+        row, column = np.nonzero(present)
+        board = np.zeros((len(batch), 64), np.uint8)
+        board[row, square[row, column]] = piece[row, column]
+        packed[start:start + len(batch)] = board[:, ::2] | (board[:, 1::2] << 4)
+    return packed.view(np.dtype((np.void, 32))).ravel()
 
 
 def statistics(records, headers=()):
@@ -115,7 +127,7 @@ def statistics(records, headers=()):
     return dict(
         positions=len(records), unique_positions=unique, duplicates=len(records) - unique,
         games=len(np.unique(records['game'])), opening_lines=len(np.unique(records['line'])),
-        yield_of_searches=len(records) / searched if searched else None,
+        yield_of_searches=sum(h['positions'] for h in headers) / searched if searched else None,
         decided_share=float(np.mean(records['result'] != 1)) if len(records) else None,
         pieces_histogram=np.bincount(pieces, minlength=33).tolist(), generator_counts=counts)
 

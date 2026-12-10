@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-10T20:45:00Z'
+updated_date: '2026-12-10T20:52:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -195,6 +195,8 @@ Wrap-up on 2026-12-09 at John's request; the task stays In Progress and F1 stays
 John transferred MSH-55.6 (Iterative Self-Improvement) from @claude to @codex for Chess stages 1 and 2. Resume on codex/msh-55.6-stages from this claim. About US$0.55 spent against US$63 for Chess and US$80 for the tranche. Next prepare the reservation and stage 1 controls from doc-3 section 4.
 
 Stage 1 feasibility and handoff, codex/msh-55.6-stages. About $0.55 spent, $0 active. Reuse 31,634 March human lines and 24,576 legal candidate seeds from the leaf pool; reserve only fresh families and protect all 3,200 formal starts. One Iowa c3-standard-4 registers openings and the two scaled exports. At 2,500 depth-4 checks (50k nodes maximum each), 0.95M nodes/s and five seconds per check including process startup as an adverse estimate, the job fits six hours; expected under $0.25, adverse $1.27 plus under $0.05 for a Python layer built on the pinned stack. No games in this unit. Stage 1 generation at 5k nodes, 60% kept, about 8.3B nodes per million retained; 512 plies and the original fixed-node terminal policies. Matched 60+0.6 pairs previously cost $0.0113 and finished within the 500-ply/600-second game limits. Stage 1 screens and probes cost at most $17.36 in play. Project-wide GPU quota is zero; use C3 8/22-vCPU benchmarks and defer a quota request to gate 1. Next publish the reservation, convert classical train and validation in their original roles, and measure the production yield.
+
+Reservation build 951845b5 used 25 s on e2-highcpu-8 (<$0.01), image 25a85778 at d54a0c5. One reservation worker active, about $0.25 projected. Classical conversion on one Iowa C3-4 reads ~0.95M train/validation records and verifies both sparse perspectives before writing 38-byte records. At only 1,000 records/s the conversion fits 20 minutes plus download and startup, about $0.10. First 16,384 F1 games at 5k nodes (previous 65% kept and ~110 plies/game) should yield 1.17M records; eight C3-4 tasks of 2,048 games, 2 physical cores each, about 9B nodes; 30–75 minutes per VM and <$2.15 even at half prior throughput. No other paid work active. Historical A0, epoch 38 on the same 848,713 classical training rows, retrieved by SHA-256 4ae35a00. It scored 49.54% [47.11, 51.98] against classical over 384 fresh pairs, sources/bootstrap-611137b/epoch38-fresh-v1/screen-stop.json. F1 subsequently received leaf training. New A2-classical vs F1 includes that training difference. Handoff on codex/msh-55.6-stages: converter, original split support, corpus statistics and native export parity ready. Next run conversion and generation; use F1 games 0–16383 first, then extend the same sequence if needed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

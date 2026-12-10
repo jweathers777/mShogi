@@ -11,13 +11,15 @@ publishes the settings, submits the job and waits for it (see
 `STORE`; task reports are run evidence.
 """
 import json
+import os
 import platform
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from tools.experiments.core import digest
-from . import assets, chess_template, fit as fitting
+from . import assets, chess_template, fit as fitting, template
 from .campaign import jobs
 
 STORE = assets.BUCKET + '/chess/mshogi.chess.match.v1/stack-v1'
@@ -90,26 +92,63 @@ def generate(store, cfg, work, index):
     if cfg['model'] is not None:
         command += ['--model', str(MODELS / f"{cfg['model']}.nnue")]
     summary = json.loads(subprocess.run(command, check=True, capture_output=True, text=True).stdout)
-    key = f"datasets/{cfg['dataset']}/shard-{index:05d}.bin"
+    shard_number = cfg.get('first_shard', 0) + index
+    key = f"datasets/{cfg['dataset']}/shard-{shard_number:05d}.bin"
     data = shard.read_bytes()
     assets.put(store, key, data)
     return dict(summary, key=key, sha256=digest(data), cpu=cpu())
 
 
+def native_parity(data, model_dir, engine):
+    """Check each export in the production Chess shell, above the fallback."""
+    identity = digest(data)
+    shape, _, feature_map, _ = template.decode(data)
+    model_dir.mkdir(exist_ok=True)
+    (model_dir / f'{identity}.nnue').write_bytes(data)
+    commands = [f'evaluator {identity}']
+    cases = []
+    for fen in chess_template.FIXTURE_FENS:
+        inputs, bucket = chess_template.encode_fen(fen, feature_map, shape['output_buckets'])
+        if len(inputs[0]) > 5:
+            commands.extend((f'position fen {fen}', 'eval'))
+            cases.append((*inputs, bucket))
+    result = subprocess.run([str(engine), '--game', 'chess', 'shell'],
+                            input='\n'.join(commands + ['quit']) + '\n',
+                            env=dict(os.environ, MSHOGI_MODEL_DIR=str(model_dir.resolve())),
+                            text=True, capture_output=True, check=True)
+    scores = [int(line.split()[1]) for line in result.stdout.splitlines()
+              if line.startswith('eval ') and line.endswith(identity)]
+    if not cases or scores != template.integer_scores(data, cases):
+        raise ValueError(f'export {identity} differs from native Chess evaluation')
+    return len(cases)
+
+
 def fit(store, cfg, work, index):
     if cfg['tasks'] != 1:
         raise ValueError('a fit is one task')
-    shards = []
-    for i, key in enumerate(cfg['shards']):
-        path = work / f'shard-{i:05d}.bin'
-        path.write_bytes(store.get(key))
-        shards.append(str(path))
+    started = time.monotonic()
+    config = dict(cfg['config'])
+    for part in ('shards', 'validation_shards'):
+        if part in cfg:
+            config[part] = []
+            for i, key in enumerate(cfg[part]):
+                path = work / f'{part}-{i:05d}.bin'
+                path.write_bytes(store.get(key))
+                config[part].append(str(path))
     out = work / 'fit'
-    report = fitting.fit(dict(cfg['config'], shards=shards), out)
+    download_seconds = time.monotonic() - started
+    report = fitting.fit(config, out)
+    parity = {}
     for path in sorted(out.iterdir()):
-        if path.suffix in ('.nnue', '.json'):
-            assets.put(store, f"fits/{cfg['name']}/{path.name}", path.read_bytes())
-    return dict(selected=report['selected'], history=report['history'], cpu=cpu())
+        if path.suffix in ('.nnue', '.json', '.pt'):
+            data = path.read_bytes()
+            if path.suffix == '.nnue':
+                parity[path.name] = native_parity(data, work / 'models', ENGINES / 'mshogi')
+            assets.put(store, f"fits/{cfg['name']}/{path.name}", data)
+    return dict(selected=report['selected'], history=report['history'], cpu=cpu(),
+                download_seconds=download_seconds, elapsed_seconds=time.monotonic() - started,
+                selected_seconds=download_seconds + report['selected']['elapsed_seconds'],
+                parity_positions=parity, data=report['data'])
 
 
 OPERATIONS = dict(speed=speed, generate=generate, fit=fit)

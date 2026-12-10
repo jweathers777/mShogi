@@ -114,7 +114,11 @@ learning rate with exponential decay to `final_learning_rate`,
 `k = ln 10 × 0.95 / 400`. The prediction is `sigmoid(output × k × score_scale)`.
 Games whose number hashes (SplitMix64) to zero modulo `validation_modulus`
 (default 64) are held out. Training drops every position that also occurs in
-a validation game. Each epoch writes a checkpoint and a format-2 export. `fit.json`
+a validation game, including the same mover-relative input with colors and
+ranks reversed. Set `validation_unit` to `line` to keep repeated games from
+one catalog family together. For a converted corpus with existing split
+assignments, pass its validation shards as `validation_shards`; the trainer
+checks that the two sets have distinct families and model inputs. Each epoch writes a checkpoint and a format-2 export. `fit.json`
 records the history, the selected epoch (lowest validation loss), throughput
 and dataset statistics. Loss describes; strength decides.
 
@@ -135,8 +139,12 @@ eight-bucket, bypass model.
 - `generate`: one shard for each task; set `dataset`, `openings` (`key` and
   `sha256` under the store), `first_game`, `games_per_task`, `nodes`,
   `random_plies`, `seed` and `model` (a bundled model ID, or null for
-  classical);
-- `fit`: one task; set `name`, `shards` (keys) and the trainer `config`.
+  classical). When extending a dataset, set `first_shard` and `first_game` to
+  the next unused shard and game numbers;
+- `fit`: one task; set `name`, `shards` (keys) and the trainer `config`. Optional `validation_shards` are keys of a fixed
+  validation partition. The worker stores the final optimizer checkpoint, checks
+  each epoch export against native Chess evaluation and reports time through
+  the selected epoch including shard download.
 
 Datasets and fits are learning assets under
 `gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/stack-v1/`.

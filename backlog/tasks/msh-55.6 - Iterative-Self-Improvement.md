@@ -5,13 +5,14 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-09T20:03:00Z'
+updated_date: '2026-12-10T08:46:00Z'
 labels:
   - model:large
   - effort:xhigh
 milestone: m-5
 dependencies:
-  - MSH-55.5
+  - MSH-306
+  - MSH-305
 documentation:
   - docs/m5/learned-evaluation.md
   - docs/m5/strength-roadmap.md
@@ -186,6 +187,8 @@ Formal stage at 2ecad28 (tools/learning/leaf/formal.py), image bootstrap@sha256:
 Formal result: H0. Finalist e4ef5a6d (generation ed29ca33) vs F1 a2124a2b at 60+0.6, msh556leaf-formal on 8 Iowa C3 (image e4f86539, commit 2ecad28). The ordered SPRT crossed the lower boundary at 856 pairs: 382/939/391 W/D/L, 49.74%, -1.8 Elo [-11.2, +7.5], pentanomial 24/186/444/179/23, LLR -2.993 (bound -2.944). Book 50.47% (214), human 48.48% (214), seeded 50.00% (428). Zero unscored pairs, zero overshoot; 50 complete post-boundary pairs kept as separate evidence. Result: formal/result.json in the leaf store; evidence gs://mshogi-experiments-216675633801/runs/MSH-55.6/leaves-v2/matches/msh556leaf-formal/. F1 stays the incumbent; no generation registered as qualified. Formal cost about $9.38; campaign total $16.20 infrastructure (76.19 VM-hours, 24 build minutes), within the $15 development and $45 formal caps. No VMs or msh556 subscriptions remain. Finding for the next proposal: the 192-pair development pass (+25 Elo, lower bound +4) did not replicate on 856 fresh formal pairs; the development screen alone overstated this effect. Next: John decides whether to propose another iteration; AC #3 remains open.
 
 Wrap-up on 2026-12-09 at John's request; the task stays In Progress and F1 stays the incumbent. Overshoot correction: formal/result.json records overshoot 0 because decision.formal_prefix only received prefix rows. A local recount of the evidence found pairs 0-855 complete and contiguous, matching the stored pentanomial and LLR, plus 50 complete post-boundary pairs (indexes 856-956, 52.5%) and no partial pairs; all 906 complete pairs scored 49.89%. H0 is decided on the 856-pair prefix only. The stored result is immutable; formal.py now reports overshoot, overshoot_indexes and partial_indexes. An independent review of the branch found nothing blocking. Fixed: the formal plan now rejects node limits and an SPRT that differs from the approved one, and it checks the stop prefix range. Recorded: the move panel uses movetime 1000 and is not exactly reproducible. Duplicated iteration/leaf tooling goes to MSH-305 (Consolidate learned-evaluation campaign tooling). Asset check: every export and checkpoint of the 19 registered fits and the 10 leaf-study arms, and all 11 generation records, were retrieved from the learning store; F1 36c869f3 is the only qualified Chess generation and ed29ca33 stays a candidate. Cloud check: no VMs, disks, addresses, active Batch jobs, subscriptions or builds remain. Raw match evidence stays under runs/MSH-55.6/ with the 60-day rule. Research handoff: backlog doc-1 (Learned-evaluation research handoff after MSH-55.6).
+
+2026-12-10 (John): approved the US$80 first tranche of doc-2 revision 2 (Learned-evaluation campaign proposal after MSH-55.6): Chess stages 0-2 (US$63: speed and parity, 1M and 8M nested F1 self-play, deep/shallow equal-compute arms, classical 8M supplier control, training benchmarks, adaptive screens against F1, score-scale coupling probe) and Standard Shogi S1 (US$15, MSH-135.1). Gate 1 (doc-2 section 10) decides any further tranche. Formal tests need separate approval. F1 stays the incumbent. Engineering prerequisites: MSH-306 (Generic Learned-Evaluation Stack) and MSH-305 (Consolidate learned-evaluation campaign tooling).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

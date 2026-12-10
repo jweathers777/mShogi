@@ -1,9 +1,10 @@
 ---
 id: MSH-305
 title: Consolidate learned-evaluation campaign tooling
-status: To Do
+status: Ready
 assignee: []
 created_date: '2026-12-09T20:03:00Z'
+updated_date: '2026-12-10T08:46:00Z'
 labels:
   - model:large
   - effort:high
@@ -23,4 +24,11 @@ The Chess learning campaigns left two parallel pipelines, tools/learning/iterati
 - [ ] #1 Shared modules provide job submission with completion events, opening reservation with exposure protection, development and regression clocks, stratified estimators, and the formal plan and finish
 - [ ] #2 Each finished campaign keeps only a small constants file and can still replay its stored decisions
 - [ ] #3 Learning unit tests pass and no stored evidence or asset record changes
+- [ ] #4 An adaptive multi-candidate equal-time screen plays several candidates against one opponent on common development families in blocks, drops candidates by the paired rule in doc-2 section 8, and reports per-source scores
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-10 (John): approved doc-2 revision 2 first tranche. The campaign needs this consolidation plus the adaptive screen (doc-2 section 8) before Chess stage 1 screening.
+<!-- SECTION:NOTES:END -->

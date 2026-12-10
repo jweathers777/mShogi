@@ -251,7 +251,6 @@ def dataset_audit(store, cfg, work, index):
 def noise(store, cfg, work, index):
     """Compare fixed plies from the first 64 games to deeper same-evaluator search."""
     import numpy as np
-    import mshogi_learning as native
     from tools.learning import shards
     operations.single(cfg)
     source = objects.fetch(store, cfg['generation'])
@@ -279,7 +278,15 @@ def noise(store, cfg, work, index):
                 raise ValueError('replayed history differs from the opening')
             requests.append((dict(root, moves=history[game][:n + ply]), 24, 131072))
             selected.append(row)
-    model = source['model']
+    result = measure_noise(selected, requests, source['model'])
+    return objects.save(store, f"datasets/{source['dataset']}/label-noise.json", result)
+
+
+def measure_noise(selected, requests, model):
+    import numpy as np
+    import mshogi_learning as native
+    if not requests:
+        raise ValueError('no retained plies in the label-noise sample')
     judged = (native.judge_classical_roots(requests) if model is None else
               native.judge_roots(requests, (stack.MODELS / f'{model}.nnue').read_bytes(), model))
     paired = []
@@ -294,10 +301,63 @@ def noise(store, cfg, work, index):
                            deep_cp=j['score'], kind=j['kind'], mate=j['mate'], depth=j['depth']))
     differences = [r['label_cp'] - r['deep_cp'] for r in paired
                    if r['kind'] == 'move' and not r['mate'] and r['deep_cp'] is not None]
-    result = dict(sample=paired, deep_nodes=131072, finite=len(differences),
+    result = dict(sample=paired, deep_nodes=requests[0][2], finite=len(differences),
                   mean_absolute_cp=float(np.mean(np.abs(differences))) if differences else None,
                   mean_signed_cp=float(np.mean(differences)) if differences else None)
-    return objects.save(store, f"datasets/{source['dataset']}/label-noise.json", result)
+    return result
+
+
+def archived_noise(store, cfg, work, index):
+    """Compare archived training labels against deeper classical searches on their original histories."""
+    import numpy as np
+    from tools.learning import chess_template, shards
+    operations.single(cfg)
+    dataset = objects.fetch(store, cfg['dataset'])
+    ids = objects.fetch(store, dataset['identities'])['games']
+    train = dataset['splits']['train']
+    raw = store.get(train['key'])
+    if digest(raw) != train['sha256']:
+        raise ValueError('archived training shard checksum mismatch')
+    path = work / 'train.bin'
+    path.write_bytes(raw)
+    _, records = shards.read(path)
+    numbers = sorted(np.unique(records['game']).tolist(),
+                     key=lambda n: objects.rank(SEED, *ids[n]))[:64]
+    examples = records[np.isin(records['game'], numbers)]
+    remote = assets.cloud('chess', chess_template.PROFILE)
+    selected, requests, original_work = [], [], []
+    for identity in dataset['lineage']:
+        names = {ids[n][1]: n for n in numbers if ids[n][0] == identity}
+        if not names:
+            continue
+        manifest = assets.checked_manifest(remote.get(f'{identity}/manifest.json'), identity)
+        by_kind = {}
+        for role, field in [('openings', 'id'), ('games', 'opening_id')]:
+            found = {}
+            for part in manifest['shards'][role]:
+                data = remote.get(f"{identity}/{part['name']}")
+                for row in assets.shard_rows(part, data):
+                    if row[field] in names:
+                        found[row[field]] = row
+                if found.keys() == names.keys():
+                    break
+            by_kind[role] = found
+        for name, number in names.items():
+            opening, game = by_kind['openings'][name], by_kind['games'][name]
+            work_by_ply = {ply: [depth, nodes] for ply, depth, nodes in game['teacher_work']}
+            rows = examples[examples['game'] == number]
+            for row in sorted(rows, key=lambda r: objects.rank(SEED, number, int(r['ply'])))[:2]:
+                ply = int(row['ply'])
+                root = {k: opening[k] for k in ('fen', 'record') if k in opening}
+                root['moves'] = opening.get('moves', []) + game['moves'][:ply]
+                requests.append((root, 24, 524288))
+                selected.append(row)
+                original_work.append(work_by_ply[ply])
+    result = measure_noise(selected, requests, None)
+    for row, (depth, nodes) in zip(result['sample'], original_work, strict=True):
+        row.update(archived_depth=depth, archived_nodes=nodes)
+    return objects.save(store, 'datasets/classical-original/label-noise.json', result)
+
 
 
 def dataset_overlap(store, cfg, work, index):
@@ -388,7 +448,8 @@ def register_candidates(store, cfg, work, index):
 
 OPERATIONS = dict(stack.OPERATIONS, **operations.standard(sys.modules[__name__]),
                   reserve=reserve, convert=convert, dataset_audit=dataset_audit, noise=noise,
-                  register_candidates=register_candidates, dataset_overlap=dataset_overlap)
+                  register_candidates=register_candidates, dataset_overlap=dataset_overlap,
+                  archived_noise=archived_noise)
 
 
 if __name__ == '__main__':

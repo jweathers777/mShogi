@@ -1,10 +1,11 @@
 ---
 id: MSH-305
 title: Consolidate learned-evaluation campaign tooling
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-09T20:03:00Z'
-updated_date: '2026-12-10T09:29:00Z'
+updated_date: '2026-12-10T11:17:00Z'
 labels:
   - model:large
   - effort:high

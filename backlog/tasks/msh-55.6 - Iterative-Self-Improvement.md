@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-11T19:25:00Z'
+updated_date: '2026-12-11T19:33:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -287,6 +287,10 @@ Deep prefix msh556-s2-deep-audit at f8381ab selected 2,066,614 positions (1,934,
 Shallow fixed diagnostic msh556-s2-shallow-noise at f8381ab repeated 123 finite labels at 131,072 nodes on original histories. Mean absolute difference 61.89 cp, signed −8.39 cp. Two C3-4 lifecycles including one scheduler retry, both deleted, US$0.0129. Durable datasets/f1-1250-v2/label-noise.json. At completion the combined Chess estimate was about US$33.60. The two 8M fits and deep fit carry US$0.82 combined allowances, and shallow audit US$0.15. The next 31M fit remained within US$1.40; full completion estimate US$55–56 against US$63 Chess and US$80 total.
 
 Shallow prefix msh556-s2-shallow-audit at f8381ab selected 31,233,713 positions (25,059,991 unique, 6,173,722 duplicate) from 542,753 represented games and 4,093 lines. The cutoff through game 547604 uses 64,504,183,913 nodes, 36,318 below the middle target; 52,033,042 searches at 0.60027 retained positions/search. The audit removed 590 historical held-role rows and found zero current protected inputs among 31,304,376 raw rows. One C3-4 cost US$0.0286 and was deleted. Durable datasets/f1-1250-v2/audit-31233713.json. At 19:25 UTC US$33.79 accrued including US$0.16 on three active fits. Next fit these rows for 32 epochs on C3-8: about 2.15 hours from the 8M end-to-end timing, within six hours and US$1.40, with 1.2 GB of records against 24 GiB. Compare all six audited input sets (new four, historical classical, and F1-1M) on one C3-4. The overlap uses 32-byte keys, about 1.6 GB for all unique keys and under 7 GiB with sorting buffers; the 31M audit completed in 0.1355 VM hours. Allow US$0.15 for overlap, six hours available. Full forecast US$55–56, Chess US$63, total US$80. Handoff on codex/msh-55.6-stages: complete the remaining fits and cross-arm overlap then register Stage 2 models.
+
+Deep fit msh556-s2-fit-deep at f8381ab selected epoch 32, model 38094b07, held MSE 0.00779591, 129,919 examples/s and 511.69 s to selection. All 32 epoch exports passed native parity, 518.34 s through export. One C3-8, US$0.0675, deleted. Durable fits/stage2-deep-a0-scratch/. At completion US$33.85 accrued, including about US$0.15 on the classical, warm and shallow fits then active. These fits have US$2.10 in original combined allowances; overlap US$0.15. Next registration allowance US$0.03. Full forecast US$55–56, Chess US$63, total US$80.
+
+Six-corpus identity comparison msh556-s2-overlap at f8381ab found all 960,391 unique F1-1M inputs in the 8M middle prefix. Of 6,882,627 unique middle inputs, 58,909 also occur in deep, 203,091 in shallow, 148,590 in fresh classical, and 86 in original classical training. All 15 pairwise counts and both denominators are in datasets/overlap-stage2.json. One C3-4 cost US$0.0146 and was deleted. At 19:32 UTC US$33.98 accrued including US$0.28 on the three active fits. Their original combined allowance is US$2.10. Fixed registration next, about US$0.03 on one C3-4 to check native parity and register five selected exports; its S1 analog used one worker for under two minutes. First 384 equal-time pairs should cost about US$4.91 at the corrected S1 three-round rate. Full forecast US$55–56 against US$63 Chess and US$80 total. Handoff on codex/msh-55.6-stages: wait for all original fit jobs, retain each predetermined held-loss epoch, register, and begin the common-family clock screen.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-11T18:15:00Z'
+updated_date: '2026-12-11T18:20:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -271,6 +271,8 @@ Deep extension msh556-s2-deep-00008 at f8381ab completed on five C3-4s, US$0.506
 Deep label diagnostic msh556-s2-deep-noise at f8381ab repeated 127 finite labels at 131,072 nodes, using the same evaluator on the original histories. Mean absolute difference 15.24 cp, signed −8.00 cp. One C3-4 cost US$0.0063 and was deleted. Durable datasets/f1-20000-v2/label-noise.json. At 17:50 UTC about US$31.90 accrued including US$1.30 on active generation and the queued shallow diagnostic. The next classical 8M identity and whole-game-work audit on one C3-4 has a US$0.15 allowance. Its 64 packed shards contain about 8.1M rows or 0.3 GB. The completed 1M audit needed under two VM minutes. Linear scaling plus startup fits the 12 GiB worker and six-hour limit. The current gate-1 forecast is US$53–60.3, with US$63 Chess and US$80 total approved. Handoff on codex/msh-55.6-stages: audit the contiguous classical shards after the measured yield reaches 8M, then benchmark 8M middle training when its prefix is ready.
 
 Classical generation msh556-s2-classical-00008 at f8381ab completed on seven C3-4s, US$1.2748, all deleted. With the eight-shard pilot, 64 contiguous shards contain 131,072 completed games, 8,112,893 raw positions, 13,275,810 searches and 65,382,483,280 nodes, 2.76M nodes/s. No unfinished game. Total generation US$1.4925. Durable classical-5000-v2/shard-00000.bin through 00063. At 18:15 UTC Chess spend was about US$32.32, including US$0.43 accrued on the active middle generation. Five more middle VMs have started. Remaining committed generation and shallow repeat should fit US$1.60. The classical prefix has 112,893 surplus raw positions for filtering. Run the previously sized US$0.15 classical 8M audit next. Gate-1 estimate US$53–60.3, Chess US$63 and tranche US$80. Handoff on codex/msh-55.6-stages: use the audit manifest for the D0 candidate and preserve the original raw data.
+
+Classical audit msh556-s2-classical-audit at f8381ab selected 8,000,000 positions from 128,131 represented games and 4,093 opening lines. It found 6,864,991 unique inputs, 1,135,009 duplicates, removed 1,076 historical held-role rows from the 8,112,893 source rows and found zero matches to the 10,234 current protected inputs. Work through game 129304: 64,486,319,330 nodes and 13,093,844 searches, 0.61097 retained positions/search. Durable datasets/classical-5000-v2/audit-8000000.json. One C3-4 cost US$0.0111 and was deleted. At 18:20 UTC about US$32.45 accrued including US$0.55 on the active middle generation. Next, run the same 8M audit on the middle arm when its raw yield is sufficient. The measured classical audit used 0.0525 VM hours; allow US$0.05 for the middle audit including startup. Estimate US$53–60.3 through gate 1 with US$63 Chess and US$80 total. Handoff on codex/msh-55.6-stages: use the middle prefix for 8M timing and the exact matched-node budgets.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

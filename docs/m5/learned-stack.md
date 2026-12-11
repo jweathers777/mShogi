@@ -212,13 +212,21 @@ in [`tools/learning/campaign/`](../../tools/learning/campaign/):
 Annotate candidate rows (`id`, `source`, `moves`) with `families.annotate`,
 then `families.link` them with every earlier row. `families.ledger(store, refs)`
 collects exposed families, roots and prefixes from stored key lists, opening
-rows, bank maps and decisions. The latest ledger is `EXPOSURE` in
-[`msh556_leaves.py`](../../tools/learning/campaigns/msh556_leaves.py): it
-folds in all earlier campaigns (about 1.04 million keys) and the whole
-3,200-family formal bank, whose 2,294 unplayed families stay reserved for a
-formal test. `families.reserve` blocks every family that has an exposed member and takes
-the other families in a seeded order,
-one family once, and builds each bank by alternating the sources.
+rows, bank maps and decisions. For Chess, the stages campaign's
+[`reserve`](../../tools/learning/campaigns/msh556_stages.py) combines
+[`msh556_leaves.EXPOSURE`](../../tools/learning/campaigns/msh556_leaves.py)
+with the earlier study, the historical classical input roles and the
+annotated original and formal openings. The whole 3,200-family formal bank
+stays reserved, including its 2,294 unplayed families.
+
+When drawing fresh families after the stages campaign, also add the keys
+from each bank in its durable `reservation.json`. Read that object from
+`msh556_stages.STORE` and pass `reservation['banks'].values()` to
+`families.ledger` on the same store. These banks include self-play,
+both architecture screens, scale probes, confirmation, regression and
+spares. `families.reserve` blocks a family if any member was exposed.
+It draws each eligible family once in seeded order and alternates the
+opening sources.
 
 ### Play and decide
 
@@ -260,13 +268,13 @@ can be retried only when the review shows that no game began.
 
 ```sh
 uv run --project tools/learning --no-sync python -m tools.learning.campaign.replay \
-  msh555 msh556 msh556_leaves
+  msh555 msh556 msh556_leaves msh556_stages
 ```
 
 The replay reads durable stored objects only. It re-derives the MSH-55.5
 development rankings and the formal result that qualified F1 (from its
-pentanomial counts), and the clocked blocks and formal result of both
-MSH-55.6 campaigns (from their stored pair rows). It fails on the first
-difference. A later campaign lists its screen rounds as `screen` decisions;
-each round keeps its pair rows. Offline selections (move panels, losses) were diagnostics and are
-not replayed.
+pentanomial counts), the clocked blocks and formal results of the first
+two MSH-55.6 campaigns, and the score-scale probes and adaptive screen
+rounds of the stages campaign. Clock and screen decisions retain the
+individual pair rows. A difference between the stored and recalculated
+decision fails the replay. Offline move panels and training losses remain diagnostics.

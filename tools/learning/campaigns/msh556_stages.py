@@ -45,6 +45,8 @@ DECISIONS = [
          sha256='aa4afc8d2eb150a6779efe4c5c3aaae3d7c4db7c30a1d25c18b962bc372db432'),
     dict(kind='screen', key='screen/msh556-s1v2-screen/round-1.json',
          sha256='097f33d60fbd6274f7ab77cbffcb3438a8446b34bf0acecc0dd404644918bc4d'),
+    dict(kind='screen', key='screen/msh556-s1v2-screen/round-2.json',
+         sha256='a05d4d61d09a3897f7b5360feb05eeaf3ff757923de72bc9e965dfb8e0a00154'),
 ]
 
 

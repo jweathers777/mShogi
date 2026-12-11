@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-11T21:37:00Z'
+updated_date: '2026-12-11T21:39:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -297,6 +297,8 @@ Warm-start msh556-s2-fit-warm at f8381ab selected epoch 1, ce01c287, held MSE 0.
 Screen cost refinement before any Stage 2 game. The original, fully played S1 blocks cost US$8.8016 for 768 pairs (US$0.01146/pair on average and US$0.01279 in the most costly block). The three corrected blocks cost US$8.2619 for 580 newly played pairs and 188 reused pairs, or US$0.01424 per new pair when all access and VM idle time are charged to the new games. The earlier US$19.19 full-allocation estimate uses the original fully played block rate. Allow US$5.47 for the first 384 pairs or US$21.37 for all 1,500 at the higher corrected per-new-pair rate. With US$34.34 accrued at the 19:50 UTC checkpoint and US$0.17 already accrued on the only active job (within its US$1.40 shallow-fit allowance), full completion is forecast at roughly US$55–57 against US$63 Chess and US$80 total. Handoff on codex/msh-55.6-stages: update with the actual uniform Stage 2 clock throughput after each complete block.
 
 Shallow fit msh556-s2-fit-shallow at f8381ab selected epoch 4, model 577e5aa3, held MSE 0.00997055, 129,927 examples/s, 1,091.64 s through selection and 7,774.45 s through export. All 32 native exports passed parity. One C3-8, US$0.9176, deleted. Durable fits/stage2-shallow-a0-scratch/. All five prescribed A0 fits are now complete. Their full step-indexed validation curves, including the paired hardware benchmark and training/held/duplicate counts, are in reports/s2-learning-curves.json under the run-evidence prefix. At 21:37 UTC US$35.09 accrued and all Stage 2 fit VMs were gone. Register the five predetermined selected epochs next on one C3-4 (about US$0.03), then compare them and the carried corrected A0 against bundled F1. First 384 equal-time pairs are forecast at US$4.91–5.47 and the full 1,500 at up to US$21.37, or about US$56.5 overall, below US$63 Chess and US$80 total. Handoff on codex/msh-55.6-stages: use the registered exports for all Stage 2 rounds on the repaired 384-family development bank.
+
+Registration msh556-s2-register at f8381ab completed on one C3-4, US$0.0041, deleted. Durable candidates/stage2.json records middle 4d0e7e43, deep 38094b07, shallow 577e5aa3, classical e213848b and warm ce01c287, with their full export, generation and data identities. Stage 1 carry 40331678 is the sixth candidate; every opponent is F1 b392c294. At 21:39 UTC about US$35.09 accrued and no active VM. First Stage 2 block: run msh556-s2-screen-r0, six candidates × 64 common families (indices 0–63, equal source counts), 384 pairs or 768 games on eight C3-4s with two slots each, uniform image 452a2c52, clock 60+0.6, no fixed node limit, 500 continuation plies, 400 s watchdog, six hours per task. The most costly fully played S1 block used 15.54 VM-hours for 256 pairs; 1.5 times that is 2.92 h per worker. The corrected per-new-pair rate gives 3.25 h per worker. Budget US$4.91–5.47 for the first block, and up to US$21.37 for all 1,500 pairs, about US$56.5 overall versus US$63 Chess and US$80 total. Handoff on codex/msh-55.6-stages: consume only completed aligned blocks under doc-2 §8, then report §10 to John. Formal families remain reserved and F1 stays bundled.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

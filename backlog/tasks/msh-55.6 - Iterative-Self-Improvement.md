@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-11T16:19:00Z'
+updated_date: '2026-12-11T17:06:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -263,6 +263,8 @@ Shallow generation msh556-s2-shallow-00000 at f8381ab completed 65,536 games in 
 Classical diagnostic msh556-s2-classical-noise at f8381ab, one C3-4, measured 127 finite repeats at 131,072 nodes: mean absolute 100.57 cp, mean signed −44.44 cp. Result datasets/classical-5000-v2/label-noise.json, US$0.0058, VM deleted. At 16:15 UTC about US$29.40 accrued, including about US$0.90 in active generation. The next uncommitted unit is the deep extension after measuring its first eight shards. Gate-1 forecast US$53–60.3, Chess US$63 and tranche US$80. Handoff on codex/msh-55.6-stages: preserve the noise result as a diagnostic and finish the active arms.
 
 Deep generation msh556-s2-deep-00000 at f8381ab completed 16,384 games, 34.829B nodes, 1,788,605 searches and 1,116,147 positions at 4.07M nodes/s. No unfinished game. Four C3-4s cost US$0.5207, all deleted. Durable f1-20000-v2 shards 00000–00007. At 4.354B nodes/shard the provisional 64.56B middle target calls for seven further shards, from shard 8/game 16384. Average worker time was 17.8 min/shard; even half throughput fits the six-hour limit. Allow US$0.50 for seven shards and US$0.03 for the fixed 64-game noise diagnostic on one C3-4. Accrued about US$29.50, including about US$0.49 in active generation. Already committed middle, classical and shallow generation and pending shallow noise carry budgets of about US$4.98 combined. Full gate-1 forecast US$53–60.3, vs US$63 Chess and US$80 total. Handoff on codex/msh-55.6-stages: finish those streams; trim deep and shallow to the actual 8M middle node total at complete games.
+
+Shallow extension msh556-s2-shallow-00032 at f8381ab completed on four C3-4s, US$1.0768, all deleted. Together with the first 32 shards this supplies 268 contiguous shards, 548,864 completed games, 31,304,376 raw positions, 52,149,933 searches and 64,649,079,056 nodes at 4.31M nodes/s, no unfinished games. Total shallow generation cost US$1.2393. Durable f1-1250-v2/shard-00000.bin through 00267. Handoff on codex/msh-55.6-stages: use the actual middle 8M node total for truncation. If 64.649B nodes prove insufficient, resume at shard 268/game 548864, about US$0.005 per further shard. Existing middle and classical extensions had about US$0.69 accrued at 17:05 UTC. The seven-shard deep extension and two pending diagnostics have total budgets up to US$0.56. About US$30.78 accrued overall. The gate-1 estimate remains US$53–60.3, with US$63 Chess and US$80 total.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

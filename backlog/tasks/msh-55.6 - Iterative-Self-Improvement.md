@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-11T16:15:00Z'
+updated_date: '2026-12-11T16:19:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -261,6 +261,8 @@ Stage 2 classical generation msh556-s2-classical-00000 at f8381ab completed 16,3
 Shallow generation msh556-s2-shallow-00000 at f8381ab completed 65,536 games in 32 shards, 7.715B nodes, 6,223,461 searches and 3,737,027 positions at 4.32M nodes/s. No unfinished game. Four C3-4 VMs, all deleted; US$0.1625. Durable f1-1250-v2 shards 00000–00031. At 241.10M nodes/shard, the 64.56B middle target estimated from its measured first 1M needs about 268 shallow shards total. From shard 32/game 65536, add 236; apply the exact middle budget at a complete game and generate another shard if necessary. Mean worker time was 56 s/shard, US$1.20 projected at measured lifecycle rate; allow US$1.30. The fixed 64-game, 131k-node label diagnostic fits one C3-4 for about US$0.03. Accrued about US$28.61 including US$0.12 active. Earlier generation and noise units still in progress have total budgets up to US$4.88. Next unit US$1.33. Forecast remains about US$53–60.3, vs US$63 Chess and US$80 total. Handoff on codex/msh-55.6-stages: size deep from its first eight shards, and measure the exact 8M middle node total before truncating either arm.
 
 Classical diagnostic msh556-s2-classical-noise at f8381ab, one C3-4, measured 127 finite repeats at 131,072 nodes: mean absolute 100.57 cp, mean signed −44.44 cp. Result datasets/classical-5000-v2/label-noise.json, US$0.0058, VM deleted. At 16:15 UTC about US$29.40 accrued, including about US$0.90 in active generation. The next uncommitted unit is the deep extension after measuring its first eight shards. Gate-1 forecast US$53–60.3, Chess US$63 and tranche US$80. Handoff on codex/msh-55.6-stages: preserve the noise result as a diagnostic and finish the active arms.
+
+Deep generation msh556-s2-deep-00000 at f8381ab completed 16,384 games, 34.829B nodes, 1,788,605 searches and 1,116,147 positions at 4.07M nodes/s. No unfinished game. Four C3-4s cost US$0.5207, all deleted. Durable f1-20000-v2 shards 00000–00007. At 4.354B nodes/shard the provisional 64.56B middle target calls for seven further shards, from shard 8/game 16384. Average worker time was 17.8 min/shard; even half throughput fits the six-hour limit. Allow US$0.50 for seven shards and US$0.03 for the fixed 64-game noise diagnostic on one C3-4. Accrued about US$29.50, including about US$0.49 in active generation. Already committed middle, classical and shallow generation and pending shallow noise carry budgets of about US$4.98 combined. Full gate-1 forecast US$53–60.3, vs US$63 Chess and US$80 total. Handoff on codex/msh-55.6-stages: finish those streams; trim deep and shallow to the actual 8M middle node total at complete games.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

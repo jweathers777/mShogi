@@ -217,13 +217,100 @@ def protected_inputs(store):
     return np.unique(shards.keys(np.frombuffer(data, shards.CHESS)))
 
 
+def historical_held_inputs():
+    """Only historical input identities and split masks; no sealed labels."""
+    previous = GCSStore(msh556_leaves.STORE)
+    bootstrap = GCSStore(msh555.STORE)
+    prior = objects.get(previous, 'reservation.json')
+    roles = prior['historical']
+    raw = bootstrap.get(roles['key'])
+    if digest(raw) != roles['sha256']:
+        raise ValueError('classical input alias digest mismatch')
+    aliases = gzip.decompress(raw)
+    if len(aliases) % 33:
+        raise ValueError('invalid historical input role table')
+    # The archived mask bits are train=1, monitor=2, protected=4, sealed=8.
+    held = {aliases[i:i + 32] for i in range(0, len(aliases), 33) if aliases[i + 32] & 14}
+    successors = dict(key='pv-ranking-v1/verified/prior-successors.json',
+                      sha256='aedf24488ef36992f789df6724526531684d4e383accfb28481170e5b8cb29d0')
+    held.update(map(bytes.fromhex, objects.fetch(bootstrap, successors)['inputs']))
+    for name in ('protected', 'protected_roots'):
+        held.update(map(bytes.fromhex, objects.fetch(previous, prior[name])))
+    for size in (4096, 8192):
+        corpus = objects.get(previous, f'study/{size}/corpus.json')
+        held.update(map(bytes.fromhex, objects.fetch(previous, corpus['monitor_keys'])))
+    return held
+
+
+def historical_matches(records, held):
+    """Match packed boards to the original sorted-perspective JSON SHA-256."""
+    from hashlib import sha256
+    import numpy as np
+    from tools.learning import chess_template, shards
+    numbers = [str(n).encode('ascii') for n in range(chess_template.INPUTS)]
+    found = np.zeros(len(records), dtype=bool)
+    for start in range(0, len(records), 4096):
+        part = records[start:start + 4096]
+        inputs, _ = shards.chess_inputs(part, chess_template.PIECE_SQUARE, 1)
+        halves = np.sort(inputs, axis=2).tolist()
+        counts = np.bitwise_count(part['occupancy']).tolist()
+        for i, ((own, other), n) in enumerate(zip(halves, counts, strict=True)):
+            own = b','.join(map(numbers.__getitem__, own[:n]))
+            other = b','.join(map(numbers.__getitem__, other[:n]))
+            identity = sha256(b'[[' + own + b'],[' + other + b']]\n').digest()
+            found[start + i] = identity in held
+    return found
+
+
+def prior_audit(store, cfg, work, index):
+    """Check prior held identities against previously registered training corpora."""
+    from tools.learning import fit, shards
+    import numpy as np
+    operations.single(cfg)
+    held = historical_held_inputs()
+    report = {}
+    for name, ref in cfg['datasets'].items():
+        dataset = objects.fetch(store, ref)
+        if 'splits' in dataset:
+            parts = [dataset['splits']['train']]
+            remaining = parts[0]['positions']
+            original = True
+        else:
+            parts, remaining = dataset['shards'], dataset['prefix']
+            original = False
+        rows = []
+        examined = 0
+        for part in parts:
+            raw = store.get(part['key'])
+            if digest(raw) != part['sha256']:
+                raise ValueError('input shard differs from its fitted manifest')
+            path = work / 'part.bin'
+            path.write_bytes(raw)
+            _, records = shards.read(path)
+            portion = records[:remaining]
+            matches = np.flatnonzero(historical_matches(portion, held))
+            for i in matches:
+                row = portion[i]
+                valid = not original and fit.held_out(row['line'].reshape(1), 64)[0]
+                rows.append(dict(index=examined + int(i), game=int(row['game']), ply=int(row['ply']),
+                                 line=int(row['line']), part='validation' if valid else 'train'))
+            examined += len(portion)
+            remaining -= len(portion)
+        if remaining:
+            raise ValueError('missing rows from registered corpus')
+        report[name] = dict(examined=examined, matches=rows)
+    return objects.save(store, 'datasets/stage1-prior-input-audit.json',
+                        dict(held_inputs=len(held), datasets=report))
+
+
 def prefix_work(header, records, unit, remaining):
     """Count work through the last game of a position or whole-game node prefix."""
     import numpy as np
     first, end = header['games']
     nodes, searches = (header['counts'].get(k, 0) for k in ('nodes', 'searches'))
     available = len(records) if unit == 'positions' else nodes
-    if remaining >= available:
+    if remaining > available or remaining == available and (
+            unit == 'nodes' or len(records) and records[-1]['game'] == end - 1):
         return len(records), nodes, searches, end, remaining == available
     per_game = np.asarray(header['game_work'], dtype=np.int64)
     if per_game.shape != (end - first, 2) or tuple(per_game.sum(axis=0)) != (nodes, searches):
@@ -245,6 +332,8 @@ def dataset_audit(store, cfg, work, index):
     from tools.learning import shards
     operations.single(cfg)
     protected = protected_inputs(store)
+    historical = historical_held_inputs()
+    historical_removed = current_removed = 0
     used, parts, headers, refs = 0, [], [], []
     unit = 'nodes' if 'nodes' in cfg else 'positions'
     if cfg[unit] <= 0 or ('nodes' in cfg and 'positions' in cfg):
@@ -258,14 +347,18 @@ def dataset_audit(store, cfg, work, index):
         path.write_bytes(raw)
         header, records = shards.read(path)
         keys = shards.keys(records)
-        overlap = np.isin(keys, protected)
+        current = np.isin(keys, protected)
+        earlier = historical_matches(records, historical)
+        historical_removed += int(earlier.sum())
+        current_removed += int(current.sum())
+        overlap = current | earlier
         if overlap.any():
             records = records[~overlap]
             header = dict(header, positions=len(records), counts=dict(header['counts']))
             header['counts']['reserved_inputs_removed'] = int(overlap.sum())
             meta = encode(header)
             raw = struct.pack('<8sII', shards.MAGIC, shards.VERSION, len(meta)) + meta + records.tobytes()
-            key = key.replace('datasets/', 'datasets/reservation-filtered/', 1)
+            key = key.replace('datasets/', 'datasets/reservation-filtered-v2/', 1)
             assets.put(store, key, raw)
         refs.append(dict(key=key, sha256=digest(raw)))
         total_before += len(overlap)
@@ -288,7 +381,9 @@ def dataset_audit(store, cfg, work, index):
     records = np.concatenate(parts)
     result = dict(statistics=shards.statistics(records, headers), protected_keys=len(protected),
                   source_rows=total_before, shards=refs,
-                  prefix=used, source_shards=cfg['shards'][:len(refs)])
+                  prefix=used, source_shards=cfg['shards'][:len(refs)],
+                  historical_held_inputs=len(historical), historical_inputs_removed=historical_removed,
+                  current_inputs_removed=current_removed, prefix_sha256=digest(records.tobytes()))
     if measure_work:
         result['work'] = dict(nodes=nodes, searches=searches, end_game=end_game,
                               budget_unit=unit, budget=cfg[unit], retained_per_search=used / searches)
@@ -552,7 +647,7 @@ def gate_one(store, cfg, work, index):
 OPERATIONS = dict(stack.OPERATIONS, **operations.standard(sys.modules[__name__]),
                   reserve=reserve, convert=convert, dataset_audit=dataset_audit, noise=noise,
                   register_candidates=register_candidates, dataset_overlap=dataset_overlap,
-                  archived_noise=archived_noise, gate_one=gate_one)
+                  archived_noise=archived_noise, prior_audit=prior_audit, gate_one=gate_one)
 
 
 if __name__ == '__main__':

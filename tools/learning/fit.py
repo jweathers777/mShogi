@@ -157,7 +157,11 @@ def fit(raw, out, resume=False):
         train, dropped = records, 0
     else:
         train, valid, dropped = split(records, config['validation_modulus'], config['validation_unit'])
-    spec = dict(config=config, shards=[file_hash(Path(p)) for p in config['shards']],
+    # Worker paths are temporary. Ordered contents identify the same inputs on resume.
+    settings = {k: v for k, v in config.items() if k not in ('shards', 'validation_shards')}
+    if settings['initialize_from']:
+        settings['initialize_from'] = file_hash(Path(settings['initialize_from']))
+    spec = dict(config=settings, shards=[file_hash(Path(p)) for p in config['shards']],
                 validation_shards=[file_hash(Path(p)) for p in (config['validation_shards'] or [])],
                 positions=len(records), train=len(train), validation=len(valid),
                 dropped_as_validation_duplicates=dropped,

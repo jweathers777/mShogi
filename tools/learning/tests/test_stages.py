@@ -69,6 +69,28 @@ class StageTests(unittest.TestCase):
         self.assertEqual(stages.prefix_work(header, rows, 'positions', 2), (2, 70, 7, 10, True))
         self.assertEqual(stages.prefix_work(header, rows, 'nodes', 100), (5, 90, 9, 11, False))
 
+    def test_exact_position_boundary_excludes_trailing_unlabelled_games(self):
+        header = dict(games=[2, 4], counts=dict(nodes=90, searches=9),
+                      game_work=[[40, 4], [50, 5]])
+        rows = np.zeros(2, shards.CHESS)
+        rows['game'] = [2, 2]
+        self.assertEqual(stages.prefix_work(header, rows, 'positions', 2), (2, 40, 4, 3, True))
+        self.assertEqual(stages.prefix_work(header, rows, 'positions', 3), (2, 90, 9, 4, False))
+        self.assertEqual(stages.prefix_work(header, rows, 'nodes', 90), (2, 90, 9, 4, True))
+
+    def test_historical_match_uses_the_archived_sparse_input_identity(self):
+        from tools.learning import generate
+        rows, keys = [], []
+        for fen in ct.FIXTURE_FENS:
+            inputs, _ = ct.encode_fen(fen, ct.PIECE_SQUARE, 1)
+            for turn in ('white', 'black'):
+                row = dict(inputs=inputs, side=turn, result_to_move=0.5, teacher_cp=0, ply=0)
+                rows.append(stages.pack_classical(row, 0, 0))
+                keys.append(generate.input_key(inputs))
+        seen = set(keys[::4])
+        records = np.frombuffer(b''.join(rows), shards.CHESS)
+        self.assertEqual(stages.historical_matches(records, seen).tolist(), [k in seen for k in keys])
+
     def test_gate_compares_new_candidates_and_uses_only_common_families(self):
         def rows(value, count):
             return [dict(family=str(i), source=('human', 'legal')[i % 2], pair_score=value)

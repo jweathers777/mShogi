@@ -35,7 +35,12 @@ class FitTests(unittest.TestCase):
             self.assertEqual((shape['width'], feature_map), (16, ct.KING_MIRROR_4))
             with self.assertRaisesRegex(ValueError, 'resume'):
                 fit.fit(config, out)
-            self.assertEqual(fit.fit(config, out, resume=True)['history'], report['history'])
+            moved = Path(out) / 'same-inputs.bin'
+            moved.write_bytes(Path(config['shards'][0]).read_bytes())
+            relocated = dict(config, shards=[str(moved)])
+            self.assertEqual(fit.fit(relocated, out, resume=True)['history'], report['history'])
+            with self.assertRaisesRegex(ValueError, 'another configuration'):
+                fit.fit(dict(relocated, learning_rate=.002), out, resume=True)
         with self.assertRaisesRegex(ValueError, 'unknown'):
             fit.configuration(dict(config, depth=3))
         with self.assertRaisesRegex(ValueError, 'optimizer'):

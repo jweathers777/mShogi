@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-11T11:54:00Z'
+updated_date: '2026-12-11T13:41:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -249,6 +249,8 @@ Corrected fits at f8381ab selected A0 40331678 (epoch 32), A1 98cb89b8 (32), A2 
 Corrected F1 scale probes msh556-s1v2-scale85 and -scale115 ran with the original 7c41067 match image on two C3-4s each. Both accepted all 367 exact previous pairs and completed 17 new pairs at 60+0.6. Scale 0.85: 165/411/192 W/D/L in 384 pairs, 48.24%, −12.22 Elo [−26.17,+1.69], US/bin/zsh.3042. Scale 1.15: 176/429/163, 50.85%, +5.88 Elo [−7.43,+19.21], US/bin/zsh.3072. Zero unscored pairs; all four VMs deleted. Durable clocks/scale-85-v2.json and clocks/scale-115-v2.json. The 0.85 estimate still triggers the separate MSH-308. Registration cost US/bin/zsh.0039, its VM deleted; A2-classical and F1 have the same model and export identities as before. Seven stored decisions replayed. Handoff on codex/msh-55.6-stages: first corrected 64-family block running; wait for its terminal result before any selection. About US.24 including US/bin/zsh.39 accrued to that block, up to US.89 estimated to finish it. Next block, if four remain, up to US.28. Measured gate-1 envelope about US–62, compared with US Chess and US total.
 
 Corrected first block msh556-s1v2-screen-r0 used the original 1f86473 clock image on eight C3-4s, 12.962 VM-hours, US.731, all VMs deleted. Sixty-four common pairs per arm vs F1: A0 37.89%, A1 36.33%, A2 39.45%, A2-classical 36.72%. No candidate crossed the paired two-SE drop boundary. Decision screen/msh556-s1v2-screen/round-0.json. Handoff on codex/msh-55.6-stages: run indexes 64–127 at 60+0.6 on eight C3-4s under the same game and job limits. One new historical-control slot (108) and 192 new fit pairs. This block has the same number of new pairs as the last; estimate US.73, allow US.28 from earlier same-machine blocks, about 1.6–2 VM-hours per task under 6 h. Accrued US.58, no active VM. Corrected stage 1 projects US.0–29.1; stage 2 at measured data, fitting and fresh-pair rates about US–32, or US–61.3 through gate 1. The previous US adverse proposal-allowance case remains open. Caps US Chess and US total.
+
+Corrected second block msh556-s1v2-screen-r1 at 1f86473 completed 256 pairs on eight C3-4s, US.7554 for 13.078 VM-hours, all eight VMs deleted. Common scores against F1 over 128 families: A0 36.91%, A1 35.16%, A2 35.55%, A2-classical 35.16%. None crossed the two-SE drop boundary. Durable decision screen/msh556-s1v2-screen/round-1.json. Handoff on codex/msh-55.6-stages: run indexes 128–191 for all four candidates, 194 new pairs including historical slots 132 and 186. First two corrected blocks cost US.73 and US.76 and used under two VM-hours per task; use the same eight C3-4s, 60+0.6, ply, watchdog and 6 h job limits. Budget US.8–3.28. Accrued US.33, no active VM. Corrected stage 1 projects US.1–28.6. With measured data/fit rates and up to 1,500 fresh pairs, gate 1 projects about US–60.8 vs US Chess and US total.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

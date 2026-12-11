@@ -24,7 +24,8 @@ QUOTAS = dict(selfplay=2048, stage1=96, stage2=192, coupling=192,
               confirmation=192, regression=192, spares=64)
 RULES = dict(confirmation=lambda score, se: 'pass' if score >= 0.515 else 'stop',
              regression=msh556_leaves.regression,
-             **{f'scale-{p}': lambda score, se: 'measured' for p in (85, 115)})
+             **{f'scale-{p}{suffix}': lambda score, se: 'measured'
+                for p in (85, 115) for suffix in ('', '-v2')})
 DECISIONS = [
     dict(kind='screen', key='screen/msh556-s1-screen/round-0.json',
          sha256='9f59add3cf5f9a85f4261d06c4611093959723ae9e81b195d565baa84a6c2e09'),
@@ -72,6 +73,7 @@ def reserve(store, cfg, work, index):
         raise ValueError('incomplete formal catalog')
     # Re-encode the reserved starts: earlier catalogs can have family IDs
     # without explicit model-input roots or eight-ply prefixes.
+    formal_keys = {r[k] for r in formal for k in ('root', 'prefix', 'family') if r.get(k)}
     earlier = original['starts'] + formal
     families.annotate(earlier)
     candidates = [dict(id=f'human-2013-03-{i}', source='human', moves=m)
@@ -95,6 +97,10 @@ def reserve(store, cfg, work, index):
             return True
         return False
 
+    if 'repair' in cfg:
+        formal_keys.update(r[k] for r in formal for k in ('root', 'prefix', 'family'))
+        return repair_banks(store, previous, prior, original, formal_keys, cfg, candidates, exposed, eligible)
+
     banks = families.reserve(candidates, exposed, QUOTAS, ('human', 'legal'),
                              lambda r: objects.rank(SEED, r['id']), eligible)
     refs = {name: objects.save(store, f'banks/{name}.json.gz', rows)
@@ -117,6 +123,69 @@ def reserve(store, cfg, work, index):
                   exposure_keys=len(exposed), formal_families=len(formal), seed=SEED,
                   balance_checked=len(balanced), scales=probes, parent=stack.F1)
     return objects.save(store, 'reservation.json', result)
+
+
+def path_conflicts(rows, blocked, formal):
+    """Check all played prefixes against historical roots and formal identities."""
+    import mshogi_learning as native
+    from tools.learning import generate
+    conflicts, formal_matches = {}, set()
+    for batch in generate.batches(rows, 128):
+        histories = [({k: r[k] for k in ('fen', 'record') if k in r}, r['moves'],
+                      list(range(1, len(r['moves']) + 1))) for r in batch]
+        for row, positions in zip(batch, native.encode_trajectories(histories), strict=True):
+            for ply, inputs in enumerate(positions, 1):
+                key = generate.input_key(inputs).hex()
+                if key in blocked:
+                    conflicts.setdefault(row['family'], dict(ply=ply, key=key, id=row['id']))
+                if key in formal:
+                    formal_matches.add(row['family'])
+    return conflicts, formal_matches
+
+
+def repair_banks(store, previous, prior, original, formal, cfg, candidates, exposed, eligible):
+    from collections import Counter
+    old = objects.fetch(store, cfg['repair'])
+    banks = {role: objects.fetch(store, ref) for role, ref in old['banks'].items()}
+    blocked = set(objects.fetch(previous, prior['protected_roots'])) | formal
+    blocked.update(r[k] for r in original['starts'] for k in ('root', 'prefix'))
+    # A transposition in any member exposes its linked family, even when the
+    # seeded representative reached that family through a different move order.
+    conflicts, formal_matches = path_conflicts(candidates, blocked, formal)
+    changes = {role: [dict(index=i, id=row['id'], family=row['family'], source=row['source'],
+                           conflict=conflicts[row['family']])
+                      for i, row in enumerate(rows) if row['family'] in conflicts]
+               for role, rows in banks.items()}
+    for rows in banks.values():
+        exposed.update(r[k] for r in rows for k in ('root', 'prefix', 'family'))
+    counts = {role: max(Counter(r['source'] for r in replace).values(), default=0)
+              for role, replace in changes.items()}
+    fresh = families.reserve(candidates, exposed | conflicts.keys(), counts, ('human', 'legal'),
+                             lambda r: objects.rank(SEED, r['id']), eligible)
+    for role, replace in changes.items():
+        pools = {s: iter([r for r in fresh[role] if r['source'] == s]) for s in ('human', 'legal')}
+        for row in replace:
+            banks[role][row['index']] = next(pools[row['source']])
+    all_rows = [r for bank in banks.values() for r in bank]
+    if len({r['family'] for r in all_rows}) != len(all_rows):
+        raise ValueError('repaired banks share a family')
+    for role, rows in banks.items():
+        if [r['source'] for r in rows] != ['human', 'legal'] * QUOTAS[role]:
+            raise ValueError(f'{role} lost its source allocation')
+    bad, formal_bad = path_conflicts(all_rows, blocked, formal)
+    if bad or formal_bad or {r['family'] for r in all_rows} & formal:
+        raise ValueError('repaired reservation overlaps a historical or formal family')
+    refs = {role: objects.save(store, f'banks/repaired/{role}.json.gz', rows)
+            for role, rows in banks.items()}
+    key = 'banks/repaired/selfplay.jsonl'
+    raw = b''.join(encode(dict(moves=r['moves'])) for r in banks['selfplay'])
+    assets.put(store, key, raw)
+    return objects.save(store, 'reservation-v2.json', dict(old, banks=refs, repaired_from=cfg['repair'],
+                        openings=dict(key=key, sha256=digest(raw)), changes=changes,
+                        historical_path_keys=len(blocked), formal_path_keys=len(formal),
+                        old_formal_conflicts={role: sum(r['family'] in formal_matches for r in rows)
+                                              for role, rows in changes.items()},
+                        checked_prefixes=sum(len(r['moves']) for r in all_rows)))
 
 
 CLASSICAL_CORPUS = '46a000109b9bf46b0a48164873cac1d7efb8cdaf036f91d1264a5341407cf3c3'
@@ -196,7 +265,7 @@ def convert(store, cfg, work, index):
                              splits=refs, identities=mapping))
 
 
-def protected_inputs(store):
+def protected_inputs(store, repaired=None):
     """Packed mover-relative inputs for every reserved formal and stage start."""
     import numpy as np
     import mshogi_learning as native
@@ -204,9 +273,11 @@ def protected_inputs(store):
     previous = GCSStore(msh556_leaves.STORE)
     rows = objects.get(previous, 'formal/catalog.json.gz')['qualification']
     reservation = objects.get(store, 'reservation.json')
-    for role, ref in reservation['banks'].items():
-        if role != 'selfplay':
-            rows.extend(objects.fetch(store, ref))
+    reservations = [reservation] + ([objects.fetch(store, repaired)] if repaired else [])
+    for catalog in reservations:
+        for role, ref in catalog['banks'].items():
+            if role != 'selfplay':
+                rows.extend(objects.fetch(store, ref))
     roots = ({'moves': r['moves'][:end], **({'fen': r['fen']} if 'fen' in r else {})}
              for r in rows for end in (families.PREFIX_PLIES, len(r['moves'])))
     data = bytearray()
@@ -331,7 +402,7 @@ def dataset_audit(store, cfg, work, index):
     import numpy as np
     from tools.learning import shards
     operations.single(cfg)
-    protected = protected_inputs(store)
+    protected = protected_inputs(store, cfg.get('reservation'))
     historical = historical_held_inputs()
     historical_removed = current_removed = 0
     used, parts, headers, refs = 0, [], [], []
@@ -588,6 +659,51 @@ def register_candidates(store, cfg, work, index):
     return objects.save(store, f"candidates/{cfg['stage']}.json", players)
 
 
+def reuse_pairs(store, cfg, work, index):
+    """Reuse only identical, already verified games on unchanged opening rows."""
+    from concurrent.futures import ThreadPoolExecutor
+    from tools.experiments.core import decode
+    from tools.learning.campaign import matches
+    operations.single(cfg)
+    evidence = GCSStore(EVIDENCE)
+    results = {}
+    for item in cfg['reuse']:
+        before = objects.fetch(store, item['decision'])['settings']
+        name, dest = item['candidate'], item['series']
+        old_bank = objects.fetch(store, before['bank'])
+        new_bank = objects.fetch(store, item['bank'])
+        if len(old_bank) != len(new_bank) or before['series'] == dest:
+            raise ValueError('reused series needs a corrected bank of the same size')
+        source = before['series']
+        rows = matches.read(store, evidence, before, name, 0, len(old_bank))
+        admitted = [i for i in range(len(rows)) if new_bank[i] == old_bank[i]]
+
+        def copy(i):
+            old = matches.pair_key(source, name, i)
+            new = matches.pair_key(dest, name, i)
+            for swap in range(2):
+                key = f'{old}/{swap}'
+                raw = evidence.get(key + '/result.json')
+                game = decode(raw)
+                verified = matches.validated(evidence, key, game)
+                if (game['family'] != new_bank[i]['family'] or game['opening'] != new_bank[i]['id']
+                        or game['swapped'] != bool(swap) or verified['score'] != rows[i]['scores'][swap]):
+                    raise ValueError('archived game and pair differ')
+                if game['issues'] or game['flag_review']:
+                    assets.put(evidence, f'{new}/{swap}/technical-review.json',
+                               evidence.get(key + '/technical-review.json'))
+                # Preserve the old report key. The match runner checks the exact
+                # native request, including the binaries, model, opening and clock,
+                # before accepting this cached game in the corrected series.
+                assets.put(evidence, f'{new}/{swap}/result.json', raw)
+
+        with ThreadPoolExecutor(12) as pool:
+            list(pool.map(copy, admitted))
+        results[dest] = dict(candidate=name, decision=item['decision'], bank=item['bank'],
+                             accepted=len(admitted), replaced=sorted(set(range(len(rows))) - set(admitted)))
+    return objects.save(store, cfg['result_key'], results)
+
+
 def paired_prefix(left, right):
     """Compare only the families that both arms played before either stopped."""
     common = min(len(left), len(right))
@@ -647,7 +763,7 @@ def gate_one(store, cfg, work, index):
 OPERATIONS = dict(stack.OPERATIONS, **operations.standard(sys.modules[__name__]),
                   reserve=reserve, convert=convert, dataset_audit=dataset_audit, noise=noise,
                   register_candidates=register_candidates, dataset_overlap=dataset_overlap,
-                  archived_noise=archived_noise, prior_audit=prior_audit, gate_one=gate_one)
+                  archived_noise=archived_noise, prior_audit=prior_audit, reuse_pairs=reuse_pairs, gate_one=gate_one)
 
 
 if __name__ == '__main__':

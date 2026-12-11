@@ -69,6 +69,17 @@ class StageTests(unittest.TestCase):
         self.assertEqual(stages.prefix_work(header, rows, 'positions', 2), (2, 70, 7, 10, True))
         self.assertEqual(stages.prefix_work(header, rows, 'nodes', 100), (5, 90, 9, 11, False))
 
+    def test_historical_root_at_an_intermediate_ply_blocks_a_family(self):
+        from tools.learning.campaign import families
+        moves = 'e2e4 e7e5 f1c4 b8c6 d1h5 g8f6'.split()
+        short = next(families.identities([dict(moves=moves[:3])]))
+        end = next(families.identities([dict(moves=moves)]))
+        rows = [dict(id='seen', family='a', moves=moves),
+                dict(id='distinct', family='b', moves='d2d4 d7d5'.split())]
+        blocked, formal = stages.path_conflicts(rows, {short, end}, {end})
+        self.assertEqual(blocked, {'a': dict(ply=3, key=short, id='seen')})
+        self.assertEqual(formal, {'a'})
+
     def test_exact_position_boundary_excludes_trailing_unlabelled_games(self):
         header = dict(games=[2, 4], counts=dict(nodes=90, searches=9),
                       game_work=[[40, 4], [50, 5]])

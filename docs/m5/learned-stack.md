@@ -217,7 +217,14 @@ rows, bank maps and decisions. For Chess, the stages campaign's
 [`msh556_leaves.EXPOSURE`](../../tools/learning/campaigns/msh556_leaves.py)
 with the earlier study, the historical classical input roles and the
 annotated original and formal openings. The whole 3,200-family formal bank
-stays reserved, including its 2,294 unplayed families.
+stays reserved, including the 2,294 families with no formal game. In the
+original stage catalog, six self-play lines crossed eight-ply formal prefix
+identities before the self-play start. Four previously unplayed formal indices
+have this exposure: 1082, 1154, 1693 and 2582. Unplayed index 958 matched a
+line reserved only for confirmation. The matches were intermediate prefixes.
+The durable `banks/repaired/formal-identity-audit.json` in the stages store
+identifies the lines and prior formal indices. Before proposing future formal
+use, give John this exposure record with the proposed plan.
 
 When drawing fresh families after the stages campaign, also add the keys
 from each bank in both durable stage catalogs, `reservation.json` and

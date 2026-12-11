@@ -3,7 +3,7 @@ id: doc-2
 title: Learned-evaluation campaign proposal after MSH-55.6
 type: other
 created_date: '2026-12-09T20:23:00Z'
-updated_date: '2026-12-10T08:25:00Z'
+updated_date: '2026-12-11T09:09:00Z'
 tags:
   - learning
   - chess
@@ -162,12 +162,20 @@ That is wrong. I audited the actual records:
   starts a pair, the Batch job succeeded, and every recorded pair has both
   games. The raw run records expire under the 60-day rule; `result.json`
   keeps the played indexes durably.
-- **Inference:** 2,294 families are clean for a formal test. That is enough
+- **Inference before the stages campaign:** 2,294 families were clean for a formal test. That was enough
   for one formal test of up to about 1,500 pairs with the source balance
   kept. G2's formal test needs a new reservation, made before any G2 data is
   generated.
 
 I corrected section 7 of doc-1 with these numbers.
+
+The later Chess stage-1 all-prefix audit found that old self-play lines crossed
+the eight-ply prefix identities of previously unplayed formal indices 1082,
+1154, 1693 and 2582. Unplayed index 958 matched a line reserved only for
+confirmation. All 2,294 remain formally unplayed and reserved. No full formal
+start was used. Give John these exposure records before any future formal
+plan. The durable identity report is `banks/repaired/formal-identity-audit.json`
+in `msh556_stages.STORE`; the current guide is `docs/m5/learned-stack.md`.
 
 ## 4. Architecture
 

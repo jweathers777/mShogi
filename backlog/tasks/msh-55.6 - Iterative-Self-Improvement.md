@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-11T19:33:00Z'
+updated_date: '2026-12-11T19:51:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -291,6 +291,8 @@ Shallow prefix msh556-s2-shallow-audit at f8381ab selected 31,233,713 positions 
 Deep fit msh556-s2-fit-deep at f8381ab selected epoch 32, model 38094b07, held MSE 0.00779591, 129,919 examples/s and 511.69 s to selection. All 32 epoch exports passed native parity, 518.34 s through export. One C3-8, US$0.0675, deleted. Durable fits/stage2-deep-a0-scratch/. At completion US$33.85 accrued, including about US$0.15 on the classical, warm and shallow fits then active. These fits have US$2.10 in original combined allowances; overlap US$0.15. Next registration allowance US$0.03. Full forecast US$55–56, Chess US$63, total US$80.
 
 Six-corpus identity comparison msh556-s2-overlap at f8381ab found all 960,391 unique F1-1M inputs in the 8M middle prefix. Of 6,882,627 unique middle inputs, 58,909 also occur in deep, 203,091 in shallow, 148,590 in fresh classical, and 86 in original classical training. All 15 pairwise counts and both denominators are in datasets/overlap-stage2.json. One C3-4 cost US$0.0146 and was deleted. At 19:32 UTC US$33.98 accrued including US$0.28 on the three active fits. Their original combined allowance is US$2.10. Fixed registration next, about US$0.03 on one C3-4 to check native parity and register five selected exports; its S1 analog used one worker for under two minutes. First 384 equal-time pairs should cost about US$4.91 at the corrected S1 three-round rate. Full forecast US$55–56 against US$63 Chess and US$80 total. Handoff on codex/msh-55.6-stages: wait for all original fit jobs, retain each predetermined held-loss epoch, register, and begin the common-family clock screen.
+
+Warm-start msh556-s2-fit-warm at f8381ab selected epoch 1, ce01c287, held MSE 0.00842552, 137,280 examples/s, 86.06 s through selection and 1,894.38 s through export. All 32 native exports passed parity. One C3-8, US$0.2290, deleted; fits/stage2-middle-a0-warm/. Classical scratch msh556-s2-fit-classical selected epoch 18, e213848b, held MSE 0.00859396, 134,180 examples/s, 1,093.42 s through selection and 1,966.40 s through export. All 32 native exports passed parity. One C3-8, US$0.2367, deleted; fits/stage2-classical-a0-scratch/. At 19:50 UTC US$34.34 accrued, including US$0.17 on the only active fit, shallow (US$1.40 allowance). The registration unit is sized at US$0.03 and the initial 384 pairs at US$4.91. Full forecast remains US$55–56 under US$63 Chess and US$80 total. Handoff on codex/msh-55.6-stages: middle, deep, warm and classical candidates are complete. Finish shallow, register all five, and play them and the carried 1M A0 against F1 on the corrected Stage 2 development families.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

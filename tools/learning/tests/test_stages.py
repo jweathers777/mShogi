@@ -80,6 +80,31 @@ class StageTests(unittest.TestCase):
         self.assertEqual(blocked, {'a': dict(ply=3, key=short, id='seen')})
         self.assertEqual(formal, {'a'})
 
+    def test_reuse_keeps_both_colors_only_on_identical_opening_rows(self):
+        from unittest.mock import patch
+        from tools.experiments.core import decode, encode
+        from tools.learning.campaign import matches, objects
+        from tools.learning.tests.test_lifecycle import MemoryStore
+        bank, evidence = MemoryStore(), MemoryStore()
+        a, b = [dict(id=i, family=i, moves=[i]) for i in ('a', 'b')]
+        before = objects.save(bank, 'old-bank', [a, b])
+        after = objects.save(bank, 'new-bank', [a, dict(b, moves=['changed'])])
+        decision = objects.save(bank, 'decision', dict(settings=dict(series='old', bank=before)))
+        for swap in range(2):
+            key = matches.pair_key('old', 'historical', 0) + f'/{swap}/result.json'
+            evidence[key] = encode(dict(opening='a', family='a', swapped=bool(swap),
+                                        issues=[], flag_review=False, score=swap))
+        cfg = dict(tasks=1, result_key='reuse', reuse=[dict(decision=decision, candidate='historical',
+                                                            series='new', bank=after)])
+        with patch.object(stages, 'GCSStore', return_value=evidence), patch.object(
+                matches, 'read', return_value=[dict(scores=[0, 1]), dict(scores=[1, 0])]):
+            result = objects.fetch(bank, stages.reuse_pairs(bank, cfg, None, 0))['new']
+        self.assertEqual((result['accepted'], result['replaced']), (1, [1]))
+        for swap in range(2):
+            key = matches.pair_key('new', 'historical', 0) + f'/{swap}/result.json'
+            self.assertEqual(decode(evidence[key])['score'], swap)
+        self.assertFalse(evidence.list(matches.pair_key('new', 'historical', 1)))
+
     def test_exact_position_boundary_excludes_trailing_unlabelled_games(self):
         header = dict(games=[2, 4], counts=dict(nodes=90, searches=9),
                       game_work=[[40, 4], [50, 5]])

@@ -220,9 +220,14 @@ annotated original and formal openings. The whole 3,200-family formal bank
 stays reserved, including its 2,294 unplayed families.
 
 When drawing fresh families after the stages campaign, also add the keys
-from each bank in its durable `reservation.json`. Read that object from
-`msh556_stages.STORE` and pass `reservation['banks'].values()` to
-`families.ledger` on the same store. These banks include self-play,
+from each bank in both durable stage catalogs, `reservation.json` and
+`reservation-v2.json`. Read each object from `msh556_stages.STORE` and pass
+its `banks.values()` to `families.ledger` on the same store. The second catalog
+replaces exposed families at their original bank indices. The repair replays
+each candidate move sequence and checks every prefix against the historical
+opening roots and formal identifiers. New self-play training also filters
+exact historical held-role inputs by structural identity. Both catalogs
+include self-play,
 both architecture screens, scale probes, confirmation, regression and
 spares. `families.reserve` blocks a family if any member was exposed.
 It draws each eligible family once in seeded order and alternates the

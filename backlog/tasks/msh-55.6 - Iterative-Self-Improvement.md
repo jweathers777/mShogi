@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-11T00:20:00Z'
+updated_date: '2026-12-11T00:35:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -221,6 +221,8 @@ msh556-s1-screen-r0 completed 256 equal-time pairs at 60+0.6 against F1 on six I
 Stage 2 volume attribution, declared after round 0 and before any further screen result. If A2-classical wins stage 1, keep its required carry-over in the adaptive stage 2 screen. Comparing that carry-over to A2/F1-8M changes both volume and supplier. For the section 7 volume contrast, the existing A2/F1-1M model will play F1 on the first 64 stage 2 families already played by A2/F1-8M. Run this fixed attribution block only if at least 64 of the 1,500 pairs remain after the complete adaptive screen and its cost fits the Chess cap. The adaptive screen has first use of its full allocation. The diagnostic has no selection, gate or promotion role. If it does not fit, report the confounding and missing comparison. Handoff on codex/msh-55.6-stages. Stage 1 round 1 and both coupling probes continue.
 
 msh556-s1-scale85-a and msh556-s1-scale115-a completed indexes 0..64 against F1 at 60+0.6, one Iowa C3-4 with two slots each, image a5c088dc. Both VMs were deleted. The 0.85 and 1.15 allocations cost $0.652 (3.094 VM-h) and $0.694 (3.295 VM-h). These were scheduling slices. Each scale decision uses all 384 pairs. The -b jobs are playing indexes 64..384 and screen-r1 is active. About $6.03 accrued including prior Chess work and builds. At the proposal pair rate the remaining commitments are about $6.52 for the probes and $2.85 for the second screen block. If all four survive, the last screen block costs no more than about $2.90. Chess stages 0–2 are forecast below $59 against $63. Evidence under stages-v1/jobs and stages-v1/matches for each job and series. Handoff on codex/msh-55.6-stages. Verify the three running jobs and aggregate only complete decisions.
+
+Handoff on codex/msh-55.6-stages. Stage 2 now has the gate-1 arithmetic for its eventual complete screen. It aligns opening families for paired contrasts, excludes the carried 1M model from the strongest fresh candidate, and reports the predeclared volume diagnostic separately. All 50 learning tests passed. Stage 1 round 2 and both scale remainders are still playing.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

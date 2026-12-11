@@ -69,6 +69,27 @@ class StageTests(unittest.TestCase):
         self.assertEqual(stages.prefix_work(header, rows, 'positions', 2), (2, 70, 7, 10, True))
         self.assertEqual(stages.prefix_work(header, rows, 'nodes', 100), (5, 90, 9, 11, False))
 
+    def test_gate_compares_new_candidates_and_uses_only_common_families(self):
+        def rows(value, count):
+            return [dict(family=str(i), source=('human', 'legal')[i % 2], pair_score=value)
+                    for i in range(count)]
+
+        first = dict(tables={'carry': rows(.5, 64), 'middle': rows(.75, 64), 'deep': rows(.25, 64)})
+        final = dict(tables={'carry': rows(.5, 128), 'middle': rows(.75, 128)},
+                     settings=dict(candidates=['carry', 'middle', 'deep']), finished=True,
+                     common_scores=dict(carry=.5, middle=.75), leader='middle')
+        outcome = stages.gate_evidence([first, final], 'carry', {'budget': ['middle', 'deep']})
+        self.assertTrue(outcome['above_f1_by_two_se'])
+        self.assertTrue(outcome['gain_above_one_se'])
+        self.assertEqual(outcome['gain_against_carry']['pairs'], 128)
+        self.assertEqual(outcome['contrasts']['budget']['pairs'], 64)
+
+        final.update(tables={'carry': rows(.75, 128), 'middle': rows(.5, 128)},
+                     common_scores=dict(carry=.75, middle=.5), leader='carry')
+        outcome = stages.gate_evidence([final], 'carry', {})
+        self.assertEqual(outcome['best_stage2'], 'middle')
+        self.assertFalse(outcome['meets_stage3_condition'])
+
     def test_archived_partitions_cannot_be_mixed(self):
         with tempfile.TemporaryDirectory() as output:
             shard = str(FIXTURE / 'selfplay.shard')

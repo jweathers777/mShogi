@@ -8,7 +8,7 @@ import sys
 from tools.experiments.core import digest, encode
 from tools.experiments.gcp import GCSStore
 from tools.learning import assets, stack, template
-from tools.learning.campaign import families, jobs, objects, operations
+from tools.learning.campaign import estimate, families, jobs, objects, operations, screen
 from . import msh555, msh556, msh556_leaves
 
 STORE = msh555.ROOT + '/sources/self-improvement-556-stages-v1'
@@ -485,10 +485,66 @@ def register_candidates(store, cfg, work, index):
     return objects.save(store, f"candidates/{cfg['stage']}.json", players)
 
 
+def paired_prefix(left, right):
+    """Compare only the families that both arms played before either stopped."""
+    common = min(len(left), len(right))
+    left, right = left[:common], right[:common]
+    by_left, by_right = estimate.by_source(left), estimate.by_source(right)
+    return dict(estimate.paired(left, right),
+                sources={name: estimate.paired(rows, by_right[name])
+                         for name, rows in by_left.items()})
+
+
+def gate_evidence(rounds, carry, comparisons, volume=None):
+    """Doc-2 section 10 evidence. A subsequent tranche still requires John's decision."""
+    last = rounds[-1]
+    if not last['finished']:
+        raise ValueError('the stage 2 screen is still in progress')
+    tables = {}
+    for state in rounds:
+        tables.update(state['tables'])
+    # Exclude the carried 1M model from the absolute stage-2 test. The last
+    # round always includes the strongest remaining newly fitted candidate.
+    names = [name for name in last['settings']['candidates']
+             if name != carry and name in last['common_scores']]
+    best = max(names, key=last['common_scores'].__getitem__)
+    score = estimate.stratified(tables[best], balanced=False)
+    gain = paired_prefix(tables[best], tables[carry])
+    absolute = score['score'] - 0.5 > 2 * score['se']
+    improved = gain['mean'] > gain['se']
+    contrasts = {}
+    if volume is not None:
+        tables['volume-1M'] = volume
+    for label, (left, right) in comparisons.items():
+        contrasts[label] = dict(left=left, right=right, **paired_prefix(tables[left], tables[right]))
+    return dict(screen_leader=last['leader'], best_stage2=best, carry=carry,
+                score_against_f1=score, gain_against_carry=gain,
+                above_f1_by_two_se=absolute, gain_above_one_se=improved,
+                meets_stage3_condition=absolute or improved, contrasts=contrasts)
+
+
+def gate_one(store, cfg, work, index):
+    operations.single(cfg)
+    last = objects.fetch(store, cfg['final_round'])
+    rounds = [objects.get(store, screen.key(last['settings'], i)) for i in range(last['round'])]
+    volume = None
+    if cfg.get('volume_diagnostic'):
+        diagnostic = objects.fetch(store, cfg['volume_diagnostic'])
+        for key in ('bank', 'clock', 'slots', 'image', 'opponent'):
+            if diagnostic['settings'][key] != last['settings'][key]:
+                raise ValueError(f'volume comparison differs in {key}')
+        (name,) = diagnostic['settings']['candidates']
+        volume = diagnostic['tables'][name]
+        if len(volume) != 64:
+            raise ValueError('the volume attribution needs its declared 64 families')
+    report = gate_evidence([*rounds, last], cfg['carry'], cfg['comparisons'], volume)
+    return objects.save(store, 'gates/stage2.json', dict(report, settings=cfg))
+
+
 OPERATIONS = dict(stack.OPERATIONS, **operations.standard(sys.modules[__name__]),
                   reserve=reserve, convert=convert, dataset_audit=dataset_audit, noise=noise,
                   register_candidates=register_candidates, dataset_overlap=dataset_overlap,
-                  archived_noise=archived_noise)
+                  archived_noise=archived_noise, gate_one=gate_one)
 
 
 if __name__ == '__main__':

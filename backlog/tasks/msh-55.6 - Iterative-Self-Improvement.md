@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-11T17:42:00Z'
+updated_date: '2026-12-11T17:55:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -267,6 +267,8 @@ Deep generation msh556-s2-deep-00000 at f8381ab completed 16,384 games, 34.829B 
 Shallow extension msh556-s2-shallow-00032 at f8381ab completed on four C3-4s, US$1.0768, all deleted. Together with the first 32 shards this supplies 268 contiguous shards, 548,864 completed games, 31,304,376 raw positions, 52,149,933 searches and 64,649,079,056 nodes at 4.31M nodes/s, no unfinished games. Total shallow generation cost US$1.2393. Durable f1-1250-v2/shard-00000.bin through 00267. Handoff on codex/msh-55.6-stages: use the actual middle 8M node total for truncation. If 64.649B nodes prove insufficient, resume at shard 268/game 548864, about US$0.005 per further shard. Existing middle and classical extensions had about US$0.69 accrued at 17:05 UTC. The seven-shard deep extension and two pending diagnostics have total budgets up to US$0.56. About US$30.78 accrued overall. The gate-1 estimate remains US$53–60.3, with US$63 Chess and US$80 total.
 
 Deep extension msh556-s2-deep-00008 at f8381ab completed on five C3-4s, US$0.5066, all deleted. The full 15-shard deep stream has 30,720 completed games, 2,093,249 raw positions, 3,355,086 searches and 65,340,702,120 nodes at 4.09M nodes/s. No unfinished game. Total deep generation US$1.0273. Durable f1-20000-v2/shard-00000.bin through 00014. At 17:42 UTC about US$31.81 accrued, including US$1.21 on the active classical and middle streams. Their remaining forecast is about US$2.5 at the earlier conservative budgets. The next unit after the 8M middle cutoff is the deep structural audit, about US$0.05 on one C3-4 using the measured prior 1M audit. Gate-1 estimate US$53–60.3, Chess US$63 and tranche US$80. Handoff on codex/msh-55.6-stages: fit only the exact matched prefix; resume at shard 15/game 30720 if more work is needed.
+
+Deep label diagnostic msh556-s2-deep-noise at f8381ab repeated 127 finite labels at 131,072 nodes, using the same evaluator on the original histories. Mean absolute difference 15.24 cp, signed −8.00 cp. One C3-4 cost US$0.0063 and was deleted. Durable datasets/f1-20000-v2/label-noise.json. At 17:50 UTC about US$31.90 accrued including US$1.30 on active generation and the queued shallow diagnostic. The next classical 8M identity and whole-game-work audit on one C3-4 has a US$0.15 allowance. Its 64 packed shards contain about 8.1M rows or 0.3 GB. The completed 1M audit needed under two VM minutes. Linear scaling plus startup fits the 12 GiB worker and six-hour limit. The current gate-1 forecast is US$53–60.3, with US$63 Chess and US$80 total approved. Handoff on codex/msh-55.6-stages: audit the contiguous classical shards after the measured yield reaches 8M, then benchmark 8M middle training when its prefix is ready.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

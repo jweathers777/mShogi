@@ -4,23 +4,23 @@ title: Learned Evaluation Search Coupling
 status: To Do
 assignee: []
 created_date: '2026-12-11T03:49:00Z'
-updated_date: '2026-12-11T05:49:00Z'
+updated_date: '2026-12-11T10:08:00Z'
 labels:
   - model:large
   - effort:high
 dependencies: []
 references:
   - >-
-    gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/clocks/scale-85.json
+    gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/clocks/scale-85-v2.json
   - >-
-    gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/clocks/scale-115.json
+    gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/clocks/scale-115-v2.json
 ordinal: 293000
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Measure how the Chess learned evaluator score scale and search margins interact. In MSH-55.6, the 0.85× F1 probe scored −12.7 Elo (95% interval −26.8 to +1.4) and the 1.15× probe scored +4.1 Elo (−9.5 to +17.6). Each played F1 on the same 384 development families. Doc-2 section 5 calls for a separate experiment when the estimated change is about 10 Elo.
+Measure how the Chess learned evaluator score scale and search margins interact. On the corrected MSH-55.6 development bank, 0.85× F1 scored −12.2 Elo (95% interval −26.2 to +1.7) and 1.15× F1 scored +5.9 Elo (−7.4 to +19.2). Each played F1 on the same 384 families. Doc-2 section 5 calls for a separate experiment when the estimated change is about 10 Elo.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

@@ -37,6 +37,10 @@ DECISIONS = [
          sha256='1f4ddd360f1b0a93b762184951a5163e314f0cdcce2066141cc9849b860ca2b1'),
     dict(kind='screen', key='screen/msh556-s1-screen/round-2.json',
          sha256='ae6c9ba5026db155974b8407b871fdeaaf276c216af34eb10b2c389ac63bcc1c'),
+    dict(kind='clock', key='clocks/scale-85-v2.json', rule='scale-85-v2',
+         sha256='bfb1850e2d10c184017f640eeff377a0451bbcd3830198aecf923064d9017454'),
+    dict(kind='clock', key='clocks/scale-115-v2.json', rule='scale-115-v2',
+         sha256='dc28a03d5d2048a33828cb3f2f136473c16af1cb4c70408a304af48f1fdf35d0'),
 ]
 
 

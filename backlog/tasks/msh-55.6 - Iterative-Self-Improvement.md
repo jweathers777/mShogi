@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-10T23:59:00Z'
+updated_date: '2026-12-11T00:20:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -219,6 +219,8 @@ msh556-s1-classical-noise at bbd16fb ran archived_noise on one Iowa C3-4. It rec
 msh556-s1-screen-r0 completed 256 equal-time pairs at 60+0.6 against F1 on six Iowa C3-4s. All six VMs were deleted. Cost $2.777 for 13.179 VM-hours. The shared screen-result operation from 1f86473 verified all 64 common families on the local macOS controller while Batch CPUs were occupied. A0 and A1 scored 35.16% each, A2 33.20%, A2-classical 37.50%. Their paired deficits to A2-classical are respectively 2.34 ± 4.04, 2.34 ± 4.58 and 4.30 ± 4.26 percentage points (one standard error). All four continue under section 8. Source rows, intervals and decisions are in screen/msh556-s1-screen/round-0.json. Local command python -m tools.learning.campaigns.msh556_stages --manifest STORE/jobs/msh556-s1-screen-r0-result/settings.json --sha256 68f2b953ca050e6148788538d698a501f771ff0bd4bce0438016bc4862b3f9ad. STORE is the stages-v1 learning source. Round 1 plays indexes 64..128, 256 pairs on eight C3-4s, 32 pairs/VM at two slots and about 1.65 h each from round 0, under 6 h. Forecast $2.78 or $2.90 at the proposal rate. About $5.25 accrued including builds and previous Chess work. Other active probe commitments have about $7.35 to run. The full forecast is below $59 against $63. Checkpoint e4a89bd passed rustfmt, Clippy, 1,209 Rust tests, 49 learning tests, Backlog doctor and Linux/macOS/Windows CI. Ten existing Rust tests were ignored. Handoff on codex/msh-55.6-stages. Run round 1 and replay each stored decision.
 
 Stage 2 volume attribution, declared after round 0 and before any further screen result. If A2-classical wins stage 1, keep its required carry-over in the adaptive stage 2 screen. Comparing that carry-over to A2/F1-8M changes both volume and supplier. For the section 7 volume contrast, the existing A2/F1-1M model will play F1 on the first 64 stage 2 families already played by A2/F1-8M. Run this fixed attribution block only if at least 64 of the 1,500 pairs remain after the complete adaptive screen and its cost fits the Chess cap. The adaptive screen has first use of its full allocation. The diagnostic has no selection, gate or promotion role. If it does not fit, report the confounding and missing comparison. Handoff on codex/msh-55.6-stages. Stage 1 round 1 and both coupling probes continue.
+
+msh556-s1-scale85-a and msh556-s1-scale115-a completed indexes 0..64 against F1 at 60+0.6, one Iowa C3-4 with two slots each, image a5c088dc. Both VMs were deleted. The 0.85 and 1.15 allocations cost $0.652 (3.094 VM-h) and $0.694 (3.295 VM-h). These were scheduling slices. Each scale decision uses all 384 pairs. The -b jobs are playing indexes 64..384 and screen-r1 is active. About $6.03 accrued including prior Chess work and builds. At the proposal pair rate the remaining commitments are about $6.52 for the probes and $2.85 for the second screen block. If all four survive, the last screen block costs no more than about $2.90. Chess stages 0–2 are forecast below $59 against $63. Evidence under stages-v1/jobs and stages-v1/matches for each job and series. Handoff on codex/msh-55.6-stages. Verify the three running jobs and aggregate only complete decisions.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

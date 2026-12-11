@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-11T03:49:00Z'
+updated_date: '2026-12-11T05:50:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -225,6 +225,8 @@ msh556-s1-scale85-a and msh556-s1-scale115-a completed indexes 0..64 against F1 
 Handoff on codex/msh-55.6-stages. Stage 2 now has the gate-1 arithmetic for its eventual complete screen. It aligns opening families for paired contrasts, excludes the carried 1M model from the strongest fresh candidate, and reports the predeclared volume diagnostic separately. All 50 learning tests passed. Stage 1 round 2 and both scale remainders are still playing.
 
 The 0.85× probe against F1 finished all 384 pairs at 60+0.6. It scored 166/408/194 W/D/L, 48.18% (stratified 95% 46.15–50.21), −12.67 Elo [−26.81,+1.43]. Human openings scored 48.96%, legal openings 47.40%. All pairs scored with no clock flags. The result meets the doc-2 section 5 point-estimate trigger. MSH-308 (Learned Evaluation Search Coupling) records the separate study. msh556-s1-scale85-b, image a5c088dc, C3-4 two slots, completed the final 320 pairs in 15.835 VM-hours ($3.337), all five VMs deleted. Full probe $3.988. The shared clock-result worker on the Mac wrote clocks/scale-85.json. Reproduce from jobs/msh556-s1-scale85-result/settings.json. The Stage 1 fit loss by optimizer step is under runs/MSH-55.6/stages-v1/reports/s1-learning-curves.json. At 03:48 UTC about $11.82 had accrued including previous Chess work and builds. Remaining active work is about $1.90 for 1.15× and $1.41 for screen round 1. A third full architecture block would cost $2.90. Chess is forecast below $59 through stage 2 against the $63 cap. Handoff on codex/msh-55.6-stages. Await the remaining probe and screen; keep production settings and the F1 default.
+
+The 1.15× probe against F1 finished all 384 pairs at 60+0.6. It scored 173/431/164 W/D/L, 50.59% (stratified 95% 48.63–52.54), +4.07 Elo [−9.48,+17.64]. Human openings scored 50.39%, legal openings 50.78%. All pairs scored with no clock flags. msh556-s1-scale115-b at 7c41067 completed the last 320 pairs on C3-4s with two slots in 19.407 VM-hours ($4.089), all seven VMs deleted. Full probe $4.783. Both probes and the first screen decision replayed from the durable source. Command for each local reducer is under jobs/msh556-s1-scale{85,115}-result/settings.json, results in clocks/scale-{85,115}.json. The five pinned image build commands and costs are in runs/MSH-55.6/stages-v1/reports/s1-builds.json. About $15.03 accrued including previous Chess work and builds. Screen round 1 has about $0.55 left; a full last architecture block costs up to $2.90. Chess is forecast below $59 through stage 2 against $63. Handoff on codex/msh-55.6-stages. Await round 1 and follow its 64-pair drop rule. MSH-308 holds both independent probe results.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

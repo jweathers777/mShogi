@@ -30,6 +30,8 @@ DECISIONS = [
          sha256='9f59add3cf5f9a85f4261d06c4611093959723ae9e81b195d565baa84a6c2e09'),
     dict(kind='clock', key='clocks/scale-85.json', rule='scale-85',
          sha256='c28f6ecb77610eacbd01559712a7bf4639399ece29ad4ada87c40fd611dcd9fe'),
+    dict(kind='clock', key='clocks/scale-115.json', rule='scale-115',
+         sha256='0d738dbc8d25021507b9c1c9e7a76170a62aa657bc32cae522d65181f19b211f'),
 ]
 
 

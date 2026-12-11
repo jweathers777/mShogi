@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-11T15:29:00Z'
+updated_date: '2026-12-11T15:42:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -255,6 +255,8 @@ Corrected second block msh556-s1v2-screen-r1 at 1f86473 completed 256 pairs on e
 Corrected stage 1 complete. Final block msh556-s1v2-screen-r2 at 1f86473 (eight C3-4s, 13.172 VM-hours, US$2.7753, all VMs deleted) measured all four on 192 common families. A0 63/165/156 W/D/L, 37.89%; A1 68/141/175, 36.07%; A2 62/151/171, 35.81%; A2-classical 58/153/173, 35.03%. A0 leads and carries corrected 40331678 to the new 384-family stage-2 bank. Its paired advantages are 1.82 ± 2.45, 2.08 ± 2.16 and 2.86 ± 2.21 percentage points (SE). None beat F1. No A2-only arms apply. Durable decision screen/msh556-s1v2-screen/round-2.json; runs/MSH-55.6/stages-v1/reports/s1v2-batch-summary.json gives each command, machine, cost and GCS path. All US$27.4004 C3 plus US$0.1597 conservatively estimated builds and US$0.55 prior = US$28.11 Chess. No active VM. Current GPU quota remains 0; CPU quota 32. Stage 2 projects US$5–7 data, US$4–6 fitting and up to US$19.19 for 1,500 pairs, about US$53–60.3 through gate 1. This fits Chess US$63 and tranche US$80.
 
 Stage 2 generation feasibility on codex/msh-55.6-stages: use repaired openings, unchanged seed 55603, 2,048 games per task and default 512-ply cap. Corrected 1M produced 8.355B nodes and 1,035,257 positions over eight shards at 4.24M nodes/s, no unfinished games. All new batches run tools.learning.campaigns.msh556_stages submit, image f8381ab, c3-standard-4. msh556-s2-middle-00008 extends the same F1 5k stream from shard 8/game 16384 by 54 shards (~56.4B nodes, 6.99M positions, ~8 min/task even at half measured throughput; US$2). msh556-s2-deep-00000 starts 8 F1 20k shards (~33.4B nodes, ~33 min/task at half rate; US$1.20), msh556-s2-shallow-00000 starts 32 F1 1,250-node shards (~8.4B, ~2 min/task; US$0.50), and msh556-s2-classical-00000 starts 8 classical 5k shards (~8.4B, ~8 min/task; US$0.50). All fit 6 h per task; recompute further needs from actual nodes and retained positions. The initial units total up to US$4.20 of the US$34.89 still available. Next fit A0 on the 8M middle, matched-node deep and shallow, classical 8M and an F1-initialized middle; play the 1M carry on the same fresh stage-2 families. No formal run or later stage authorized.
+
+Stage 2 classical generation msh556-s2-classical-00000 at f8381ab completed 16,384 games, 8.162B nodes, 1,657,247 searches and 1,013,020 positions at 2.76M nodes/s. No unfinished games. Eight C3-4s cost US$0.2177 and all were deleted. Durable datasets/classical-5000-v2/shard-00000.bin through 00007. Handoff on codex/msh-55.6-stages. Extend from shard 8/game 16384 by 56 shards of 2,048 games to reach the 8M prefix. Measured yield 126,628 positions/shard and about 6.2 compute minutes/shard; even half throughput fits the six-hour limit. Allow US$1.65 (56/8 times US$0.2177 plus margin). Rerun the same first 64 games for the fixed 131,072-node label-noise sample on one C3-4, about US$0.03. Accrued about US$28.50 including US$0.17 in active nonclassical jobs. Their full budgets total US$3.70. Next useful unit US$1.68. Gate 1 remains within the US$53–60.3 forecast, vs US$63 Chess and US$80 total.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

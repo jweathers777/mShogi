@@ -28,6 +28,8 @@ RULES = dict(confirmation=lambda score, se: 'pass' if score >= 0.515 else 'stop'
 DECISIONS = [
     dict(kind='screen', key='screen/msh556-s1-screen/round-0.json',
          sha256='9f59add3cf5f9a85f4261d06c4611093959723ae9e81b195d565baa84a6c2e09'),
+    dict(kind='clock', key='clocks/scale-85.json', rule='scale-85',
+         sha256='c28f6ecb77610eacbd01559712a7bf4639399ece29ad4ada87c40fd611dcd9fe'),
 ]
 
 

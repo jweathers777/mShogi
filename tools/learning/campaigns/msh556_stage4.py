@@ -7,7 +7,7 @@ from tools.experiments.core import digest
 from tools.experiments.gcp import GCSStore
 from tools.learning import assets, stack
 from tools.learning.campaign import estimate, families, jobs, matches, objects, operations
-from . import msh555, msh556_leaves, msh556_stage3 as scale3, msh556_stages
+from . import msh555, msh556_stage3 as scale3, msh556_stages
 
 STORE = msh556_stages.STORE
 EVIDENCE = msh556_stages.EVIDENCE
@@ -31,23 +31,15 @@ def path_protection(store, cfg, work, index):
     import numpy as np
     from tools.learning import shards
     operations.single(cfg)
-    previous = GCSStore(msh556_leaves.STORE)
-    formal = objects.get(previous, 'formal/catalog.json.gz')['qualification']
-    protected = list(formal)
-    for name in ('reservation.json', 'reservation-v2.json'):
-        for role, ref in objects.get(store, name)['banks'].items():
-            if role != 'selfplay':
-                protected.extend(objects.fetch(store, ref))
     stage3_audit = objects.fetch(store, cfg['stage3_bank_audit'])
-    stage3 = objects.fetch(store, stage3_audit['bank'])
-    prior, candidates, _, _ = scale3.opening_history(store, [stage3_audit['bank']])
-    families.annotate(protected + stage3)
-    families.link(prior + candidates, protected + stage3)
-    old = {r['family'] for r in protected}
-    new = {r['family'] for r in stage3}
-    if old & new or len(new) != 256 or len(formal) != 3200:
+    stage3 = stage3_audit['bank']
+    prior, candidates, _, roles = scale3.opening_history(store, [stage3])
+    new = {r['family'] for r in roles[stage3['key']]}
+    old = {r['family'] for name, rows in roles.items() if name != stage3['key'] for r in rows}
+    if old & new or len(new) != 256 or len(roles['formal']) != 3200:
         raise ValueError('incorrect protected family identities')
     paths, new_paths = set(), set()
+    linked = {}
     targets = old | new
     members = [r for r in prior + candidates if r['family'] in targets]
     for row, positions in msh556_stages.path_inputs(members):
@@ -56,12 +48,17 @@ def path_protection(store, cfg, work, index):
                        result_to_move=0.5, teacher_cp=0, ply=0), 0, 0) for inputs in positions)
         keys.update(shards.keys(np.frombuffer(raw, shards.CHESS)).tolist())
         paths.update(keys)
+        linked.setdefault(row['family'], set()).update(k.hex() for k in keys)
         if row['family'] in new:
             new_paths.update(keys)
     if len(new_paths) != stage3_audit['selected_family_path_identities']:
         raise ValueError('Stage 3 linked-family path identities differ')
+    membership = objects.save(store, 'banks/stage4-protection-members.json.gz', dict(
+        roles={name: [dict(id=r['id'], family=r['family']) for r in rows] for name, rows in roles.items()},
+        paths={family: sorted(keys) for family, keys in linked.items()}))
     return objects.save(store, 'banks/stage4-training-protection.json', dict(
-        stage3_bank=stage3_audit['bank'], formal_entries=len(formal), previous_families=len(old),
+        stage3_bank=stage3, formal_entries=len(roles['formal']), previous_families=len(old), membership=membership,
+        roles={name: len(rows) for name, rows in roles.items()},
         stage3_families=len(new), all_path_keys=len(paths), stage3_path_keys=len(new_paths),
         all_paths=save_bytes(store, 'banks/stage4-protection.bin', b''.join(sorted(paths))),
         stage3_paths=save_bytes(store, 'banks/stage3-protection.bin', b''.join(sorted(new_paths)))))
@@ -253,11 +250,19 @@ def learning_curves(store, cfg, work, index):
                         reports=cfg['reports'], curves=curves, common_evaluation='integer template centipawns'))
 
 
-def fixed_match(store, cfg, work, index):
+def fixed_protocol(store, cfg):
+    bank = objects.get(store, 'banks/stage4-audit.json')['bank']
+    players = dict(objects.get(store, 'candidates/stage4.json'), F1=dict(model=stack.F1))
     if (cfg['candidates'] != ['carry', 'matched', 'full'] or cfg['opponent'] != 'F1'
             or cfg['clock'] != '60+0.6' or cfg.get('nodes') or cfg['slots'] != 2 or cfg['tasks'] != 8
-            or cfg['first'] not in (0, 64, 128) or cfg['end'] != cfg['first'] + 64):
-        raise ValueError('incorrect fixed Stage 4 block')
+            or cfg['first'] not in (0, 64, 128) or cfg['end'] != cfg['first'] + 64
+            or cfg['series'] != 'msh556-s4-fixed' or cfg['bank'] != bank or cfg['players'] != players):
+        raise ValueError('incorrect fixed Stage 4 block or registered identities')
+    return {k: cfg[k] for k in ('series', 'bank', 'players', 'opponent', 'candidates', 'clock', 'slots', 'image')}
+
+
+def fixed_match(store, cfg, work, index):
+    fixed_protocol(store, cfg)
     return matches.run(store, GCSStore(EVIDENCE), cfg, work, index)
 
 
@@ -266,10 +271,11 @@ def fixed_result(store, cfg, work, index):
     run = objects.fetch(store, cfg['match'])
     if run['operation'] != 'fixed_match':
         raise ValueError('expected a Stage 4 fixed block')
+    protocol = fixed_protocol(store, run)
     evidence = GCSStore(EVIDENCE)
     tables = {n: matches.read(store, evidence, run, n) for n in run['candidates']}
     return objects.save(store, f"fixed/stage4/block-{run['first'] // 64}.json.gz",
-                        dict(settings=cfg['match'], first=run['first'], end=run['end'], tables=tables))
+                        dict(settings=cfg['match'], protocol=protocol, first=run['first'], end=run['end'], tables=tables))
 
 
 def fixed_evidence(blocks):
@@ -278,6 +284,8 @@ def fixed_evidence(blocks):
     if len(blocks) != 3:
         raise ValueError('all three planned blocks are required')
     for i, block in enumerate(blocks):
+        if block['protocol'] != blocks[0]['protocol']:
+            raise ValueError('fixed blocks have different experimental settings')
         if (block['first'], block['end']) != (64 * i, 64 * (i + 1)) or set(block['tables']) != set(names):
             raise ValueError('fixed blocks are missing or out of order')
         for name in names:
@@ -291,6 +299,8 @@ def fixed_evidence(blocks):
             raise ValueError('the three arms require aligned families')
         if all(r['pair_score'] is not None for r in rows):
             common.append(i)
+    if any(len({r['configuration_sha256'] for r in rows}) != 1 for rows in tables.values()):
+        raise ValueError('an arm used different match configurations across blocks')
     reference = tables['carry']
     if (len({r['family'] for r in reference}) != 192
             or [estimate.source(r) for r in reference] != ['human', 'legal'] * 96):

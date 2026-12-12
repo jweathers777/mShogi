@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T21:12:00Z'
+updated_date: '2026-12-12T21:19:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -380,6 +380,8 @@ Checkpoint on codex/msh-55.6-stage4. The trainer reproduces three Stage 3 fixtur
 Build 6bdd8c04 on be6695a produced eca379e2, US$0.0064. Handoff on codex/msh-55.6-stage4. At 21:08 UTC US$0.1667 accrued including US$0.1506 on eight active generator VMs. Next run msh556-s4-protect on one C3-8 for complete linked opening paths, alongside msh556-s4-panel on one C3-4 for the frozen common held rows. Protection uses the Stage 3 catalog merge and the actual formal and held bank identities, about 2.24M earlier identities. The earlier more expensive bank operation finished in nine minutes on C3-4. Budget US$0.12. Panel selection reads early ordered 64M shards and collects 16,384 distinct held boards without search or game clocks, comfortably under six hours and 12 GiB; budget US$0.02. Both jobs use the six-hour limit. With generation budgeted at US$3.50 in total, the stage remains at US$13–18 of US$20. Next verify these two assets and the generated rows before the 128M audit.
 
 Checkpoint on codex/msh-55.6-stage4. Fixed block and three-arm reduction tests now cover the full 576-pair allocation, identical common-family subsets for all three contrasts, and the positive lower-bound primary recommendation. All 61 learning tests passed locally. The fit checks that the common held panel is in the actual 128M validation-key table used to exclude every matching training row. The documentation gives the exact optimizer cursor/resume and family-protection method. Next Cloud Build for registration, fit, native common curves and matches: pinned Python overlay, under one minute and US$0.03. At 21:12 UTC accrued US$0.2708, including US$0.2546 across eight active generation VMs. The panel and protection jobs are queued at US$0. Forecast remains US$13–18 of US$20. Run the independent diff review, then verify the completed dataset, panel, opening bank and preflight.
+
+Fresh review identified three gaps before the corpus audit or any match: cross-block player/bank bindings, older held roles in the additional all-ply filter, and identification of any retrospective hits in the frozen 64M subset. The corrected worker binds F1, all three registered exports, the canonical Stage 4 bank and the common series/settings. Historical protection now includes bootstrap held panels, first-campaign held banks and the 256 validation families, leaf held banks and every stages-held bank. The optional report records matched keys, original row indices, lines/games/plies and affected protected role indices without labels; all previous prefix bytes and formal reservations stay intact. The preliminary protect job was cancelled in queue, zero VMs/US$0. Build 0d8bc913 for the fixed measurement completed at US$0.0085. At 21:18 UTC accrued US$0.4576, including US$0.4330 on generation with 93/548 shards finished. Next corrected overlay is another measured sub-minute build, US$0.03. Stage 4 remains US$13–18 of US$20. Handoff on codex/msh-55.6-stage4: submit the corrected protection audit, then use its exact manifest for filtering and report all affected historical families before any later qualification decision.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

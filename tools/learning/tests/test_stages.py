@@ -187,8 +187,8 @@ class StageTests(unittest.TestCase):
             tables = {}
             for name, scores in [('carry', [0, .5]), ('matched', [.5, .5]), ('full', [1, .5])]:
                 tables[name] = [dict(i=i, family=str(i), opening=str(i), source=('human', 'legal')[i % 2],
-                                     scores=scores, pair_score=sum(scores) / 2) for i in range(offset, offset + 64)]
-            blocks.append(dict(first=offset, end=offset + 64, tables=tables))
+                                     scores=scores, pair_score=sum(scores) / 2, configuration_sha256=name) for i in range(offset, offset + 64)]
+            blocks.append(dict(first=offset, end=offset + 64, tables=tables, protocol={'clock': '60+0.6'}))
         with self.assertRaisesRegex(ValueError, 'three planned blocks'):
             stage4.fixed_evidence(blocks[:2])
         blocks[0]['tables']['matched'][0]['pair_score'] = None
@@ -197,6 +197,14 @@ class StageTests(unittest.TestCase):
         contrasts = result['contrasts']
         for name, expected in [('matched_minus_carry', .25), ('full_minus_matched', .25), ('full_minus_carry', .5)]:
             self.assertEqual((contrasts[name]['common'], contrasts[name]['gain']['score']), (191, expected))
+        blocks[2]['protocol']['clock'] = '10+0.1'
+        with self.assertRaisesRegex(ValueError, 'different experimental settings'):
+            stage4.fixed_evidence(blocks)
+        blocks[2]['protocol']['clock'] = '60+0.6'
+        blocks[2]['tables']['carry'][0]['configuration_sha256'] = 'another configuration'
+        with self.assertRaisesRegex(ValueError, 'different match configurations'):
+            stage4.fixed_evidence(blocks)
+        blocks[2]['tables']['carry'][0]['configuration_sha256'] = 'carry'
         blocks[-1]['tables']['carry'][0]['family'] = 'another'
         with self.assertRaisesRegex(ValueError, 'aligned'):
             stage4.fixed_evidence(blocks)

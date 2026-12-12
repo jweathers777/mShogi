@@ -77,29 +77,37 @@ def opening_history(store, additional_banks=()):
     blocked.update(key.hex() for key in stages.historical_held_inputs())
     blocked.update(earlier_study_keys(previous))
     prior_rows = list(formal)
+    held_roles = {'formal': formal}
+
+    def add(name, rows, held=True):
+        prior_rows.extend(rows)
+        if held:
+            held_roles[name] = rows
+
     for name in ('starts', 'qualification', 'development', 'exposed', 'performance'):
-        prior_rows.extend(original[name])
-    # These later bootstrap banks predate the first self-improvement catalog.
-    # Their roots are in the exposure ledger; replay their intermediate plies
-    # too, for the reverse check against new roots and eight-ply prefixes.
+        add('bootstrap/' + name, original[name], held=name != 'starts')
     bootstrap = GCSStore(msh555.STORE)
     for name in ('convergence-v1/fresh-openings-v2.json.gz', 'pv-ranking-v1/verified/bank-b.json.gz'):
-        prior_rows.extend(objects.get(bootstrap, name)['development'])
-    prior_rows.extend(objects.get(bootstrap, 'convergence-v1/move-panel.json'))
+        add(name + '/development', objects.get(bootstrap, name)['development'])
+    add('convergence-v1/move-panel', objects.get(bootstrap, 'convergence-v1/move-panel.json'))
     diagnostic = objects.get(bootstrap, 'pv-ranking-v1/verified/reservation.json')['panel']
-    prior_rows.extend(objects.fetch(bootstrap, diagnostic))
+    add('pv-ranking-v1/panel', objects.fetch(bootstrap, diagnostic))
     first = GCSStore(msh556.STORE)
     earlier = objects.fetch(first, prior['previous'])
-    for ref in [earlier['cohort'], *earlier['banks'].values()]:
-        prior_rows.extend(objects.fetch(first, ref))
+    cohort = objects.fetch(first, earlier['cohort'])
+    add('first/cohort', cohort, held=False)
+    held_roles['first/cohort-validation'] = [r for r in cohort if r['role'] == 'validation']
+    for name, ref in earlier['banks'].items():
+        add('first/' + name, objects.fetch(first, ref))
     for name in msh556_leaves.EXPOSURE:
         if name.startswith('banks/'):
-            prior_rows.extend(objects.get(previous, name))
+            add('leaves/' + name, objects.get(previous, name),
+                held=name not in ('banks/fresh.json.gz', 'banks/retained.json.gz'))
     for reservation in ('reservation.json', 'reservation-v2.json'):
-        for ref in objects.get(store, reservation)['banks'].values():
-            prior_rows.extend(objects.fetch(store, ref))
+        for name, ref in objects.get(store, reservation)['banks'].items():
+            add(reservation + '/' + name, objects.fetch(store, ref), held=name != 'selfplay')
     for ref in additional_banks:
-        prior_rows.extend(objects.fetch(store, ref))
+        add(ref['key'], objects.fetch(store, ref))
     # Preserve stored identities as well as the current linked family. A new
     # root must also avoid transpositions at intermediate plies of an old line.
     blocked.update(row[k] for row in prior_rows for k in ('family', 'root', 'prefix') if row.get(k))
@@ -114,7 +122,7 @@ def opening_history(store, additional_banks=()):
         siblings = [r for r in candidates if r['family'] in prior_families]
         prior_rows.extend(siblings)
         blocked.update(r[k] for r in siblings for k in ('family', 'root', 'prefix'))
-    return prior_rows, candidates, blocked, len(formal)
+    return prior_rows, candidates, blocked, held_roles
 
 
 def reserve(store, cfg, work, index):
@@ -124,7 +132,7 @@ def reserve(store, cfg, work, index):
     operations.single(cfg)
     name = cfg.get('bank_name', 'stage3')
     per_source = cfg.get('families_per_source', 128)
-    prior_rows, candidates, blocked, formal_count = opening_history(store, cfg.get('prior_banks', []))
+    prior_rows, candidates, blocked, held_roles = opening_history(store, cfg.get('prior_banks', []))
     prior_paths = {generate.input_key(inputs).hex()
                    for _, positions in stages.path_inputs(prior_rows) for inputs in positions}
     exposed = blocked | prior_paths
@@ -172,7 +180,7 @@ def reserve(store, cfg, work, index):
     return objects.save(store, f'banks/{name}-audit.json', dict(
         bank=bank, datasets=cfg['datasets'], training_audits=counts, prior_path_keys=len(prior_paths),
         prior_identities=len(blocked), prior_stage_catalogs=['reservation.json', 'reservation-v2.json'],
-        formal_catalog_entries=formal_count, historical_and_training_matches=0,
+        formal_catalog_entries=len(held_roles['formal']), historical_and_training_matches=0,
         selected_families=2 * per_source, human=per_source, legal=per_source, seed=stages.SEED,
         selected_plies=sum(len(r['moves']) for r in rows), selected_family_path_identities=len(used_paths),
         selected_family_roots_and_prefixes=len(used_roots)))

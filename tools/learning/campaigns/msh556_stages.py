@@ -441,6 +441,7 @@ def dataset_audit(store, cfg, work, index):
                 raise ValueError('additional protected input digest mismatch')
             return np.frombuffer(raw, dtype='V32')
         extra, stage3 = (packed(protection[name]) for name in ('all_paths', 'stage3_paths'))
+    retrospective = {}
     prior_path_hits = added_path_removed = stage3_prior_hits = 0
     historical_removed = current_removed = 0
     used, parts, headers, refs = 0, [], [], []
@@ -471,6 +472,11 @@ def dataset_audit(store, cfg, work, index):
             boundary = (int(remaining[prior_count - 1]) + 1
                         if 0 < prior_count <= len(remaining) else len(records) if prior_count else 0)
             prior_path_hits += int(matches[:boundary].sum())
+            for i in np.flatnonzero(matches[:boundary]):
+                identity = keys[i].tobytes().hex()
+                retrospective.setdefault(identity, []).append(dict(
+                    index=used + int(np.searchsorted(remaining, i)), line=int(records['line'][i]),
+                    game=int(records['game'][i]), ply=int(records['ply'][i])))
             if matches[:boundary].any():
                 stage3_prior_hits += int(np.isin(keys[:boundary][matches[:boundary]], stage3).sum())
             matches[:boundary] = False
@@ -522,8 +528,18 @@ def dataset_audit(store, cfg, work, index):
     if len(extra):
         if stage3_prior_hits:
             raise ValueError('the 64M carry contains a Stage 3 development path')
+        membership = objects.fetch(store, protection['membership'])
+        keys = set(retrospective)
+        affected = {family: sorted(keys.intersection(path)) for family, path in membership['paths'].items()
+                    if not keys.isdisjoint(path)}
+        role_rows = {name: [dict(row, index=i, keys=affected[row['family']]) for i, row in enumerate(rows)
+                            if row['family'] in affected] for name, rows in membership['roles'].items()}
+        prior_matches = objects.save(store, 'datasets/stage4-retrospective-paths.json.gz', dict(
+            prefix=previous['prefix'], rows=retrospective, roles_affected=role_rows,
+            membership=protection['membership']))
         result['additional_protection'] = dict(manifest=cfg['additional_protection'],
             prior_prefix_path_matches=prior_path_hits, prior_stage3_path_matches=stage3_prior_hits,
+            retrospective=prior_matches,
             additional_rows_removed=added_path_removed)
     if measure_work:
         result['work'] = dict(nodes=nodes, searches=searches, end_game=end_game,

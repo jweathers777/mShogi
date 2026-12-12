@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T21:07:00Z'
+updated_date: '2026-12-12T21:08:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -376,6 +376,8 @@ Stage 4 run feasibility on codex/msh-55.6-stage4. Build the small Python campaig
 Build 84a786d7 (f1c1571, Cloud Build default, US$0.0098) produced the e4c98ed0 generator overlay. At 21:02 UTC accrued US$0.0098, active US$0. Handoff on codex/msh-55.6-stage4: submit msh556-s4-gen-00549 on eight Iowa C3-4s. Shards 549–1096 cover 1,122,304 games from 1124352. Stage 3 measured 116,759 raw rows and 241M nodes per shard; 548 shards project 64.0M rows and 132.1B nodes at US$2.45, allow US$3.50. Each 2,048-game task needs about 55 s of search at 4.31M nodes/s, far below six hours. Frozen F1 carries the same seed, catalog, 1,250 nodes/move and six random plies. Reuse 112,492 eligible tail rows, then audit the exact prefix. Add only consecutive shards if required by actual eligible yield. Stage 4 forecast still US$13–18 of US$20, Chess US$61.16–66.16 of US$68.1594, combined US$63.70–68.70 of US$70.7008.
 
 Checkpoint on codex/msh-55.6-stage4. The trainer reproduces three Stage 3 fixture exports and held losses at the earlier horizon. The new fixture resumes after epoch one and at a mid-epoch update, then matches uninterrupted model, Adam tensors, final export and held loss. Local cost US$0. Freeze the common panel as the first 16,384 distinct mover-relative boards on held lines of the 64M stream, in packed row order, before the 128M fit. The common curves will evaluate the quantized exports for both trajectories on exactly those rows. Verify members of all Stage 3 development families during filtering and reserve all earlier roles. Next Cloud Build uses the identical pinned native image and runtime, about one minute and US$0.03. At 21:07 UTC US$0.1183 accrued, US$0.1086 on active generation; its whole unit is budgeted at US$3.50. Whole Stage 4 remains US$13–18 of US$20. Next run the small protection/panel operations, then the nested audit and the 24 GiB one-epoch preflight before the full fit.
+
+Build 6bdd8c04 on be6695a produced eca379e2, US$0.0064. Handoff on codex/msh-55.6-stage4. At 21:08 UTC US$0.1667 accrued including US$0.1506 on eight active generator VMs. Next run msh556-s4-protect on one C3-8 for complete linked opening paths, alongside msh556-s4-panel on one C3-4 for the frozen common held rows. Protection uses the Stage 3 catalog merge and the actual formal and held bank identities, about 2.24M earlier identities. The earlier more expensive bank operation finished in nine minutes on C3-4. Budget US$0.12. Panel selection reads early ordered 64M shards and collects 16,384 distinct held boards without search or game clocks, comfortably under six hours and 12 GiB; budget US$0.02. Both jobs use the six-hour limit. With generation budgeted at US$3.50 in total, the stage remains at US$13–18 of US$20. Next verify these two assets and the generated rows before the 128M audit.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T02:08:00Z'
+updated_date: '2026-12-12T02:12:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -310,6 +310,8 @@ Gate 1, awaiting John. Both doc-2 §10 numerical conditions hold: the 128-pair s
 Handoff on codex/msh-55.6-stages: Chess stages 1–2 are complete. Ask John whether to advance after the separate MSH-135.1 (Standard Shogi Learned-Evaluation Pilot) work. Recommend A0 at 1,250 nodes/move, with the next scale specified before generation: the winning arm already supplies 31,233,713 training positions, just 766,287 below 32M. Prefix continuation resumes at shallow shard 268/game 548864, reusing raw and filtered shards 0–267. F1 remains the bundled default and no formal game or later tranche started. Current accrued estimate US$42.05 (US$0.55 prior, US$0.1597 builds and US$41.3429 C3). Stage 2 alone cost US$13.9425. All 173 campaign VM lifecycles ended, US$0 active. The US$63 Chess and US$80 combined caps still apply to this tranche. The next paid Chess unit requires gate-1 approval and a measured Stage 3 scope. The original proposal allowed US$22–25 for T2; confirm the target and cost before spending.
 
 Run ledger with 61 Batch jobs, 13 local reductions and 8 Cloud Builds: gs://mshogi-experiments-216675633801/runs/MSH-55.6/stages-v1/reports/chess-stages-ledger.md. The same directory holds s1-batch-summary.json, s1v2-batch-summary.json, s2-batch-summary.json, s1v2-builds.json and the three learning curves. Each ledger gives commands, machines, results, estimated costs and evidence paths. Durable authority for the corrected Stage 1 and final Stage 2 decisions: gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/screen/msh556-s1v2-screen/round-2.json and gates/stage2.json in the same store. CI on the review commit 137805b: https://github.com/jweathers777/mShogi/actions/runs/48849979008 (learning, macOS/Linux/Windows), https://github.com/jweathers777/mShogi/actions/runs/48849978960 (Rust). AC 1 has development approval; formal approval for this campaign remains open. Formal strength (AC 3) and regression (AC 4) remain open. ACs 2, 5 and 6 retain their evidence. Related tasks are MSH-307 (Retire the format-1 Chess dataset generator) and MSH-308 (Learned Evaluation Search Coupling).
+
+Integration checks on codex/msh-55.6-stages, with origin/main merged. `python3 tools/checks.py run --base origin/main` passed formatting, Clippy and all 1,209 enabled Rust tests (10 existing ignored). The full learning suite passed all 54 tests. All 12 durable decision digests and their reductions replayed, and the gate values and all final GCS ledgers passed readback. `backlog doctor` and `git diff --check` passed. The two linked CI workflows passed on the review commit; the only later Python changes add the two checked Stage 2 decision references. No new formal or product qualification ran. Next task is John's gate-1 decision, with the separate Standard Shogi S1 pilot and revised scaling target accounted for. The audited candidate, costs and exact shallow resume point are above.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

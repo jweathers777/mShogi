@@ -19,6 +19,7 @@ struct Request<D: Dialect> {
     controls: Controls,
     generation: u64,
     hash: usize,
+    model: D::Model,
     stop: AtomicBool,
     started: Instant,
 }
@@ -61,11 +62,14 @@ fn search<D: Dialect>(
         fresh = Searcher::new(request.hash);
         &mut fresh
     };
-    D::search(
+    D::search_with_evaluator(
         &position.game,
         request.controls.limits,
         timing.remaining(),
         engine,
+        (D::evaluator(&request.model), |p| {
+            D::configure(&request.model, p)
+        }),
         || request.stop.load(Ordering::Acquire),
     )
 }
@@ -126,12 +130,14 @@ impl<D: Dialect> Worker<D> {
         controls: Controls,
         generation: u64,
         hash: usize,
+        model: D::Model,
     ) {
         let request = Arc::new(Request {
             position,
             controls,
             generation,
             hash,
+            model,
             stop: AtomicBool::new(false),
             started: Instant::now(),
         });
@@ -195,6 +201,7 @@ mod tests {
             .unwrap(),
             generation: 0,
             hash: 1,
+            model: None,
             stop: AtomicBool::new(true),
             started: Instant::now(),
         };

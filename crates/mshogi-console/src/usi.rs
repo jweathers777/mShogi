@@ -6,6 +6,25 @@ use mshogi_search::shogi as search;
 use std::io;
 
 impl Dialect for Shogi {
+    type Model = Option<search::model::ShogiModel>;
+    const MODEL_OPTION: Option<&'static str> = Some("ShogiEvaluator");
+    fn select_model(id: &str) -> Result<Self::Model, String> {
+        if id == "classical" {
+            return Ok(None);
+        }
+        let bytes = mshogi_engine::model_resource(id)?;
+        search::model::ShogiModel::load(&bytes, id).map(Some)
+    }
+    fn evaluator(model: &Self::Model) -> &str {
+        model
+            .as_ref()
+            .map_or(search::EVALUATOR_ID, search::model::ShogiModel::identity)
+    }
+    fn configure(model: &Self::Model, position: &mut Self::Position) {
+        if let Some(model) = model {
+            position.set_model(model);
+        }
+    }
     type Root = GameRoot;
     type Action = Action;
     const PROTOCOL: &'static str = "usi";

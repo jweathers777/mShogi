@@ -242,6 +242,19 @@ pub fn search_with_state<G: RootGame>(
     limits: Limits,
     time: Option<TimeBudget>,
     engine: &mut Searcher<G::Position>,
+    stop: impl FnMut() -> bool,
+) -> Result<ResultFor<G>, Failure<G>> {
+    search_with_evaluator(game, limits, time, engine, |_| {}, stop)
+}
+
+/// Search with a selected evaluator installed on the private root. A caller
+/// that changes evaluator must also replace its search state.
+pub fn search_with_evaluator<G: RootGame>(
+    game: &G,
+    limits: Limits,
+    time: Option<TimeBudget>,
+    engine: &mut Searcher<G::Position>,
+    configure: impl FnOnce(&mut G::Position),
     mut stop: impl FnMut() -> bool,
 ) -> Result<ResultFor<G>, Failure<G>> {
     let timing = RequestTime::new(time);
@@ -292,6 +305,7 @@ pub fn search_with_state<G: RootGame>(
     let first = legal.first().ok_or(SearchError::NoBoardActions)?;
     let draw_claim = game.draw_claim();
     let mut position = game.position_for_search(&legal);
+    configure(&mut position);
     let fallback = if G::LIMIT_FALLBACK || time.is_some() {
         G::fallback(&position, first)?
     } else {

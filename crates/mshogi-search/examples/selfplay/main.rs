@@ -9,6 +9,7 @@
 //! output depends only on the arguments, not on the thread count, so that
 //! nested datasets are prefixes of one fixed game order.
 mod chess;
+mod shogi;
 
 use serde_json::{Value, json};
 use std::{
@@ -74,8 +75,14 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [op, count, seed] = args.as_slice()
+        && op == "--shogi-openings"
+    {
+        return shogi::openings(count.parse()?, seed.parse()?);
+    }
     let usage = "expected OPENINGS OUT --games FIRST..END --nodes N";
-    let (openings, out) = (args.first().ok_or(usage)?, args.get(1).ok_or(usage)?);
+    let openings = args.first().ok_or(usage)?;
+    args.get(1).ok_or(usage)?;
     let (first, end) = flag(&args, "--games")
         .and_then(|r| r.split_once(".."))
         .ok_or(usage)?;
@@ -117,12 +124,49 @@ fn main() -> Result<()> {
     if lines.is_empty() {
         return Err("empty opening catalog".into());
     }
-    let openings = lines
-        .iter()
-        .map(chess::Opening::parse)
-        .collect::<Result<Vec<_>>>()?;
-    let evaluator = chess::evaluator(model.as_ref())?;
+    match flag(&args, "--game").unwrap_or("chess") {
+        "chess" => {
+            run::<chess::Player>(&args, lines, model.as_ref(), first..end, threads, &settings)
+        }
+        "shogi" => {
+            run::<shogi::Player>(&args, lines, model.as_ref(), first..end, threads, &settings)
+        }
+        _ => Err("unsupported self-play game".into()),
+    }
+}
 
+trait GamePlayer: Sized {
+    type Opening: Sync;
+    type Evaluator: Sync;
+    const PROFILE: &'static str;
+    const PACKING: &'static str;
+    const RECORD: usize;
+    fn parse(line: &Value) -> Result<Self::Opening>;
+    fn evaluator(model: Option<&(Vec<u8>, String)>) -> Result<Self::Evaluator>;
+    fn identity(evaluator: &Self::Evaluator) -> &str;
+    fn new(evaluator: &Self::Evaluator) -> Self;
+    fn play(
+        &mut self,
+        opening: &Self::Opening,
+        line: u32,
+        game: u32,
+        rng: &mut Rng,
+        settings: &Settings,
+    ) -> Result<GameOut>;
+}
+
+fn run<P: GamePlayer>(
+    args: &[String],
+    lines: Vec<Value>,
+    model: Option<&(Vec<u8>, String)>,
+    games: std::ops::Range<usize>,
+    threads: usize,
+    settings: &Settings,
+) -> Result<()> {
+    let (first, end) = (games.start, games.end);
+    let out = &args[1];
+    let openings = lines.iter().map(P::parse).collect::<Result<Vec<_>>>()?;
+    let evaluator = P::evaluator(model)?;
     let start = Instant::now();
     let next = AtomicUsize::new(first);
     let results = Mutex::new(BTreeMap::new());
@@ -130,7 +174,7 @@ fn main() -> Result<()> {
         let workers: Vec<_> = (0..threads)
             .map(|_| {
                 scope.spawn(|| -> Result<()> {
-                    let mut player = chess::Player::new(&evaluator);
+                    let mut player = P::new(&evaluator);
                     loop {
                         let game = next.fetch_add(1, Ordering::Relaxed);
                         if game >= end {
@@ -144,7 +188,7 @@ fn main() -> Result<()> {
                                 (game % openings.len()) as u32,
                                 game as u32,
                                 &mut rng,
-                                &settings,
+                                settings,
                             )
                             .map_err(|e| format!("game {game}: {e}"))?;
                         results.lock().unwrap().insert(game, played);
@@ -162,7 +206,7 @@ fn main() -> Result<()> {
     let results = results.into_inner().unwrap();
     let mut counts = BTreeMap::<&str, u64>::new();
     let mut body = Vec::new();
-    let mut histories = flag(&args, "--histories")
+    let mut histories = flag(args, "--histories")
         .map(std::fs::File::create)
         .transpose()?
         .map(std::io::BufWriter::new);
@@ -185,9 +229,9 @@ fn main() -> Result<()> {
         writer.flush()?;
     }
     let header = json!({
-        "profile": chess::PROFILE, "packing": chess::PACKING, "record_bytes": chess::RECORD,
-        "positions": body.len() / chess::RECORD, "games": [first, end], "openings": lines.len(),
-        "evaluator": evaluator.identity(), "nodes": settings.nodes,
+        "profile": P::PROFILE, "packing": P::PACKING, "record_bytes": P::RECORD,
+        "positions": body.len() / P::RECORD, "games": [first, end], "openings": lines.len(),
+        "evaluator": P::identity(&evaluator), "nodes": settings.nodes,
         "random_plies": settings.random_plies, "max_plies": settings.max_plies,
         "seed": settings.seed, "counts": counts, "game_work": game_work,
     });

@@ -16,7 +16,7 @@ mod chess_model;
 pub mod game;
 pub mod incremental;
 mod server;
-pub use chess_model::ChessModelId;
+pub use chess_model::{ChessModelId, model_resource};
 mod shared;
 pub use bridge::{BridgeOptions, EngineBridge, SubmitError};
 pub use game::{

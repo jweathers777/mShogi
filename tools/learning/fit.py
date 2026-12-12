@@ -19,7 +19,9 @@ import numpy as np
 import torch
 
 from tools.experiments.core import digest, file_hash
-from . import chess_template, shards, template
+from . import chess_template, shards, shogi_template, template
+
+MAPS = {feature: game for game in (chess_template, shogi_template) for feature in game.ROYAL_BUCKETS}
 
 LOG_ODDS_PER_CP = math.log(10) * 0.95 / 400
 DEFAULTS = dict(positions=None, seed=1, batch_size=16384, epochs=10, learning_rate=0.001,
@@ -36,7 +38,7 @@ def configuration(raw):
     config = DEFAULTS | raw
     if config['validation_unit'] not in ('game', 'line'):
         raise ValueError('validation unit must be game or line')
-    if config['feature_map'] not in chess_template.ROYAL_BUCKETS:
+    if config['feature_map'] not in MAPS:
         raise ValueError('unknown feature map')
     if not (0 <= config['outcome_weight'] <= 1
             and 0 < config['final_learning_rate'] <= config['learning_rate']
@@ -65,7 +67,7 @@ def split(records, modulus, unit='game'):
 
 
 def tensors(records, config):
-    inputs, buckets = shards.chess_inputs(records, config['feature_map'], config['output_buckets'])
+    inputs, buckets = shards.inputs(records, config['feature_map'], config['output_buckets'])
     scores = torch.from_numpy(records['score'].astype(np.float32))
     results = torch.from_numpy(records['result'].astype(np.float32) / 2)
     target = ((1 - config['outcome_weight']) * (scores * LOG_ODDS_PER_CP).sigmoid()
@@ -146,6 +148,9 @@ def fit(raw, out, resume=False):
         torch.use_deterministic_algorithms(True)
     torch.manual_seed(config['seed'])
     headers, records = shards.dataset(config['shards'], config['positions'])
+    game = MAPS[config['feature_map']]
+    if not headers or headers[0]['profile'] != game.PROFILE:
+        raise ValueError('feature map does not match the dataset rules profile')
     if config['validation_shards']:
         _, valid = shards.dataset(config['validation_shards'])
         if not len(records) or not len(valid):
@@ -166,11 +171,11 @@ def fit(raw, out, resume=False):
                 positions=len(records), train=len(train), validation=len(valid),
                 dropped_as_validation_duplicates=dropped,
                 source_sha256={n: file_hash(Path(__file__).parent / n)
-                               for n in ('fit.py', 'shards.py', 'template.py', 'chess_template.py')},
+                               for n in ('fit.py', 'shards.py', 'template.py', Path(game.__file__).name)},
                 runtime=dict(python=platform.python_version(), machine=platform.machine(),
                              torch=str(torch.__version__), device=str(device),
                              threads=torch.get_num_threads()))
-    model = chess_template.make(config['width'], config['feature_map'],
+    model = game.make(config['width'], config['feature_map'],
                                 activation=config['activation'],
                                 output_buckets=config['output_buckets'], bypass=config['bypass'])
     if config['initialize_from']:

@@ -20,6 +20,15 @@ use worker::Worker;
 pub trait Dialect:
     EngineGame<Game: Send + Sync, Choice: Send, Side: Send, Pending: Send, Conclusion: Send>
 {
+    type Model: Clone + Default + Send + Sync + 'static;
+    const MODEL_OPTION: Option<&'static str> = None;
+    fn select_model(_: &str) -> Result<Self::Model, String> {
+        Err("this protocol has no model option".into())
+    }
+    fn evaluator(_: &Self::Model) -> &str {
+        Self::EVALUATOR_ID
+    }
+    fn configure(_: &Self::Model, _: &mut Self::Position) {}
     type Root: Eq + Clone + Send + Sync;
     type Action: Copy + Eq + Display + FromStr<Err: Display> + Send + Sync;
     const PROTOCOL: &'static str;
@@ -246,6 +255,7 @@ struct Adapter<D: Dialect> {
     ended: bool,
     running: Option<Running<D>>,
     worker: Worker<D>,
+    model: Option<D::Model>,
 }
 impl<D: Dialect> Adapter<D> {
     fn retire(&mut self) {
@@ -290,6 +300,10 @@ impl<D: Dialect> Adapter<D> {
         if self.ended {
             return Err("gameover retired this game; send position or usinewgame".into());
         }
+        let model = self
+            .model
+            .clone()
+            .ok_or("select a valid evaluator before searching")?;
         let controls = parse_go::<D>(
             args,
             self.limits,
@@ -301,6 +315,7 @@ impl<D: Dialect> Adapter<D> {
             controls,
             self.generation,
             self.hash,
+            model,
         );
         self.running = Some(Running {
             hold: controls.hold,
@@ -345,6 +360,9 @@ impl<D: Dialect> Adapter<D> {
                     "option name RulesProfile type combo default {0} var {0}",
                     D::PROFILE
                 )?;
+                if let Some(name) = D::MODEL_OPTION {
+                    writeln!(out, "option name {name} type string default classical")?;
+                }
                 writeln!(out, "{}ok", D::PROTOCOL)?;
                 out.flush()?;
                 Ok(())
@@ -376,6 +394,20 @@ impl<D: Dialect> Adapter<D> {
                     self.position = Arc::new(p);
                     self.ended = false;
                 })
+            }
+            ("setoption", ["name", name, "value", value]) if Some(*name) == D::MODEL_OPTION => {
+                self.retire();
+                self.generation += 1;
+                self.model = None;
+                match D::select_model(value) {
+                    Ok(model) => {
+                        writeln!(out, "info string {name} {}", D::evaluator(&model))?;
+                        out.flush()?;
+                        self.model = Some(model);
+                        Ok(())
+                    }
+                    Err(error) => Err(error),
+                }
             }
             ("setoption", _) => self.set_option(args),
             ("gameover", ["win" | "lose" | "draw"]) if D::USI => {
@@ -523,6 +555,7 @@ pub fn run<D: Dialect>() -> ExitCode {
         ended: false,
         running: None,
         worker,
+        model: Some(Default::default()),
     };
     let mut out = io::stdout().lock();
     let result = event_loop(&mut adapter, &mut out);

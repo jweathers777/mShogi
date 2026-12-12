@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 from tools.experiments.core import digest
-from . import assets, chess_template, fit as fitting, template
+from . import assets, chess_template, fit as fitting, shogi_template, template
 from .campaign import jobs
 
 STORE = assets.BUCKET + '/chess/mshogi.chess.match.v1/stack-v1'
@@ -54,15 +54,25 @@ def cpu():
 def speed(store, cfg, work, index):
     import torch
     torch.manual_seed(cfg.get('seed', 1))
-    names = {'classical': 'classical', 'F1': str(MODELS / f'{F1}.nnue')}
-    for name, shape in SPEED_MODELS.items():
-        model = chess_template.make(shape['width'], shape['feature_map'],
-                                    activation=shape['activation'], output_buckets=8, bypass=True)
+    shogi = cfg.get('game') == 'shogi'
+    game = shogi_template if shogi else chess_template
+    names = {'classical': 'classical'}
+    shapes = {name: dict(shape, output_buckets=8, bypass=True) for name, shape in SPEED_MODELS.items()}
+    if shogi:
+        shapes = {name: dict(shape, feature_map=game.PIECE_SQUARE)
+                  for name, shape in shapes.items() if name in ('A1', 'A2')}
+        shapes = {'A0': dict(width=64, feature_map=game.PIECE_SQUARE, activation='crelu',
+                             output_buckets=1, bypass=False), **shapes}
+    else:
+        names['F1'] = str(MODELS / f'{F1}.nnue')
+    for name, shape in shapes.items():
+        model = game.make(**shape)
         with torch.no_grad():
             model.bias.fill_(0.3)
             model.head.mul_(0.2)
-            model.bypass.weight.normal_(0, 50)
-            model.bypass.weight[model.pad].zero_()
+            if model.bypass is not None:
+                model.bypass.weight.normal_(0, 50)
+                model.bypass.weight[model.pad].zero_()
         model.constrain()
         from . import template
         data = template.export(model)
@@ -71,7 +81,7 @@ def speed(store, cfg, work, index):
         names[name] = str(path)
     rows = []
     for repeat in range(cfg['repeats']):
-        out = subprocess.run([str(ENGINES / 'learned_speed'), str(cfg['nodes']), *names.values()],
+        out = subprocess.run([str(ENGINES / 'learned_speed'), *(['--shogi'] if shogi else []), str(cfg['nodes']), *names.values()],
                              check=True, capture_output=True, text=True).stdout
         for name, line in zip(names, out.splitlines(), strict=True):
             rows.append(dict(json.loads(line), name=name, repeat=repeat))
@@ -88,6 +98,10 @@ def play_shard(store, cfg, work, first, end, histories=None):
     command = [str(ENGINES / 'selfplay'), str(openings), str(shard), '--games', f'{first}..{end}',
                '--nodes', str(cfg['nodes']), '--random-plies', str(cfg['random_plies']),
                '--seed', str(cfg['seed'])]
+    if 'game' in cfg:
+        command += ['--game', cfg['game']]
+    if 'max_plies' in cfg:
+        command += ['--max-plies', str(cfg['max_plies'])]
     if cfg['model'] is not None:
         command += ['--model', str(MODELS / f"{cfg['model']}.nnue")]
     if histories is not None:
@@ -109,9 +123,21 @@ def generate(store, cfg, work, index):
 def native_parity(data, model_dir, engine):
     """Check each export in the production Chess shell, above the fallback."""
     identity = digest(data)
-    shape, _, feature_map, _ = template.decode(data)
+    shape, profile, feature_map, _ = template.decode(data)
     model_dir.mkdir(exist_ok=True)
     (model_dir / f'{identity}.nnue').write_bytes(data)
+    if profile == shogi_template.PROFILE:
+        import numpy as np
+        records = np.concatenate([shogi_template.from_sfen(sfen) for sfen in shogi_template.FIXTURES])
+        rows, buckets = shogi_template.inputs(records, feature_map, shape['output_buckets'])
+        cases = [(a[a < shape['inputs']].tolist(), b[b < shape['inputs']].tolist(), int(bucket))
+                 for (a, b), bucket in zip(rows, buckets, strict=True)]
+        result = subprocess.run([str(engine.with_name('learned_speed')), '--shogi', '--eval',
+                                 str(model_dir / f'{identity}.nnue'), *shogi_template.FIXTURES],
+                                check=True, capture_output=True, text=True)
+        if list(map(int, result.stdout.splitlines())) != template.integer_scores(data, cases):
+            raise ValueError(f'export {identity} differs from native Shogi evaluation')
+        return len(cases)
     commands = [f'evaluator {identity}']
     cases = []
     for fen in chess_template.FIXTURE_FENS:

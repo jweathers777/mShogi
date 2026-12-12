@@ -31,7 +31,8 @@ const KINDS: [PieceKind; 8] = [
     PieceKind::Lance,
     PieceKind::Pawn,
 ];
-pub(super) fn face_index(kind: PieceKind, promoted: bool) -> usize {
+/// Board face index shared by the search and training encoders.
+pub fn face_index(kind: PieceKind, promoted: bool) -> usize {
     let base = KINDS.iter().position(|&k| k == kind).unwrap();
     if promoted {
         match base {

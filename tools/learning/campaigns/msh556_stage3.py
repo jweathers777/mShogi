@@ -14,7 +14,10 @@ from . import msh555, msh556, msh556_leaves, msh556_stages as stages
 STORE = stages.STORE
 EVIDENCE = stages.EVIDENCE
 APPROVAL = 'Chess stage 3, 64M eligible positions, US$15, approved by John on 2026-12-12 at d22c5e1'
-DECISIONS = []
+DECISIONS = [
+    dict(kind='screen', key='screen/msh556-s3-screen/round-0.json',
+         sha256='63f5c6352c7ff60de55a0468f6cf1769a0fc332c0a81e94e12eb43544917e505'),
+]
 
 
 def earlier_study_keys(previous):

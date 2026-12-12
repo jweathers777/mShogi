@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T17:41:00Z'
+updated_date: '2026-12-12T17:42:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -346,6 +346,8 @@ The new per-shard manifest datasets/f1-1250-v2/stage3-generation.json includes a
 The doc-3 handoff now reflects John's Stage 3 approval and identifies gate 2 as the next decision. The first 64M training epoch took 471 s at the unchanged recipe, consistent with the earlier 4.4-hour fit estimate. Handoff on codex/msh-55.6-stage3: training is active; use the verified data and bank described above, then register the minimum-held-loss checkpoint after all 32 epochs.
 
 Stage 3 fit msh556-s3-fit, image 87d78c15, completed all 32 epochs from scratch on 64M eligible rows. The fixed held-loss rule selected epoch 31, model 0b519af7, MSE 0.00960278. Train/held/duplicates removed: 63,048,174/944,729/7,097. Native parity passed on all 32 exports. Training recipe, source and runtime match Stage 2. 15612.3 s including download/parity, 133,509 examples/s at selection. 1 × c3-standard-8, 4.352 VM-hours, US$1.8338, 0 still present at measurement. Durable fits/stage3-shallow-a0-scratch/fit.json. Next msh556-s3-register verifies and records the selected export and lineage on one C3-4. One manifest, one model, no games or search, well within six hours; previous five-model registration cost US$0.0041. At 2026-12-12 17:41 UTC Stage 3 had accrued US$3.2621, including US$0.0000 on VMs still present. Next unit budget US$0.0300. Forecast through Gate 2 up to US$10.5830 of US$15 incremental, Chess US$52.6330 of US$57.05 and combined US$55.1744 of US$59.5914. Handoff on codex/msh-55.6-stage3: register the selected export and play the common development screen.
+
+Registration msh556-s3-register verified the 64M prefix and selected export: model 0b519af7, generation 10c5edd0, export 5fa125a4. Durable candidates/stage3.json. 1 × c3-standard-4, 0.018 VM-hours, US$0.0038, 1 still present at measurement. msh556-s3-screen-r0 will play opening indices 0–63, 32 human and 32 legal families per arm. Both A0s face F1 at 60+0.6 on eight C3-4s, two isolated slots per VM. Each slot plays 16 games. The 500-ply limit gives at most 420 clock seconds per game, within the six-hour job window even allowing overhead. The 400-second harness watchdog and native image are unchanged. Stage 2 measured US$0.01088–0.01424/pair. At 2026-12-12 17:42 UTC Stage 3 had accrued US$3.2659, including US$0.0038 on VMs still present. Next unit budget US$1.8227. Forecast through Gate 2 up to US$10.5568 of US$15 incremental, Chess US$52.6068 of US$57.05 and combined US$55.1482 of US$59.5914. Handoff on codex/msh-55.6-stage3: play block 1 and apply the shared adaptive rule to its complete aligned pairs.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

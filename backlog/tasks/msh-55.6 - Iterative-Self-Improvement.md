@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T13:29:00Z'
+updated_date: '2026-12-12T14:13:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -342,6 +342,8 @@ At 13:17 UTC incremental spend US$1.3977, US$0 active. Next msh556-s3-fit: one C
 
 msh556-s3-bank, C3-4 image 61661224, selected 128 human and 128 legal families, SHA dd5f44ae, with zero retained conflicts. The audit covered 2,243,851 prior identities, 591,106 earlier opening path keys and six fitted packed prefixes. One candidate-path input matched the 64M dataset and was excluded before the draw. All 4,096 plies of the 256 selected lines and the linked families' 3,931 distinct path identities passed. A separate local identity-only replay found zero forward crossings, reverse crossings or shared roots with all 3,200 formal entries and both versions of the 384-family confirmation and regression banks. All 2,294 unplayed formal families stay reserved; the earlier four exposed indices and the reservation-only index remain flagged. Durable banks/stage3-audit.json and banks/stage3-formal-check.json. Bank US$0.0307, VM deleted; independent replay US$0 VM fees.
 The new per-shard manifest datasets/f1-1250-v2/stage3-generation.json includes all 281 raw checksums and contiguous ranges. For any separately approved continuation, 112,492 eligible rows remain after the 64M prefix before raw shard 549/game 1124352. At 13:27 UTC total Stage 3 US$1.4920 including US$0.0637 on the single active C3-8 fit. At most US$2.54 remains of the fit allowance, followed by US$0.03 registration and US$7.30 for 512 pairs. High forecast US$11.36 of US$15, US$55.95 combined. Handoff on codex/msh-55.6-stage3: wait for msh556-s3-fit, verify 32 epochs, native parity and exact recipe, register the selected scale model, then use bank dd5f44ae and the fixed Stage 2 carry against F1.
+
+The doc-3 handoff now reflects John's Stage 3 approval and identifies gate 2 as the next decision. The first 64M training epoch took 471 s at the unchanged recipe, consistent with the earlier 4.4-hour fit estimate. Handoff on codex/msh-55.6-stage3: training is active; use the verified data and bank described above, then register the minimum-held-loss checkpoint after all 32 epochs.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

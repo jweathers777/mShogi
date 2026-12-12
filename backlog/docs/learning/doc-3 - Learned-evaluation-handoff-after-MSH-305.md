@@ -3,13 +3,13 @@ id: doc-3
 title: Learned-evaluation handoff after MSH-305
 type: guide
 created_date: '2026-12-10T20:37:00Z'
-updated_date: '2026-12-12T02:07:00Z'
+updated_date: '2026-12-12T14:13:00Z'
 ---
 Status on 2026-12-10, `main` at 0e190a1. Written for an agent that continues
 this work without the chat history, for example ChatGPT with repository
 access.
 
-Chess stages 1 and 2 below are complete. MSH-55.6 (Iterative Self-Improvement) records the current gate-1 handoff, the run ledger and the approval still needed for a later tranche. The earlier directions below describe the starting state.
+Chess stages 1 and 2 are complete. John approved Chess stage 3 at exactly 64,000,000 eligible positions and US$15 incremental. MSH-55.6 (Iterative Self-Improvement) records the audited corpus, the fresh opening bank and the gate-2 resume point. The earlier directions below describe the starting state.
 
 ## 1. Read first
 
@@ -196,4 +196,4 @@ check jobs.
 
 ## 6. Open questions for John
 
-John’s gate-1 decision is pending in MSH-55.6. A future formal test requires separate approval and a decision on the reserved indices with historical prefix exposure. See doc-2 section 3.
+The next Chess decision is gate 2 in MSH-55.6 (Iterative Self-Improvement). Stage 4 and fresh confirmation each need separate approval. A future formal test requires separate approval and a decision on the reserved indices with historical prefix exposure. See doc-2 section 3.

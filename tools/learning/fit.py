@@ -55,7 +55,7 @@ def held_out(games, modulus):
     return (z ^ (z >> np.uint64(31))) % np.uint64(modulus) == 0
 
 
-def split(records, modulus, unit='game'):
+def split(records, modulus, unit='game', expected_held=None):
     """Training and validation records. Training drops every position that
     also occurs in a validation game, so that repeated games cannot leak."""
     # Keep packed-board lookups bounded on corpora larger than 100M rows.
@@ -68,6 +68,8 @@ def split(records, modulus, unit='game'):
     if not len(valid) or len(valid) == len(records):
         raise ValueError('the dataset is too small for a validation split')
     valid_keys = np.unique(shards.keys(valid))
+    if expected_held is not None and not np.isin(shards.keys(expected_held), valid_keys).all():
+        raise ValueError('common panel contains a board outside the held set')
     keep = ~held
     for start in range(0, len(records), size):
         keys = shards.keys(records[start:start + size])
@@ -156,7 +158,7 @@ def learning_rate(config, completed, horizon):
     return config['learning_rate'] * math.exp(decay * (completed / horizon))
 
 
-def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=None, audited_data=None):
+def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=None, audited_data=None, held_panel=None):
     """Optionally export a declared update and the last epoch on a fixed LR horizon.
 
     A checkpoint callback can persist the atomic model, Adam state and exact
@@ -186,7 +188,7 @@ def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=
             raise ValueError('training and validation share an input')
         train, dropped = records, 0
     else:
-        train, valid, dropped = split(records, config['validation_modulus'], config['validation_unit'])
+        train, valid, dropped = split(records, config['validation_modulus'], config['validation_unit'], held_panel)
     # Worker paths are temporary. Ordered contents identify the same inputs on resume.
     settings = {k: v for k, v in config.items() if k not in ('shards', 'validation_shards')}
     if settings['initialize_from']:
@@ -218,13 +220,10 @@ def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=
         spec['trajectory'] = dict(trajectory)
     if stop_epoch is not None and not 1 <= stop_epoch <= config['epochs']:
         raise ValueError('invalid stopping epoch')
-    if audited_data is None:
-        data = shards.statistics(records, headers)
-    else:
+    if audited_data is not None:
         if audited_data['positions'] != len(records):
             raise ValueError('audited dataset size differs')
-        data = audited_data
-    del records
+        del records
     state = dict(epoch=0, cursor=0, epoch_seconds=0.0, history=[], matched=None)
     latest = out / 'latest.pt'
     if resume:
@@ -237,17 +236,17 @@ def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=
     elif latest.exists():
         raise ValueError('output already has a checkpoint; pass --resume')
 
-    def record(label, epoch, updates, examples, elapsed):
+    def record(label, epoch, updates, examples):
         model.eval()
         entry = dict(epoch=epoch, updates=updates, examples_seen=examples,
-                     validation_loss=validate(model, valid, config, device),
-                     elapsed_seconds=elapsed)
+                     validation_loss=validate(model, valid, config, device))
         if updates or trajectory is not None:
             weights = template.export(model.cpu())
             model.to(device)
             name = f'{label}-{digest(weights)}.nnue'
             (out / name).write_bytes(weights)
             entry['model'] = name
+        entry['elapsed_seconds'] = previous_elapsed + time.monotonic() - started_fit
         return entry
 
     def persist(entry):
@@ -257,13 +256,13 @@ def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=
         if checkpoint:
             checkpoint(out, entry)
 
+    previous_elapsed = max(state['history'][-1].get('elapsed_seconds', 0) if state['history'] else 0,
+                           (state['matched'] or {}).get('elapsed_seconds', 0))
     if not state['history']:
-        initial = record('epoch-000', 0, 0, 0, 0.0)
+        initial = record('epoch-000', 0, 0, 0)
         state['history'].append(initial)
         if trajectory is not None:
             persist(initial)
-    previous_elapsed = max(state['history'][-1].get('elapsed_seconds', 0),
-                           (state['matched'] or {}).get('elapsed_seconds', 0))
     while state['epoch'] < (stop_epoch or config['epochs']):
         epoch = state['epoch']
         order = np.random.default_rng([config['seed'], epoch]).permutation(len(train))
@@ -283,8 +282,7 @@ def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=
                 state['cursor'] = step + 1
                 state['epoch_seconds'] += time.monotonic() - started
                 seen = epoch * len(train) + state['cursor'] * config['batch_size']
-                entry = record(f'update-{milestone:09}', epoch, milestone, seen,
-                               previous_elapsed + time.monotonic() - started_fit)
+                entry = record(f'update-{milestone:09}', epoch, milestone, seen)
                 state['matched'] = entry
                 persist(entry)
                 print(json.dumps(entry), flush=True)
@@ -294,7 +292,7 @@ def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=
         state.update(epoch=epoch + 1, cursor=0, epoch_seconds=0.0)
         updates = state['epoch'] * steps_per_epoch
         entry = record(f'epoch-{state["epoch"]:03}', state['epoch'], updates,
-                       state['epoch'] * len(train), previous_elapsed + time.monotonic() - started_fit)
+                       state['epoch'] * len(train))
         entry.update(seconds=seconds, samples_per_second=len(train) / seconds)
         if updates == milestone:
             state['matched'] = entry
@@ -303,6 +301,7 @@ def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=
         print(json.dumps(entry), flush=True)
     selected = (state['history'][-1] if trajectory is not None else
                 min(state['history'][1:], key=lambda h: h['validation_loss']))
+    data = audited_data if audited_data is not None else shards.statistics(records, headers)
     report = dict(spec=spec, history=state['history'], selected=selected, data=data)
     if trajectory is not None:
         report.update(matched=state['matched'], complete=state['epoch'] == config['epochs'])

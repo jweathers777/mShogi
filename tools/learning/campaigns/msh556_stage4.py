@@ -1,12 +1,13 @@
 """Approved 128M-position Chess comparison with fixed optimizer-work attribution."""
 import json
+import math
 import sys
 
 from tools.experiments.core import digest
 from tools.experiments.gcp import GCSStore
 from tools.learning import assets, stack
-from tools.learning.campaign import families, jobs, objects, operations
-from . import msh556_leaves, msh556_stage3 as scale3, msh556_stages
+from tools.learning.campaign import estimate, families, jobs, matches, objects, operations
+from . import msh555, msh556_leaves, msh556_stage3 as scale3, msh556_stages
 
 STORE = msh556_stages.STORE
 EVIDENCE = msh556_stages.EVIDENCE
@@ -117,7 +118,8 @@ def controlled_fit(store, cfg, work, index):
     trajectory = dict(decay_updates=1_970_272, matched_update=1_908_701)
     if (dataset['prefix'] != 128_000_000 or dataset['nested_prefix']['manifest'] != panel_meta['carry_dataset']
             or carry['selected']['epoch'] != 31 or carry['spec']['config']['positions'] != 64_000_000
-            or carry['spec']['config']['initialize_from'] is not None):
+            or carry['spec']['config']['initialize_from'] is not None
+            or 31 * math.ceil(carry['spec']['train'] / carry['spec']['config']['batch_size']) != 1_908_701):
         raise ValueError('invalid controlled fit lineage')
     config = dict(carry['spec']['config'], positions=dataset['prefix'], shards=[])
     if not fit.held_out(panel['line'], config['validation_modulus']).all():
@@ -153,7 +155,7 @@ def controlled_fit(store, cfg, work, index):
         objects.save(store, prefix + f'steps/{step:09}.json', record)
         print(json.dumps(dict(checkpoint_update=step, peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)), flush=True)
     stats = fit.fit(config, out, resume=bool(restore), trajectory=trajectory, checkpoint=publish,
-                    stop_epoch=cfg.get('stop_epoch'), audited_data=dataset['statistics'])
+                    stop_epoch=cfg.get('stop_epoch'), audited_data=dataset['statistics'], held_panel=panel)
     if stats['spec']['runtime'] != carry['spec']['runtime']:
         raise ValueError('Stage 4 fit runtime differs from Stage 3')
     final = stats['history'][-1]
@@ -162,11 +164,162 @@ def controlled_fit(store, cfg, work, index):
     checkpoint_ref = dict(key=checkpoint_key, sha256=digest(store.get(checkpoint_key)))
     return dict(report=ref, checkpoint=checkpoint_ref, download_seconds=download,
                 elapsed_seconds=time.monotonic() - begin, peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-                epoch=final['epoch'], updates=final['updates'], examples_seen=final['examples_seen'])
+                epoch=final['epoch'], updates=final['updates'], examples_seen=final['examples_seen'],
+                held_panel_positions=len(panel), held_panel_verified=True)
+
+
+def register(store, cfg, work, index):
+    operations.single(cfg)
+    report = objects.fetch(store, cfg['fit'])
+    source = objects.fetch(store, cfg['fit_settings'])
+    dataset = objects.fetch(store, source['dataset'])
+    carry = objects.fetch(store, cfg['carry'])['scale']
+    if (carry['model'] != '0b519af78e92491197dca8bbbafe3564620a4de2604e5421f25c9d2114cf2b49'
+            or digest(store.get(carry['key'])) != carry['model'] or not report['complete']
+            or report['spec']['positions'] != dataset['prefix']
+            or report['spec']['shards'] != [r['sha256'] for r in dataset['shards']]):
+        raise ValueError('invalid fixed-comparison lineage')
+    train = report['spec']['train']
+    full_updates = 32 * math.ceil(train / report['spec']['config']['batch_size'])
+    players = dict(carry=carry)
+    for name, point, expected, criterion in (
+            ('matched', report['matched'], 1_908_701, 'predeclared matched optimizer update'),
+            ('full', report['selected'], full_updates, 'predeclared end of epoch 32')):
+        if point['updates'] != expected:
+            raise ValueError('declared checkpoint does not match the stored cursor')
+        step = objects.get(store, f'fits/stage4-shallow-a0-scratch/steps/{expected:09}.json')
+        if (step['updates'] != expected or step['dataset'] != source['dataset']
+                or step['native_parity_positions'] < 1 or not step['model']['key'].endswith('/' + point['model'])):
+            raise ValueError('registered export differs from verified optimizer checkpoint')
+        data = fetch_bytes(store, step['model'])
+        ancestry = dict(datasets=[source['dataset']['sha256']], config=dict(parent_generation=msh555.F1),
+                        source=STORE, fit=cfg['fit_settings'], corpus=source['dataset'], report=cfg['fit'],
+                        checkpoint=step['checkpoint'])
+        select = dict(criterion=criterion, updates=expected, epoch=point['epoch'],
+                      examples_seen=point['examples_seen'])
+        origin = dict(source=STORE, training=cfg['fit_settings'], stage='stage4', shape='A0',
+                      initialize_from=None, checkpoint=name, updates=expected)
+        players[name] = msh556_stages.register_model(work, step['model']['key'], data, ancestry, select, origin)
+    return objects.save(store, 'candidates/stage4.json', players)
+
+
+def learning_curves(store, cfg, work, index):
+    """Diagnostic loss on a frozen common panel, from each integer export."""
+    import numpy as np
+    import torch
+    from tools.learning import chess_template, fit, shards, template
+    operations.single(cfg)
+    panel = objects.fetch(store, cfg['panel'])
+    rows = np.frombuffer(fetch_bytes(store, panel['rows']), shards.CHESS)
+    inputs, buckets = shards.inputs(rows, chess_template.PIECE_SQUARE, 1)
+    cases = [(a[a < 768].tolist(), b[b < 768].tolist(), int(k))
+             for (a, b), k in zip(inputs, buckets, strict=True)]
+    curves = {}
+    for arm, ref in cfg['reports'].items():
+        report = objects.fetch(store, ref)
+        spec = report['spec']
+        config = spec['config']
+        targets = fit.tensors(rows, config)[2].numpy().astype(np.float64)
+        steps = math.ceil(spec['train'] / config['batch_size'])
+        history = list(report['history'])
+        if arm == '128M' and report['matched']['updates'] not in {r['updates'] for r in history}:
+            history.append(report['matched'])
+        points = []
+        for entry in history:
+            if entry.get('model'):
+                key = ref['key'].rsplit('/', 1)[0] + '/' + entry['model']
+                data = store.get(key)
+                if not key.endswith('-' + digest(data) + '.nnue'):
+                    raise ValueError('learning-curve export digest mismatch')
+            else:
+                # The earlier run saved its initial loss and its seed. Recreate
+                # epoch zero and verify it against the new scratch initialization.
+                torch.manual_seed(config['seed'])
+                model = chess_template.make(config['width'], config['feature_map'], activation=config['activation'],
+                    output_buckets=config['output_buckets'], bypass=config['bypass'])
+                model.constrain()
+                data = template.export(model)
+                initial = objects.get(store, 'fits/stage4-shallow-a0-scratch/steps/000000000.json')
+                if digest(data) != initial['model']['sha256']:
+                    raise ValueError('scratch initializations differ')
+            cp = np.asarray(template.integer_scores(data, cases), dtype=np.float64)
+            prediction = 1 / (1 + np.exp(-cp * fit.LOG_ODDS_PER_CP * config['score_scale']))
+            points.append(dict(epoch=entry['epoch'], updates=entry.get('updates', steps * entry['epoch']),
+                examples_seen=entry.get('examples_seen', spec['train'] * entry['epoch']),
+                held_loss=entry['validation_loss'], common_held_loss=float(np.mean((prediction - targets) ** 2)),
+                model=digest(data)))
+        curves[arm] = sorted(points, key=lambda x: x['updates'])
+    return objects.save(store, 'reports/stage4-learning-curves.json', dict(panel=cfg['panel'],
+                        reports=cfg['reports'], curves=curves, common_evaluation='integer template centipawns'))
+
+
+def fixed_match(store, cfg, work, index):
+    if (cfg['candidates'] != ['carry', 'matched', 'full'] or cfg['opponent'] != 'F1'
+            or cfg['clock'] != '60+0.6' or cfg.get('nodes') or cfg['slots'] != 2 or cfg['tasks'] != 8
+            or cfg['first'] not in (0, 64, 128) or cfg['end'] != cfg['first'] + 64):
+        raise ValueError('incorrect fixed Stage 4 block')
+    return matches.run(store, GCSStore(EVIDENCE), cfg, work, index)
+
+
+def fixed_result(store, cfg, work, index):
+    operations.single(cfg)
+    run = objects.fetch(store, cfg['match'])
+    if run['operation'] != 'fixed_match':
+        raise ValueError('expected a Stage 4 fixed block')
+    evidence = GCSStore(EVIDENCE)
+    tables = {n: matches.read(store, evidence, run, n) for n in run['candidates']}
+    return objects.save(store, f"fixed/stage4/block-{run['first'] // 64}.json.gz",
+                        dict(settings=cfg['match'], first=run['first'], end=run['end'], tables=tables))
+
+
+def fixed_evidence(blocks):
+    names = ('carry', 'matched', 'full')
+    tables = {name: [] for name in names}
+    if len(blocks) != 3:
+        raise ValueError('all three planned blocks are required')
+    for i, block in enumerate(blocks):
+        if (block['first'], block['end']) != (64 * i, 64 * (i + 1)) or set(block['tables']) != set(names):
+            raise ValueError('fixed blocks are missing or out of order')
+        for name in names:
+            rows = block['tables'][name]
+            if [r['i'] for r in rows] != list(range(block['first'], block['end'])):
+                raise ValueError('incomplete fixed block')
+            tables[name].extend(rows)
+    common = []
+    for i, rows in enumerate(zip(*(tables[n] for n in names), strict=True)):
+        if len({(r['family'], r['opening'], estimate.source(r)) for r in rows}) != 1:
+            raise ValueError('the three arms require aligned families')
+        if all(r['pair_score'] is not None for r in rows):
+            common.append(i)
+    reference = tables['carry']
+    if (len({r['family'] for r in reference}) != 192
+            or [estimate.source(r) for r in reference] != ['human', 'legal'] * 96):
+        raise ValueError('fixed bank must contain 192 distinct source-balanced families')
+    admitted = {n: [tables[n][i] for i in common] for n in names}
+    contrasts = {}
+    for name, left, right in [('full_minus_carry', 'full', 'carry'), ('matched_minus_carry', 'matched', 'carry'),
+                              ('full_minus_matched', 'full', 'matched')]:
+        result = scale3.paired_evidence(admitted[right], admitted[left])
+        result['arms'] = {left: result['arms']['scale'], right: result['arms']['carry']}
+        contrasts[name] = result
+    arms = {n: dict(overall=estimate.strength(rows),
+                    sources={k: estimate.strength(v) for k, v in estimate.by_source(rows).items()})
+            for n, rows in tables.items()}
+    recommend = 'full' if contrasts['full_minus_carry']['gain']['interval'][0] > 0 else 'carry'
+    return dict(common=len(common), families=192, total_pairs=576, arms=arms, contrasts=contrasts,
+                primary='full_minus_carry', confirmation_candidate=recommend)
+
+
+def complete(store, cfg, work, index):
+    operations.single(cfg)
+    blocks = [objects.fetch(store, ref) for ref in cfg['blocks']]
+    return objects.save(store, 'gates/stage4.json', dict(fixed_evidence(blocks), blocks=cfg['blocks']))
 
 
 OPERATIONS = dict(generate=stack.generate, path_protection=path_protection, common_panel=common_panel,
-                  dataset_audit=msh556_stages.dataset_audit, reserve=scale3.reserve, controlled_fit=controlled_fit)
+                  dataset_audit=msh556_stages.dataset_audit, reserve=scale3.reserve, controlled_fit=controlled_fit,
+                  register=register, learning_curves=learning_curves, fixed_match=fixed_match,
+                  fixed_result=fixed_result, complete=complete)
 
 
 if __name__ == '__main__':

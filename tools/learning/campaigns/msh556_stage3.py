@@ -111,7 +111,9 @@ def opening_history(store, additional_banks=()):
     # chosen row. A transposition through a sibling also exposes that family.
     if additional_banks:
         prior_families = {r['family'] for r in prior_rows}
-        prior_rows.extend(r for r in candidates if r['family'] in prior_families)
+        siblings = [r for r in candidates if r['family'] in prior_families]
+        prior_rows.extend(siblings)
+        blocked.update(r[k] for r in siblings for k in ('family', 'root', 'prefix'))
     return prior_rows, candidates, blocked, len(formal)
 
 
@@ -181,7 +183,11 @@ def gate_evidence(state):
     if not state['finished']:
         raise ValueError('the stage 3 screen is still in progress')
     carry, scale = (state['tables'][name] for name in ('carry', 'scale'))
-    return paired_evidence(carry, scale)
+    result = paired_evidence(carry, scale)
+    difference = result['difference_elo']
+    result['meets_stage4_condition'] = (difference is not None and difference >= 15
+                                        and result['gain']['interval'][0] > 0)
+    return result
 
 
 def paired_evidence(carry, scale):
@@ -220,8 +226,7 @@ def paired_evidence(carry, scale):
         half = estimate.Z95 * estimate.stratified(contrasts, sources, balanced=False)['se']
         interval = [delta_elo - half, delta_elo + half]
     return dict(pairs_per_arm=len(carry), common=len(gain_rows), sources=by_source, gain=gain,
-                arms=arms, difference_elo=delta_elo, paired_elo_interval=interval,
-                meets_stage4_condition=(delta_elo is not None and delta_elo >= 15 and gain['interval'][0] > 0))
+                arms=arms, difference_elo=delta_elo, paired_elo_interval=interval)
 
 
 def gate_two(store, cfg, work, index):

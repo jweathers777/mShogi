@@ -91,8 +91,15 @@ def screen_round(campaign, entry, stored):
     return derived['leader']
 
 
+def fixed_comparison(campaign, entry, stored):
+    store = GCSStore(campaign.STORE)
+    derived = campaign.fixed_evidence([objects.fetch(store, ref) for ref in stored['blocks']])
+    expect(stored, derived, derived.keys(), entry['key'])
+    return derived['confirmation_candidate']
+
+
 KINDS = {'clock': clock_decision, 'screen': screen_round, 'formal': formal_decision, 'formal-counts': formal_counts,
-         'rank': rank}
+         'rank': rank, 'fixed-comparison': fixed_comparison}
 
 
 def run(campaign):

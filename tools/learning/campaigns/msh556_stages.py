@@ -688,12 +688,21 @@ def dataset_overlap(store, cfg, work, index):
                              intersections=counts))
 
 
-def register_candidates(store, cfg, work, index):
-    """Register each selected epoch and its corpus before the common screen."""
+def register_model(work, key, data, ancestry, selection, origin):
     from tools.learning import lifecycle
     import mshogi_learning as native
-    operations.single(cfg)
     remote = lifecycle.store()
+    model, export = lifecycle.save_model(work, data, ancestry, selection, remote)
+    record = dict(status='candidate', engine_revision=native.REVISION, parent_generation=msh555.F1,
+                  candidate_generation=None, model=dict(sha256=model, export_id=export),
+                  datasets=ancestry['datasets'], settings=origin, match=None)
+    generation = lifecycle.save_generation(work, record, remote=remote)
+    return dict(key=key, model=model, export=export, generation=generation)
+
+
+def register_candidates(store, cfg, work, index):
+    """Register each selected epoch and its corpus before the common screen."""
+    operations.single(cfg)
     players = {}
     for name, run in cfg['fits'].items():
         settings = objects.fetch(store, run['settings'])
@@ -718,14 +727,9 @@ def register_candidates(store, cfg, work, index):
         data = store.get(key)
         if not selected['model'].endswith(f'-{digest(data)}.nnue'):
             raise ValueError(f'{name} export differs from the selected epoch')
-        model, export = lifecycle.save_model(work, data, ancestry, selection, remote)
         origin = dict(source=STORE, training=run['settings'], stage=cfg['stage'], shape=name,
                       initialize_from=settings['config'].get('initialize_from'))
-        record = dict(status='candidate', engine_revision=native.REVISION, parent_generation=msh555.F1,
-                      candidate_generation=None, model=dict(sha256=model, export_id=export),
-                      datasets=datasets, settings=origin, match=None)
-        generation = lifecycle.save_generation(work, record, remote=remote)
-        players[name] = dict(key=key, model=model, export=export, generation=generation)
+        players[name] = register_model(work, key, data, ancestry, selection, origin)
     return objects.save(store, f"candidates/{cfg['stage']}.json", players)
 
 

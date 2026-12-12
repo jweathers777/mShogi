@@ -180,6 +180,27 @@ class StageTests(unittest.TestCase):
         self.assertEqual(hits, {shards.keys(records[:1])[0].tobytes()})
         self.assertEqual(counts['scale'], dict(prefix=1, path_inputs_matched=1))
 
+    def test_fixed_comparison_uses_all_three_blocks_and_common_families(self):
+        from tools.learning.campaigns import msh556_stage4 as stage4
+        blocks = []
+        for offset in (0, 64, 128):
+            tables = {}
+            for name, scores in [('carry', [0, .5]), ('matched', [.5, .5]), ('full', [1, .5])]:
+                tables[name] = [dict(i=i, family=str(i), opening=str(i), source=('human', 'legal')[i % 2],
+                                     scores=scores, pair_score=sum(scores) / 2) for i in range(offset, offset + 64)]
+            blocks.append(dict(first=offset, end=offset + 64, tables=tables))
+        with self.assertRaisesRegex(ValueError, 'three planned blocks'):
+            stage4.fixed_evidence(blocks[:2])
+        blocks[0]['tables']['matched'][0]['pair_score'] = None
+        result = stage4.fixed_evidence(blocks)
+        self.assertEqual((result['common'], result['total_pairs'], result['confirmation_candidate']), (191, 576, 'full'))
+        contrasts = result['contrasts']
+        for name, expected in [('matched_minus_carry', .25), ('full_minus_matched', .25), ('full_minus_carry', .5)]:
+            self.assertEqual((contrasts[name]['common'], contrasts[name]['gain']['score']), (191, expected))
+        blocks[-1]['tables']['carry'][0]['family'] = 'another'
+        with self.assertRaisesRegex(ValueError, 'aligned'):
+            stage4.fixed_evidence(blocks)
+
     def test_archived_partitions_cannot_be_mixed(self):
         with tempfile.TemporaryDirectory() as output:
             shard = str(FIXTURE / 'selfplay.shard')

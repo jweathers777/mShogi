@@ -24,6 +24,9 @@ const ROOTS: [&str; 8] = [
 
 fn main() -> Result<(), Error> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|s| s == "--shogi") {
+        return shogi_speed(&args[1..]);
+    }
     let (nodes, models) = args.split_first().ok_or("expected NODES and evaluators")?;
     let nodes: u64 = nodes.parse()?;
     for name in models {
@@ -62,6 +65,101 @@ fn main() -> Result<(), Error> {
             "{{\"evaluator\":\"{}\",\"nodes\":{visited},\"seconds\":{seconds:.3},\"nodes_per_second\":{:.0}}}",
             evaluator.identity(),
             visited as f64 / seconds
+        );
+    }
+    Ok(())
+}
+
+/// Reuse the frozen Standard Shogi benchmark roots for node rate. The eval
+/// operation scores supplied SFENs for cross-language model export checks.
+fn shogi_speed(args: &[String]) -> Result<(), Error> {
+    use mshogi_core::shogi::{
+        CounterSource, Game, GameCommand, GameRequest, GameRoot, Position, RootCategory, RootError,
+    };
+    use mshogi_search::{
+        alphabeta::SearchPosition,
+        root,
+        shogi::{self, model::ShogiModel, position::ShogiPosition},
+    };
+    fn load(path: &str) -> Result<ShogiModel, Error> {
+        let id = Path::new(path)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .ok_or("model file name")?;
+        Ok(ShogiModel::load(&std::fs::read(path)?, id)?)
+    }
+    if let [op, path, sfens @ ..] = args
+        && op == "--eval"
+    {
+        let model = load(path)?;
+        for sfen in sfens {
+            let mut board = ShogiPosition::from_position(&Position::from_sfen(sfen)?);
+            board.set_model(&model);
+            println!("{}", board.evaluate());
+        }
+        return Ok(());
+    }
+    let (nodes, names) = args.split_first().ok_or("expected NODES and models")?;
+    let nodes = nodes.parse()?;
+    let catalog: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../tools/strength/data/shogi-bench-v1.json"
+    ))?;
+    let mut roots = vec![];
+    for row in catalog["positions"].as_array().unwrap() {
+        let mut game = if let Some(sfen) = row["sfen"].as_str() {
+            let position = Position::from_sfen(sfen)?;
+            let root = match GameRoot::import(
+                position.clone(),
+                RootCategory::FullMaterialDiagram,
+                CounterSource::Supplied,
+            ) {
+                Err(RootError::CategoryMismatch) => GameRoot::import(
+                    position,
+                    RootCategory::ReducedMaterialDiagram,
+                    CounterSource::Supplied,
+                ),
+                other => other,
+            }
+            .map_err(|error| format!("{error:?}"))?;
+            Game::from_root(root)
+        } else {
+            Game::new()
+        };
+        for action in row["moves"].as_array().unwrap() {
+            game.submit(GameRequest {
+                expected: game.context(),
+                actor: game.position().side_to_move(),
+                command: GameCommand::Play(action.as_str().unwrap().parse()?),
+            })
+            .map_err(|error| format!("{error:?}"))?;
+        }
+        roots.push(game);
+    }
+    for name in names {
+        let model = (name != "classical").then(|| load(name)).transpose()?;
+        let (mut visited, mut seconds) = (0, 0.0);
+        for game in &roots {
+            let mut engine = shogi::new_engine();
+            let start = Instant::now();
+            let result = root::search_with_evaluator(
+                game,
+                root::Limits { depth: 64, nodes },
+                None,
+                &mut engine,
+                |p| {
+                    if let Some(model) = &model {
+                        p.set_model(model)
+                    }
+                },
+                || false,
+            )?;
+            seconds += start.elapsed().as_secs_f64();
+            visited += result.nodes;
+        }
+        println!(
+            "{}",
+            serde_json::json!({"evaluator": model.as_ref().map_or(shogi::EVALUATOR_ID,ShogiModel::identity),
+            "roots":roots.len(),"nodes":visited,"seconds":seconds,"nodes_per_second":visited as f64/seconds})
         );
     }
     Ok(())

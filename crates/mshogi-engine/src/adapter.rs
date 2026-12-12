@@ -123,7 +123,25 @@ pub trait EngineGame: Copy + Debug + Eq + 'static {
         engine: &mut Searcher<Self::Position>,
         stop: impl FnMut() -> bool,
     ) -> Result<EngineResult<Self>, String> {
-        let result = root::search_with_state(
+        Self::search_with_evaluator(
+            game,
+            limits,
+            time,
+            engine,
+            (Self::EVALUATOR_ID, |_| {}),
+            stop,
+        )
+    }
+    /// Search with an explicit evaluator and include its identity in telemetry.
+    fn search_with_evaluator(
+        game: &Self::Game,
+        limits: WorkLimits,
+        time: Option<TimeBudget>,
+        engine: &mut Searcher<Self::Position>,
+        evaluator: (&str, impl FnOnce(&mut Self::Position)),
+        stop: impl FnMut() -> bool,
+    ) -> Result<EngineResult<Self>, String> {
+        let result = root::search_with_evaluator(
             game,
             root::Limits {
                 depth: limits.depth,
@@ -131,10 +149,11 @@ pub trait EngineGame: Copy + Debug + Eq + 'static {
             },
             time,
             engine,
+            evaluator.1,
             stop,
         )
         .map_err(|error| error.to_string())?;
-        Ok(EngineResult::from_search(result))
+        Ok(EngineResult::from_search(result, evaluator.0))
     }
     /// Shape check of a choice that is a formal command, not a board move
     /// (a Shogi declaration, a Xiangqi count claim); `None` for a board move.
@@ -296,8 +315,8 @@ pub enum EngineResult<G: EngineGame> {
     },
 }
 impl<G: EngineGame> EngineResult<G> {
-    fn from_search(r: root::ResultFor<G::Game>) -> Self {
-        let telemetry = EngineTelemetry::current(
+    fn from_search(r: root::ResultFor<G::Game>, evaluator_id: &str) -> Self {
+        let mut telemetry = EngineTelemetry::current(
             r.perspective,
             r.score,
             r.completed_depth,
@@ -305,6 +324,7 @@ impl<G: EngineGame> EngineResult<G> {
             r.principal_variation.into_iter().map(Into::into).collect(),
             r.status.into(),
         );
+        telemetry.evaluator_id = evaluator_id.to_owned();
         match (r.unresolved, r.decision) {
             (Some(pending), _) => Self::Unresolved {
                 pending: pending.into(),

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import chess_template
+from . import chess_template, shogi_template
 
 MAGIC = b'MSHSHRD\0'
 VERSION = 1
@@ -27,9 +27,10 @@ def read(path):
     if magic != MAGIC or version != VERSION:
         raise ValueError(f'not a version {VERSION} shard: {path}')
     header = json.loads(data[16:16 + size])
-    if header['packing'] != CHESS_PACKING or header['record_bytes'] != CHESS.itemsize:
+    dtype = {CHESS_PACKING: CHESS, shogi_template.PACKING: shogi_template.DTYPE}.get(header['packing'])
+    if dtype is None or header['record_bytes'] != dtype.itemsize:
         raise ValueError(f'unsupported packing {header["packing"]}')
-    records = np.frombuffer(data, CHESS, offset=16 + size)
+    records = np.frombuffer(data, dtype, offset=16 + size)
     if len(records) != header['positions']:
         raise ValueError(f'truncated shard: {path}')
     return header, records
@@ -94,12 +95,20 @@ def chess_inputs(records, feature_map, output_buckets):
     return out, buckets
 
 
+def inputs(records, feature_map, output_buckets):
+    if records.dtype == shogi_template.DTYPE:
+        return shogi_template.inputs(records, feature_map, output_buckets)
+    return chess_inputs(records, feature_map, output_buckets)
+
+
 def keys(records):
     """The mover-relative board, packed into 32 bytes (two squares per byte).
 
     A rank flip with colors and turn reversed gives the same model input.
     Fixed-size chunks bound the working arrays on the larger datasets.
     """
+    if records.dtype == shogi_template.DTYPE:
+        return shogi_template.keys(records)
     packed = np.empty((len(records), 32), dtype=np.uint8)
     for start in range(0, len(records), 16384):
         batch = records[start:start + 16384]
@@ -122,7 +131,10 @@ def statistics(records, headers=()):
     for header in headers:
         for name, value in header['counts'].items():
             counts[name] = counts.get(name, 0) + value
-    pieces = np.bitwise_count(records['occupancy']) if len(records) else np.zeros(0)
+    if records.dtype == shogi_template.DTYPE:
+        pieces = np.count_nonzero(records['board'], axis=1)
+    else:
+        pieces = np.bitwise_count(records['occupancy'])
     searched = counts.get('searches', 0)
     return dict(
         positions=len(records), unique_positions=unique, duplicates=len(records) - unique,

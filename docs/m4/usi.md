@@ -28,6 +28,7 @@ continues to take its game from the structured request and rejects `--game`.
 | `setoption name Depth value N` | Default 64, range 1–64 |
 | `setoption name Nodes value N` | Default 300,000, range 0–5,000,000 |
 | `setoption name Hash value N` | Search table in MiB, default 16, range 1–1,024 |
+| `setoption name ShogiEvaluator value classical\|SHA256` | Select the classical default or a verified Standard Shogi export. Selection clears the search table. An invalid selection blocks search until a valid selection succeeds. |
 | `setoption name RulesProfile value mshogi.shogi.csa36.v1` | Only this immutable profile is accepted |
 | `usinewgame` | Retire work and reset the standard-root game; retain options |
 | `position startpos [moves ...]` | Standard root plus the entire supplied known sequence |

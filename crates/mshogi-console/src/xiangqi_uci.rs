@@ -6,6 +6,7 @@ use mshogi_search::xiangqi as search;
 use std::io;
 
 impl Dialect for Xiangqi {
+    type Model = ();
     type Root = PositionRoot;
     type Action = Action;
     const PROTOCOL: &'static str = "uci";

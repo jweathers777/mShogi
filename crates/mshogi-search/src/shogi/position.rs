@@ -1,5 +1,6 @@
 //! Private Shogi board, hands, move generation and evaluation for the shared core.
 //! Rules remain authoritative for real moves and outcomes.
+use super::model::{self, ShogiModel};
 use crate::alphabeta::{MATE_SCORE, SearchPosition, Stage};
 use crate::repetition::{DropGameWindow, cycle_start};
 use mshogi_core::shogi::{Action, Game, GameCommand, Piece, PieceKind, Position, Side, Square};
@@ -29,7 +30,8 @@ const KINDS: [PieceKind; 8] = [
     PieceKind::Lance,
     PieceKind::Pawn,
 ];
-pub(super) fn face_index(kind: PieceKind, promoted: bool) -> usize {
+/// Board face index shared by the search and training encoders.
+pub fn face_index(kind: PieceKind, promoted: bool) -> usize {
     let base = KINDS.iter().position(|&k| k == kind).unwrap();
     if promoted {
         match base {
@@ -313,6 +315,7 @@ pub struct ShogiPosition {
     /// Incremental evaluation terms of each side with the compiled weights:
     /// board values, rank tables, king rank and file, and hand terms.
     accumulated: [i32; 2],
+    learned: Option<Box<model::Neural>>,
     /// True if the side to move is in check.
     check: bool,
     /// Scan window since the last capture, drop or null move.
@@ -346,6 +349,7 @@ impl ShogiPosition {
             side: side_index(position.side_to_move()),
             hash: 0,
             accumulated: [0; 2],
+            learned: None,
             check: false,
             reversible: DropGameWindow::default(),
             completed: position.completed_actions(),
@@ -378,6 +382,33 @@ impl ShogiPosition {
         p.keys.push(p.hash);
         p.checks.push(p.check);
         p
+    }
+
+    /// Rebuild both perspective accumulators from this root.
+    pub fn set_model(&mut self, model: &ShogiModel) {
+        let mut acc = model.accumulator();
+        for (square, &piece) in self.board.iter().enumerate() {
+            if piece != 0 {
+                let (side, face) = decode_piece(piece);
+                model::board_change::<true>(&mut acc, side, face, square);
+            }
+        }
+        for (side, hand) in self.hands.iter().enumerate() {
+            for (kind, &count) in hand.iter().enumerate() {
+                model::hand_change::<true>(&mut acc, side, kind, usize::from(count));
+            }
+        }
+        let hands = self.hands.iter().flatten().copied().sum::<u8>();
+        let promoted = self
+            .pieces
+            .iter()
+            .flat_map(|faces| &faces[8..])
+            .map(|bits| bits.count_ones() as u8)
+            .sum::<u8>();
+        self.learned = Some(Box::new(model::Neural {
+            acc,
+            phase: hands + promoted,
+        }));
     }
 
     /// Copy the current position of a game with the hashes of its
@@ -515,6 +546,10 @@ impl ShogiPosition {
         self.pieces[side][KING].trailing_zeros() as usize
     }
     fn put(&mut self, side: usize, face: usize, square: usize) {
+        if let Some(net) = &mut self.learned {
+            net.phase += u8::from(face >= 8);
+            model::board_change::<true>(&mut net.acc, side, face, square);
+        }
         self.accumulated[side] += square_weight(side, face, square);
         self.board[square] = code(side, face);
         self.pieces[side][face] |= 1 << square;
@@ -522,6 +557,10 @@ impl ShogiPosition {
         self.hash ^= TABLES.piece[side][face][square];
     }
     fn take(&mut self, side: usize, face: usize, square: usize) {
+        if let Some(net) = &mut self.learned {
+            net.phase -= u8::from(face >= 8);
+            model::board_change::<false>(&mut net.acc, side, face, square);
+        }
         self.accumulated[side] -= square_weight(side, face, square);
         self.board[square] = 0;
         self.pieces[side][face] &= !(1 << square);
@@ -530,12 +569,22 @@ impl ShogiPosition {
     }
     fn add_hand(&mut self, side: usize, index: usize) {
         let count = usize::from(self.hands[side][index]);
+        if let Some(net) = &mut self.learned {
+            net.phase += 1;
+            model::hand_change::<false>(&mut net.acc, side, index, count);
+            model::hand_change::<true>(&mut net.acc, side, index, count + 1);
+        }
         self.accumulated[side] += hand_weight(index, count);
         self.hash ^= TABLES.hand[side][index][count] ^ TABLES.hand[side][index][count + 1];
         self.hands[side][index] += 1;
     }
     fn remove_hand(&mut self, side: usize, index: usize) {
         let count = usize::from(self.hands[side][index]);
+        if let Some(net) = &mut self.learned {
+            net.phase -= 1;
+            model::hand_change::<false>(&mut net.acc, side, index, count);
+            model::hand_change::<true>(&mut net.acc, side, index, count - 1);
+        }
         self.accumulated[side] -= hand_weight(index, count - 1);
         self.hash ^= TABLES.hand[side][index][count] ^ TABLES.hand[side][index][count - 1];
         self.hands[side][index] -= 1;
@@ -1246,6 +1295,9 @@ impl SearchPosition for ShogiPosition {
         -(MATE_SCORE - ply)
     }
     fn evaluate(&self) -> i32 {
+        if let Some(net) = &self.learned {
+            return net.acc.score(self.side, net.bucket());
+        }
         let side = self.side;
         self.accumulated[side] - self.accumulated[side ^ 1] + self.dynamic_score(side)
             - self.dynamic_score(side ^ 1)
@@ -1327,5 +1379,77 @@ impl SearchPosition for ShogiPosition {
     }
     fn is_pseudo_legal(&self, m: Move) -> bool {
         self.pseudo_legal(m)
+    }
+}
+
+#[cfg(test)]
+mod learned_tests {
+    use super::*;
+    use crate::learned::{
+        Activation, Shape,
+        tests::{digest, encode},
+    };
+
+    #[test]
+    fn both_sums_and_scores_match_rebuilding_after_play_and_undo() {
+        let shape = Shape {
+            inputs: model::INPUTS,
+            width: 4,
+            activation: Activation::SquaredClipped,
+            royal_buckets: 1,
+            output_buckets: 8,
+            bypass: true,
+            max_active: model::MAX_ACTIVE,
+        };
+        let rows: Vec<_> = (0..model::INPUTS * 4)
+            .map(|i| (i % 71) as i16 - 35)
+            .collect();
+        let bypass: Vec<_> = (0..model::INPUTS * 8)
+            .map(|i| (i % 503) as i32 - 200)
+            .collect();
+        let bytes = encode(
+            shape,
+            mshogi_core::shogi::PROFILE_ID,
+            model::MAP,
+            &rows,
+            &[31; 4],
+            &bypass,
+            &[29; 64],
+            &[100; 8],
+        );
+        let model = ShogiModel::load(&bytes, &digest(&bytes)).unwrap();
+        for sfen in [
+            mshogi_core::shogi::INITIAL_SFEN,
+            "4k4/3p5/4+P4/9/9/9/4p4/9/4K4 b 2P2n 1",
+            "4k4/4s4/4P4/9/9/9/9/9/K8 b P 1",
+        ] {
+            let rules = Position::from_sfen(sfen).unwrap();
+            let mut board = ShogiPosition::from_position(&rules);
+            board.set_model(&model);
+            let check = |board: &ShogiPosition, rules: &Position| {
+                let mut rebuilt = ShogiPosition::from_position(rules);
+                rebuilt.set_model(&model);
+                assert_eq!(
+                    board.learned.as_ref().unwrap().acc.state(),
+                    rebuilt.learned.as_ref().unwrap().acc.state()
+                );
+                assert_eq!(
+                    board.learned.as_ref().unwrap().phase,
+                    rebuilt.learned.as_ref().unwrap().phase
+                );
+                assert_eq!(board.evaluate(), rebuilt.evaluate());
+            };
+            for action in rules.legal_actions() {
+                let mut next = rules.clone();
+                next.apply(action).unwrap();
+                assert!(board.make(board.find(action).unwrap()));
+                check(&board, &next);
+                board.unmake();
+                check(&board, &rules);
+            }
+            board.make_null();
+            board.unmake_null();
+            check(&board, &rules);
+        }
     }
 }

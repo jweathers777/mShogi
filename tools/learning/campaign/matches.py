@@ -27,7 +27,7 @@ import time
 
 from tools.experiments.core import decode, digest, encode, file_hash
 from tools.learning import assets
-from . import objects
+from . import objects, shogi_matches
 
 CLASSICAL = 'mshogi.chess.classical-texel.v2'
 ENGINE = '/opt/engines/mshogi'
@@ -58,11 +58,14 @@ def install(store, cfg, work):
     folder = work / 'models'
     folder.mkdir(exist_ok=True)
     players = {}
+    shogi = cfg.get('game') == 'shogi'
+    option = 'ShogiEvaluator' if shogi else 'ChessEvaluator'
+    classical = shogi_matches.CLASSICAL if shogi else CLASSICAL
     for name, player in cfg['players'].items():
         model = player.get('model')
         options = [dict(name='Hash', value=str(cfg.get('hash_mb', 64)))]
         if model is None:
-            options.append(dict(name='ChessEvaluator', value='classical'))
+            options.append(dict(name=option, value='classical'))
             path = None
         else:
             data = store.get(player['key']) if player.get('key') else (MODELS / f'{model}.nnue').read_bytes()
@@ -70,14 +73,16 @@ def install(store, cfg, work):
                 raise ValueError(f'model file of {name} differs from its digest')
             path = folder / f'{model}.nnue'
             path.write_bytes(data)
-            options.append(dict(name='ChessEvaluator', value=model))
-        players[name] = dict(path=ENGINE, args=['--game', 'chess', 'uci'], options=options,
+            options.append(dict(name=option, value=model))
+        players[name] = dict(path=ENGINE, args=['--game', 'shogi', 'usi'] if shogi else ['--game', 'chess', 'uci'], options=options,
                              model_path=str(path) if path else None,
-                             model_identity=model or CLASSICAL, deterministic=True)
+                             model_identity=model or classical, deterministic=True)
     return players
 
 
 def config(label, opening, players, swap, cfg):
+    if cfg.get('game') == 'shogi':
+        return shogi_matches.config(label, opening, players, swap, cfg)
     return dict(
         schema_version=1,
         id=label,
@@ -114,6 +119,8 @@ def portable(request, observed=None):
 
 
 def inspect(report, expected, swap, cfg):
+    if cfg.get('game') == 'shogi':
+        return shogi_matches.inspect(report, expected)
     if portable(report['config'], report['engine_identities']) != portable(expected):
         raise ValueError('recorded match configuration differs from the requested game')
     (game,) = report['games']
@@ -235,12 +242,13 @@ def game(evidence, key, work, opening, players, swap, cpu, cfg, environment):
     conf.write_bytes(encode(request))
     before = time.monotonic()
     env = dict(os.environ, MSHOGI_MODEL_DIR=str(work / 'models'))
+    run, replay = ('shogi-match', 'shogi-match-replay') if cfg.get('game') == 'shogi' else ('run', 'replay')
     if evidence.exists(raw_key):
         report.write_bytes(gzip.decompress(evidence.get(raw_key)))
     else:
-        command = ['taskset', '-c', str(cpu), RUNNER, 'run', str(conf), str(report)]
+        command = ['taskset', '-c', str(cpu), RUNNER, run, str(conf), str(report)]
         try:
-            subprocess.run(command, env=env, capture_output=True, check=True, timeout=600)
+            subprocess.run(command, env=env, capture_output=True, check=True, timeout=request.get('max_game_ms', 570000)/1000 + 30)
         except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
             partial = report.read_bytes() if report.is_file() else b''
             if partial:
@@ -254,7 +262,7 @@ def game(evidence, key, work, opening, players, swap, cpu, cfg, environment):
             raise
         assets.put(evidence, raw_key, gzip.compress(report.read_bytes(), compresslevel=3, mtime=0))
     try:
-        subprocess.run([RUNNER, 'replay', str(report)], check=True, capture_output=True, timeout=180)
+        subprocess.run([RUNNER, replay, str(report)], check=True, capture_output=True, timeout=180)
         result = inspect(decode(report.read_bytes()), request, swap, cfg)
     except (OSError, ValueError, TypeError, KeyError, IndexError, subprocess.SubprocessError) as exc:
         failure = dict(request_sha256=request_id, proven_before_play=False, error=str(exc),
@@ -343,8 +351,11 @@ def read(store, evidence, cfg, candidate, first=None, end=None):
     for engine, name in zip(engines, (candidate, cfg['opponent']), strict=True):
         if engine['model_sha256'] != cfg['players'][name].get('model'):
             raise ValueError(f'match evidence used another model for {name}')
-    if stored['config']['work'] != dict(depth=None, nodes=cfg.get('nodes'), movetime_ms=None) or \
-            stored['config']['time_control'] != time_control(cfg):
+    if cfg.get('game') == 'shogi':
+        if stored['config'].get('clock') != shogi_matches.clock(cfg) or stored['config'].get('profile') != shogi_matches.PROFILE:
+            raise ValueError('match evidence used another Shogi clock or profile')
+    elif (stored['config']['work'] != dict(depth=None, nodes=cfg.get('nodes'), movetime_ms=None)
+          or stored['config']['time_control'] != time_control(cfg)):
         raise ValueError('match evidence used other clock or work limits')
     identity = digest(raw)
 

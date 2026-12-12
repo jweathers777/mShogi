@@ -88,14 +88,28 @@ struct Kept {
     white_to_move: bool,
 }
 
-impl Player {
-    pub(super) fn new(evaluator: &Evaluator) -> Self {
+impl super::GamePlayer for Player {
+    type Opening = Opening;
+    type Evaluator = Evaluator;
+    const PROFILE: &'static str = PROFILE;
+    const PACKING: &'static str = PACKING;
+    const RECORD: usize = RECORD;
+    fn parse(line: &Value) -> Result<Opening> {
+        Opening::parse(line)
+    }
+    fn evaluator(model: Option<&(Vec<u8>, String)>) -> Result<Evaluator> {
+        evaluator(model)
+    }
+    fn identity(evaluator: &Evaluator) -> &str {
+        evaluator.identity()
+    }
+    fn new(evaluator: &Evaluator) -> Self {
         let mut engine = ChessEngine::new(TABLE_MB);
         engine.set_evaluator(evaluator.clone());
         Self { engine }
     }
 
-    pub(super) fn play(
+    fn play(
         &mut self,
         opening: &Opening,
         line: u32,

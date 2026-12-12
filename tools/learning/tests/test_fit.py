@@ -46,6 +46,45 @@ class FitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'optimizer'):
             fit.configuration(dict(config, final_learning_rate=0))
 
+    def test_mid_epoch_checkpoint_and_resume_reproduce_uninterrupted_optimizer(self):
+        import torch
+        config = dict(shards=[str(FIXTURE / 'selfplay.shard')], width=16, epochs=3,
+                      batch_size=64, validation_modulus=4, threads=1)
+        plan = dict(decay_updates=9, matched_update=7)
+        with tempfile.TemporaryDirectory() as tmp:
+            full, resumed = (Path(tmp) / s for s in ('full', 'resumed'))
+            expected = fit.fit(config, full, trajectory=plan)
+            first = fit.fit(config, resumed, trajectory=plan, stop_epoch=1)
+            self.assertFalse(first['complete'])
+            self.assertEqual(first['selected']['updates'], 5)
+
+            def interrupt(out, entry):
+                if entry['updates'] == 7:
+                    raise InterruptedError('saved intermediate checkpoint')
+
+            with self.assertRaises(InterruptedError):
+                fit.fit(config, resumed, resume=True, trajectory=plan, checkpoint=interrupt)
+            mid = torch.load(resumed / 'latest.pt', weights_only=False)
+            self.assertEqual((mid['state']['epoch'], mid['state']['cursor']), (1, 2))
+            self.assertEqual(mid['state']['matched']['examples_seen'], 261 + 128)
+            actual = fit.fit(config, resumed, resume=True, trajectory=plan)
+            self.assertTrue(actual['complete'])
+            for key in ('matched', 'selected'):
+                self.assertEqual(actual[key]['model'], expected[key]['model'])
+                self.assertEqual(actual[key]['validation_loss'], expected[key]['validation_loss'])
+            self.assertEqual(actual['selected']['updates'], 15)
+            self.assertEqual(actual['selected']['examples_seen'], 783)
+            for name in ('model', 'optimizer'):
+                left, right = (torch.load(folder / 'latest.pt', weights_only=False)[name]
+                               for folder in (full, resumed))
+                if name == 'model':
+                    self.assertTrue(all(torch.equal(left[k], right[k]) for k in left))
+                else:
+                    self.assertEqual(left['param_groups'], right['param_groups'])
+                    for k, row in left['state'].items():
+                        self.assertTrue(all(torch.equal(v, right['state'][k][n]) for n, v in row.items()))
+            self.assertEqual(left['param_groups'][0]['lr'], fit.DEFAULTS['final_learning_rate'])
+
     def test_initialization_refuses_starts_that_change_the_scores(self):
         f1 = next((ROOT / 'desktop/src-tauri/models').glob('*.nnue')).read_bytes()
         for target in (ct.make(128, ct.KING_MIRROR_4), ct.make(32)):

@@ -430,6 +430,18 @@ def dataset_audit(store, cfg, work, index):
     operations.single(cfg)
     protected = protected_inputs(store, cfg.get('reservation'))
     historical = historical_held_inputs()
+    extra = np.empty(0, dtype='V32')
+    stage3 = np.empty(0, dtype='V32')
+    previous = objects.fetch(store, cfg['nested_prefix']) if 'nested_prefix' in cfg else None
+    if 'additional_protection' in cfg:
+        protection = objects.fetch(store, cfg['additional_protection'])
+        def packed(ref):
+            raw = store.get(ref['key'])
+            if digest(raw) != ref['sha256']:
+                raise ValueError('additional protected input digest mismatch')
+            return np.frombuffer(raw, dtype='V32')
+        extra, stage3 = (packed(protection[name]) for name in ('all_paths', 'stage3_paths'))
+    prior_path_hits = added_path_removed = stage3_prior_hits = 0
     historical_removed = current_removed = 0
     used, parts, headers, refs = 0, [], [], []
     unit = 'nodes' if 'nodes' in cfg else 'positions'
@@ -449,13 +461,30 @@ def dataset_audit(store, cfg, work, index):
         historical_removed += int(earlier.sum())
         current_removed += int(current.sum())
         overlap = current | earlier
+        extra_removed = 0
+        if len(extra):
+            matches = np.isin(keys, extra) & ~overlap
+            # Preserve the frozen carry. Count retrospective hits separately
+            # and apply the expanded all-ply exclusions to every added row.
+            prior_count = max(0, previous['prefix'] - used)
+            remaining = np.flatnonzero(~overlap)
+            boundary = (int(remaining[prior_count - 1]) + 1
+                        if 0 < prior_count <= len(remaining) else len(records) if prior_count else 0)
+            prior_path_hits += int(matches[:boundary].sum())
+            if matches[:boundary].any():
+                stage3_prior_hits += int(np.isin(keys[:boundary][matches[:boundary]], stage3).sum())
+            matches[:boundary] = False
+            extra_removed = int(matches.sum())
+            added_path_removed += extra_removed
+            overlap |= matches
         if overlap.any():
             records = records[~overlap]
             header = dict(header, positions=len(records), counts=dict(header['counts']))
             header['counts']['reserved_inputs_removed'] = int(overlap.sum())
             meta = encode(header)
             raw = struct.pack('<8sII', shards.MAGIC, shards.VERSION, len(meta)) + meta + records.tobytes()
-            key = key.replace('datasets/', 'datasets/reservation-filtered-v2/', 1)
+            subdir = 'stage4-filtered' if extra_removed else 'reservation-filtered-v2'
+            key = key.replace('datasets/', f'datasets/{subdir}/', 1)
             assets.put(store, key, raw)
         refs.append(dict(key=key, sha256=digest(raw)))
         total_before += len(overlap)
@@ -482,15 +511,20 @@ def dataset_audit(store, cfg, work, index):
                   prefix=used, source_shards=cfg['shards'][:len(refs)],
                   historical_held_inputs=len(historical), historical_inputs_removed=historical_removed,
                   current_inputs_removed=current_removed, prefix_sha256=digest(records))
-    if 'nested_prefix' in cfg:
-        previous = objects.fetch(store, cfg['nested_prefix'])
+    if previous:
         n = previous['prefix']
-        if (n >= used or refs[:len(previous['shards'])] != previous['shards']
+        if (n >= used or refs[:len(previous['shards']) - 1] != previous['shards'][:-1]
                 or cfg['shards'][:len(previous['source_shards'])] != previous['source_shards']
                 or digest(records[:n]) != previous['prefix_sha256']):
             raise ValueError('the larger corpus does not reproduce the smaller eligible prefix')
         result['nested_prefix'] = dict(manifest=cfg['nested_prefix'], positions=n,
                                        sha256=previous['prefix_sha256'], added=used - n)
+    if len(extra):
+        if stage3_prior_hits:
+            raise ValueError('the 64M carry contains a Stage 3 development path')
+        result['additional_protection'] = dict(manifest=cfg['additional_protection'],
+            prior_prefix_path_matches=prior_path_hits, prior_stage3_path_matches=stage3_prior_hits,
+            additional_rows_removed=added_path_removed)
     if measure_work:
         result['work'] = dict(nodes=nodes, searches=searches, end_game=end_game,
                               budget_unit=unit, budget=cfg[unit], retained_per_search=used / searches)

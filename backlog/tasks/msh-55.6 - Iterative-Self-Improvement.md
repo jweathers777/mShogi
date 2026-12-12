@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T21:02:00Z'
+updated_date: '2026-12-12T21:07:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -374,6 +374,8 @@ John approved Chess Stage 4 exactly as proposed in 8a5c66e, with 128,000,000 eli
 Stage 4 run feasibility on codex/msh-55.6-stage4. Build the small Python campaign overlay on the digest-bound Stage 3 image with Cloud Build. The engine, native runner and training runtime stay fixed. Prior builds cost US$0.0071–0.0096 and took under a minute. Allow US$0.03. Stage 4 accrued US$0, active US$0, next build US$0.03. Whole-stage estimate US$13–18 against US$20; maximum cumulative Chess US$68.1594 and combined US$70.7008. Handoff: generate the contiguous shallow continuation, verify its eligible prefix, then preflight the controlled fit and common opening bank.
 
 Build 84a786d7 (f1c1571, Cloud Build default, US$0.0098) produced the e4c98ed0 generator overlay. At 21:02 UTC accrued US$0.0098, active US$0. Handoff on codex/msh-55.6-stage4: submit msh556-s4-gen-00549 on eight Iowa C3-4s. Shards 549–1096 cover 1,122,304 games from 1124352. Stage 3 measured 116,759 raw rows and 241M nodes per shard; 548 shards project 64.0M rows and 132.1B nodes at US$2.45, allow US$3.50. Each 2,048-game task needs about 55 s of search at 4.31M nodes/s, far below six hours. Frozen F1 carries the same seed, catalog, 1,250 nodes/move and six random plies. Reuse 112,492 eligible tail rows, then audit the exact prefix. Add only consecutive shards if required by actual eligible yield. Stage 4 forecast still US$13–18 of US$20, Chess US$61.16–66.16 of US$68.1594, combined US$63.70–68.70 of US$70.7008.
+
+Checkpoint on codex/msh-55.6-stage4. The trainer reproduces three Stage 3 fixture exports and held losses at the earlier horizon. The new fixture resumes after epoch one and at a mid-epoch update, then matches uninterrupted model, Adam tensors, final export and held loss. Local cost US$0. Freeze the common panel as the first 16,384 distinct mover-relative boards on held lines of the 64M stream, in packed row order, before the 128M fit. The common curves will evaluate the quantized exports for both trajectories on exactly those rows. Verify members of all Stage 3 development families during filtering and reserve all earlier roles. Next Cloud Build uses the identical pinned native image and runtime, about one minute and US$0.03. At 21:07 UTC US$0.1183 accrued, US$0.1086 on active generation; its whole unit is budgeted at US$3.50. Whole Stage 4 remains US$13–18 of US$20. Next run the small protection/panel operations, then the nested audit and the 24 GiB one-epoch preflight before the full fit.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

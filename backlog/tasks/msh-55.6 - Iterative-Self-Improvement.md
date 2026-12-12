@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T23:14:00Z'
+updated_date: '2026-12-12T23:21:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -404,6 +404,8 @@ msh556-s4-protect-v3 verified 246,929 protected packed keys and all 3,931 linked
 msh556-s4-audit verified the frozen 64M byte prefix 2dc38f61f98d inside exactly 128M eligible rows. 94,047,196 unique inputs and 33,952,804 repeated rows from 2,224,246 games and 4093 opening lines. 12 supplemental protected rows removed from the continuation. Retrospective hits in the fixed 64M prefix: 3 occurrences at 3 distinct packed inputs, zero Stage 3 bank hits; see datasets/stage4-retrospective-paths.json.gz for role indices and row-level identities. Eligible tail in the last audited shard 25,390. 1 c3-standard-8 VMs, 0.543 VM-hours, US$0.2289 (0 still present at measurement). Next msh556-s4-preflight loads and splits the actual 128M stream on C3-8 at 24 GiB/four training threads with the frozen 1,970,272-step LR horizon. It runs one real epoch, persists model/Adam/cursor with readback, and measures peak memory before the full fit. Expect about 16 minutes training plus loading/split/validation, below six hours. Allow US$0.45. In parallel msh556-s4-bank reserves 96 human and 96 legal families, checking every ply and linked member against history, both stages banks and all packed fitted corpora. The 64M bank cost US$0.031 on C3-4, allow US$0.15 and six hours on a C3-4. At 2026-12-12 23:10 UTC accrued US$2.6627, including US$0.0000 on active VMs. Next unit allowance US$0.6000. Forecast through Stage 4 up to US$16.9627 of US$20, Chess US$65.1221 of US$68.1594, combined US$67.6635 of US$70.7008. Handoff on codex/msh-55.6-stage4: measure the actual RAM/time; verify the protected bank before any match.
 
 Retrospective all-ply readback: three fitted inputs in the frozen 64M prefix intersect six historically exposed bootstrap entries and one early development entry through their linked paths. The 31,233,713-row predecessor contains the early development input. No formal, confirmation, regression or Stage 3 development path has a matched old-prefix key. The 12 supplemental continuation hits were removed. All 2,294 historically unplayed formal families stay reserved, including the four previous self-play flags and reservation-only index 958. Exact training indices, held/fitted attribution and role membership are in datasets/stage4-retrospective-roles.json.gz. Handoff on codex/msh-55.6-stage4: verify the independent 192-family bank readback and measured first epoch before the full fit.
+
+msh556-s4-bank completed the 192 families (96 each source), 3,072 selected plies and 3,145 linked input identities with zero held/training intersections. Durable banks/stage4-audit.json. 1 c3-standard-4 VMs, 0.184 VM-hours, US$0.0388 (1 still present at measurement). At 2026-12-12 23:21 UTC accrued US$2.7793, including US$0.1166 on active VMs. Next unit allowance US$0.0000. Forecast through Stage 4 up to US$16.4793 of US$20, Chess US$64.6387 of US$68.1594, combined US$67.1801 of US$70.7008. Handoff on codex/msh-55.6-stage4: continue with the verified one-epoch state and the unchanged 12-hour full-fit limit.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

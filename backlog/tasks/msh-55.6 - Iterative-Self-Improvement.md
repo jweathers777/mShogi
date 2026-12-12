@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T12:13:00Z'
+updated_date: '2026-12-12T12:20:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -325,6 +325,8 @@ John approved Chess Stage 3 exactly as proposed in d22c5e1 after the Standard Sh
 Stage 3 generation feasibility, 12:09 UTC. The recorded Stage 2 stream has contiguous raw shards 0–267, 548,864 completed games, 31,304,376 raw rows, 64.649B nodes and 4.31M nodes/s at US$1.2393 on Iowa C3-4s. Continue all original settings, 2,048 games per task, seed 55603, 1,250 nodes, six random plies and the corrected self-play catalog, from shard 268/game 548864. At 116,807 rows/shard, 281 additional shards project about 32.82M raw rows and 67.8B nodes in 575,488 games. Measured shallow execution is about 1 minute/shard and well inside 6 hours even with a large slowdown. Generate before choosing fresh development families; selection will use structural identities from all old and new eligible data, independent of strength or labels. Use an additive Python-only image built FROM the pinned stage-2 digest 452a2c52, preserving its executable and training code. The wrapper supplies the new approval and the shared worker operations. Earlier such builds cost US$0.006–0.010 and took under a minute. Allow US$0.03 build and US$1.30–2.20 first generation. Stage 3 spent US$0, active US$0, forecast US$9.2–13.0 within US$15. Handoff on codex/msh-55.6-stage3: audit the full eligible prefix and nesting; retain the existing raw tail before the new games.
 
 Stage 3 build 1a5e5b3 succeeded on Cloud Build (3049b892-86be-4d1d-b146-ae3baf2cdf79, pinned 1c091566, 36 s, US$0.010). No active work. Next: msh556-s3-gen-00268, 281 × 2,048 games on C3-4s, raw shard 268 / game 548864, unchanged catalog, seed, F1 and 1,250 nodes. Prior throughput gives US$1.30, allowance US$2.20. Current estimate through Gate 2 US$9.2–13 of US$15 incremental (prior program US$44.5914).
+
+Stage 3 handoff, codex/msh-55.6-stage3. Generation is running on eight C3-4s. At 12:20 UTC 26 of 281 shards had finished; about US$0.16 accrued on generation, US$0.01 on the first build. Remaining generation fits the US$2.20 allowance. The new reservation checks every candidate ply against training, formal and prior reserved identities, including transpositions in earlier lines. The audit checks the exact 31,233,713-row prefix before a fit. The Gate 2 reducer uses the source-balanced paired difference and Elo on the same scored families. Twelve focused tests passed. Next unit is the Python-only audit/measurement overlay on Cloud Build. Build 1 took 36 seconds; allow US$0.03 and one hour, with unchanged native executables. Forecast through Gate 2 remains US$9.2–13 of US$15 incremental.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -68,8 +68,8 @@ def scaled(data, percent):
     return template.encode(shape, profile, feature_map, parts)
 
 
-def reserve(store, cfg, work, index):
-    operations.single(cfg)
+def opening_pool():
+    """Load and link the common Chess opening pool and its prior exposures."""
     previous = GCSStore(msh556_leaves.STORE)
     bootstrap = GCSStore(msh555.STORE)
     prior = objects.get(previous, 'reservation.json')
@@ -99,6 +99,12 @@ def reserve(store, cfg, work, index):
     families.annotate(candidates)
     families.link(earlier, candidates)
     exposed.update(r[key] for r in earlier for key in ('root', 'prefix', 'family'))
+    return previous, prior, original, formal, formal_keys, candidates, exposed
+
+
+def reserve(store, cfg, work, index):
+    operations.single(cfg)
+    previous, prior, original, formal, formal_keys, candidates, exposed = opening_pool()
     balanced = {}
 
     def eligible(role, row):
@@ -139,21 +145,27 @@ def reserve(store, cfg, work, index):
     return objects.save(store, 'reservation.json', result)
 
 
-def path_conflicts(rows, blocked, formal):
-    """Check all played prefixes against historical roots and formal identities."""
+def path_inputs(rows):
+    """Model inputs after every opening ply, in trajectory order."""
     import mshogi_learning as native
     from tools.learning import generate
-    conflicts, formal_matches = {}, set()
     for batch in generate.batches(rows, 128):
         histories = [({k: r[k] for k in ('fen', 'record') if k in r}, r['moves'],
                       list(range(1, len(r['moves']) + 1))) for r in batch]
-        for row, positions in zip(batch, native.encode_trajectories(histories), strict=True):
-            for ply, inputs in enumerate(positions, 1):
-                key = generate.input_key(inputs).hex()
-                if key in blocked:
-                    conflicts.setdefault(row['family'], dict(ply=ply, key=key, id=row['id']))
-                if key in formal:
-                    formal_matches.add(row['family'])
+        yield from zip(batch, native.encode_trajectories(histories), strict=True)
+
+
+def path_conflicts(rows, blocked, formal):
+    """Check all played prefixes against historical roots and formal identities."""
+    from tools.learning import generate
+    conflicts, formal_matches = {}, set()
+    for row, positions in path_inputs(rows):
+        for ply, inputs in enumerate(positions, 1):
+            key = generate.input_key(inputs).hex()
+            if key in blocked:
+                conflicts.setdefault(row['family'], dict(ply=ply, key=key, id=row['id']))
+            if key in formal:
+                formal_matches.add(row['family'])
     return conflicts, formal_matches
 
 
@@ -464,11 +476,21 @@ def dataset_audit(store, cfg, work, index):
     if not complete or not used:
         raise ValueError(f'not enough generated games for {cfg[unit]} {unit}: {used} rows, {nodes} nodes')
     records = np.concatenate(parts)
+    del parts
     result = dict(statistics=shards.statistics(records, headers), protected_keys=len(protected),
                   source_rows=total_before, shards=refs,
                   prefix=used, source_shards=cfg['shards'][:len(refs)],
                   historical_held_inputs=len(historical), historical_inputs_removed=historical_removed,
-                  current_inputs_removed=current_removed, prefix_sha256=digest(records.tobytes()))
+                  current_inputs_removed=current_removed, prefix_sha256=digest(records))
+    if 'nested_prefix' in cfg:
+        previous = objects.fetch(store, cfg['nested_prefix'])
+        n = previous['prefix']
+        if (n >= used or refs[:len(previous['shards'])] != previous['shards']
+                or cfg['shards'][:len(previous['source_shards'])] != previous['source_shards']
+                or digest(records[:n]) != previous['prefix_sha256']):
+            raise ValueError('the larger corpus does not reproduce the smaller eligible prefix')
+        result['nested_prefix'] = dict(manifest=cfg['nested_prefix'], positions=n,
+                                       sha256=previous['prefix_sha256'], added=used - n)
     if measure_work:
         result['work'] = dict(nodes=nodes, searches=searches, end_game=end_game,
                               budget_unit=unit, budget=cfg[unit], retained_per_search=used / searches)

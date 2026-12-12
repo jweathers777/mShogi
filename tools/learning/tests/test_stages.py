@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 
 from tools.learning import chess_template as ct, fit, shards, template
-from tools.learning.campaigns import msh556_stages as stages
+from tools.learning.campaigns import msh556_stage3 as scale, msh556_stages as stages
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = ROOT / 'tools/learning/fixture'
@@ -147,6 +147,38 @@ class StageTests(unittest.TestCase):
         outcome = stages.gate_evidence([final], 'carry', {})
         self.assertEqual(outcome['best_stage2'], 'middle')
         self.assertFalse(outcome['meets_stage3_condition'])
+
+    def test_scale_gate_uses_common_pairs_and_equal_source_weights(self):
+        def row(i, value):
+            return dict(i=i, opening=str(i), family=str(i), source=('human', 'legal')[i % 2],
+                        pair_score=value, scores=[0.5, 0.5] if value == 0.5 else [value, value])
+        a = [row(i, .5) for i in range(6)]
+        b = [row(i, 1 if i % 2 == 0 else .5) for i in range(6)]
+        b[-1]['pair_score'] = None
+        state = dict(finished=True, tables=dict(carry=a, scale=b))
+        report = scale.gate_evidence(state)
+        self.assertEqual((report['common'], report['gain']['interval']), (5, [.25, .25]))
+        self.assertAlmostEqual(report['difference_elo'], 190.84850189)
+        self.assertEqual(report['paired_elo_interval'], [report['difference_elo']] * 2)
+        b[0]['family'] = 'another'
+        with self.assertRaisesRegex(ValueError, 'aligned families'):
+            scale.gate_evidence(state)
+
+    def test_scale_opening_match_stops_at_exact_training_prefix(self):
+        from tools.experiments.core import digest
+        from tools.learning.campaign import objects
+        from tools.learning.tests.test_lifecycle import MemoryStore
+        bank = MemoryStore()
+        fixture = FIXTURE / 'selfplay.shard'
+        bank['data.bin'] = fixture.read_bytes()
+        manifest = objects.save(bank, 'data.json', dict(prefix=1, shards=[
+            dict(key='data.bin', sha256=digest(bank['data.bin']))]))
+        _, records = shards.read(fixture)
+        candidate_keys = {k.tobytes() for k in shards.keys(records)}
+        with tempfile.TemporaryDirectory() as output:
+            hits, counts = scale.training_path_matches(bank, {'scale': manifest}, candidate_keys, Path(output))
+        self.assertEqual(hits, {shards.keys(records[:1])[0].tobytes()})
+        self.assertEqual(counts['scale'], dict(prefix=1, path_inputs_matched=1))
 
     def test_archived_partitions_cannot_be_mixed(self):
         with tempfile.TemporaryDirectory() as output:

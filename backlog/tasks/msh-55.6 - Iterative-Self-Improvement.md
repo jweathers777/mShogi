@@ -5,11 +5,10 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T10:09:00Z'
+updated_date: '2026-12-12T12:07:00Z'
 labels:
   - model:large
   - effort:xhigh
-  - needs-john
 milestone: m-5
 dependencies:
   - MSH-306
@@ -320,6 +319,8 @@ Handoff on codex/msh-55.6-stages: Chess stages 1–2 are complete. Ask John whet
 Run ledger with 61 Batch jobs, 13 local reductions and 8 Cloud Builds: gs://mshogi-experiments-216675633801/runs/MSH-55.6/stages-v1/reports/chess-stages-ledger.md. The same directory holds s1-batch-summary.json, s1v2-batch-summary.json, s2-batch-summary.json, s1v2-builds.json and the three learning curves. Each ledger gives commands, machines, results, estimated costs and evidence paths. Durable authority for the corrected Stage 1 and final Stage 2 decisions: gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/screen/msh556-s1v2-screen/round-2.json and gates/stage2.json in the same store. CI on the review commit 137805b: https://github.com/jweathers777/mShogi/actions/runs/48849979008 (learning, macOS/Linux/Windows), https://github.com/jweathers777/mShogi/actions/runs/48849978960 (Rust). AC 1 has development approval; formal approval for this campaign remains open. Formal strength (AC 3) and regression (AC 4) remain open. ACs 2, 5 and 6 retain their evidence. Related tasks are MSH-307 (Retire the format-1 Chess dataset generator) and MSH-308 (Learned Evaluation Search Coupling).
 
 Integration checks on codex/msh-55.6-stages, with origin/main merged. `python3 tools/checks.py run --base origin/main` passed formatting, Clippy and all 1,209 enabled Rust tests (10 existing ignored). The full learning suite passed all 54 tests. All 12 durable decision digests and their reductions replayed, and the gate values and all final GCS ledgers passed readback. `backlog doctor` and `git diff --check` passed. The two linked CI workflows passed on the review commit; the only later Python changes add the two checked Stage 2 decision references. No new formal or product qualification ran. Next task is John's gate-1 decision, with the separate Standard Shogi S1 pilot and revised scaling target accounted for. The audited candidate, costs and exact shallow resume point are above.
+
+John approved Chess Stage 3 exactly as proposed in d22c5e1 after the Standard Shogi S1 pilot. Gate 1 is authorized to advance to exactly 64,000,000 eligible positions, with hard US$15 incremental cap. Starting estimate US$42.05 Chess and US$44.5914 inclusive of Shogi; active US$0. Retain the frozen F1 shallow stream, A0 recipe, 31,233,713-position prefix and 577e5aa3 carry. Compare the 64M export with the carry against F1 on protected, fresh common families, up to 512 development pairs. Report both the source-stratified paired interval and Elo difference at gate 2. Further scaling, formal qualification and Shogi S2 require separate approval. Handoff on codex/msh-55.6-stage3: verify the source manifests and measured feasibility before generation resumes at shard 268/game 548864.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

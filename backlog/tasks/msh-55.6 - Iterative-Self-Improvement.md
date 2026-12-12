@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T23:21:00Z'
+updated_date: '2026-12-12T23:35:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -406,6 +406,8 @@ msh556-s4-audit verified the frozen 64M byte prefix 2dc38f61f98d inside exactly 
 Retrospective all-ply readback: three fitted inputs in the frozen 64M prefix intersect six historically exposed bootstrap entries and one early development entry through their linked paths. The 31,233,713-row predecessor contains the early development input. No formal, confirmation, regression or Stage 3 development path has a matched old-prefix key. The 12 supplemental continuation hits were removed. All 2,294 historically unplayed formal families stay reserved, including the four previous self-play flags and reservation-only index 958. Exact training indices, held/fitted attribution and role membership are in datasets/stage4-retrospective-roles.json.gz. Handoff on codex/msh-55.6-stage4: verify the independent 192-family bank readback and measured first epoch before the full fit.
 
 msh556-s4-bank completed the 192 families (96 each source), 3,072 selected plies and 3,145 linked input identities with zero held/training intersections. Durable banks/stage4-audit.json. 1 c3-standard-4 VMs, 0.184 VM-hours, US$0.0388 (1 still present at measurement). At 2026-12-12 23:21 UTC accrued US$2.7793, including US$0.1166 on active VMs. Next unit allowance US$0.0000. Forecast through Stage 4 up to US$16.4793 of US$20, Chess US$64.6387 of US$68.1594, combined US$67.1801 of US$70.7008. Handoff on codex/msh-55.6-stage4: continue with the verified one-epoch state and the unchanged 12-hour full-fit limit.
+
+msh556-s4-preflight completed the first real epoch, 123,128 updates, 126,082,510 examples, 1397.1 worker seconds and peak RSS 10.39 GiB against 24 GiB. Model/Adam/cursor and the 16,384 common held identities verified. 1 c3-standard-8 VMs, 0.403 VM-hours, US$0.1699 (1 still present at measurement). At 2026-12-12 23:35 UTC accrued US$2.8717, including US$0.0000 on active VMs. Next unit allowance US$0.0000. Forecast through Stage 4 up to US$16.5717 of US$20, Chess US$64.7311 of US$68.1594, combined US$67.2725 of US$70.7008. Handoff on codex/msh-55.6-stage4: continue with the verified one-epoch state and the unchanged 12-hour full-fit limit.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

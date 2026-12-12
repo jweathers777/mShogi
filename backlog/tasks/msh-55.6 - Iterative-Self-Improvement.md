@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T13:17:00Z'
+updated_date: '2026-12-12T13:29:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -339,6 +339,9 @@ At 12:59 UTC the Stage 3 total is US$1.2866 and US$0 active. The 64,113,680 raw 
 
 msh556-s3-audit on one C3-8, image 87d78c15, completed at US$0.1110; VM deleted. The 64M eligible prefix 2dc38f61 contains 49,305,592 unique inputs, 14,694,408 repeated rows, 1,112,426 represented games and 4,093 opening lines. It matches every byte and shard reference of the 31,233,713-row Stage 2 prefix 5777a296. It uses 70,073 already generated eligible tail rows and adds 24,245,601 unique inputs. Through game 1122394 it charged 132,173,571,641 nodes, 106,619,631 searches and 0.600265 retained positions/search. Across 64,113,680 raw rows, 1,188 matched 1,380,546 historical held identities and none matched the 10,234 reserved start/prefix inputs. Durable datasets/f1-1250-v2/audit-64000000.json, manifest 7ac7ae0d.
 At 13:17 UTC incremental spend US$1.3977, US$0 active. Next msh556-s3-fit: one C3-8 with 24 GiB, four training threads, same seed, width-64 scratch recipe, 32 epochs, held selection and all native exports. The measured 7,774 s prior fit projects 4.43 hours from 31.23M to 64M, within six hours; US$1.90 expected, US$2.60 allowance. Parallel msh556-s3-bank uses one C3-4 with 12 GiB. It streams at most one packed training shard at a time, replays the historical and candidate opening plies and checks six fitted prefixes including the 64M stream. The entire 64M packing/filter/unique audit used 16 VM minutes; allow 34 minutes or US$0.12 for this distinct operation under the six-hour limit. No match until both are verified. Registration US$0.03 and clocks up to US$7.30 project US$11.45 high of US$15, or US$56.04 combined. Handoff on codex/msh-55.6-stage3: complete the scratch fit and fresh 128-human/128-legal bank, then register the selected export and run the paired clock.
+
+msh556-s3-bank, C3-4 image 61661224, selected 128 human and 128 legal families, SHA dd5f44ae, with zero retained conflicts. The audit covered 2,243,851 prior identities, 591,106 earlier opening path keys and six fitted packed prefixes. One candidate-path input matched the 64M dataset and was excluded before the draw. All 4,096 plies of the 256 selected lines and the linked families' 3,931 distinct path identities passed. A separate local identity-only replay found zero forward crossings, reverse crossings or shared roots with all 3,200 formal entries and both versions of the 384-family confirmation and regression banks. All 2,294 unplayed formal families stay reserved; the earlier four exposed indices and the reservation-only index remain flagged. Durable banks/stage3-audit.json and banks/stage3-formal-check.json. Bank US$0.0307, VM deleted; independent replay US$0 VM fees.
+The new per-shard manifest datasets/f1-1250-v2/stage3-generation.json includes all 281 raw checksums and contiguous ranges. For any separately approved continuation, 112,492 eligible rows remain after the 64M prefix before raw shard 549/game 1124352. At 13:27 UTC total Stage 3 US$1.4920 including US$0.0637 on the single active C3-8 fit. At most US$2.54 remains of the fit allowance, followed by US$0.03 registration and US$7.30 for 512 pairs. High forecast US$11.36 of US$15, US$55.95 combined. Handoff on codex/msh-55.6-stage3: wait for msh556-s3-fit, verify 32 epochs, native parity and exact recipe, register the selected scale model, then use bank dd5f44ae and the fixed Stage 2 carry against F1.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

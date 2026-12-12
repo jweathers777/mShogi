@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T14:13:00Z'
+updated_date: '2026-12-12T17:41:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -344,6 +344,8 @@ msh556-s3-bank, C3-4 image 61661224, selected 128 human and 128 legal families, 
 The new per-shard manifest datasets/f1-1250-v2/stage3-generation.json includes all 281 raw checksums and contiguous ranges. For any separately approved continuation, 112,492 eligible rows remain after the 64M prefix before raw shard 549/game 1124352. At 13:27 UTC total Stage 3 US$1.4920 including US$0.0637 on the single active C3-8 fit. At most US$2.54 remains of the fit allowance, followed by US$0.03 registration and US$7.30 for 512 pairs. High forecast US$11.36 of US$15, US$55.95 combined. Handoff on codex/msh-55.6-stage3: wait for msh556-s3-fit, verify 32 epochs, native parity and exact recipe, register the selected scale model, then use bank dd5f44ae and the fixed Stage 2 carry against F1.
 
 The doc-3 handoff now reflects John's Stage 3 approval and identifies gate 2 as the next decision. The first 64M training epoch took 471 s at the unchanged recipe, consistent with the earlier 4.4-hour fit estimate. Handoff on codex/msh-55.6-stage3: training is active; use the verified data and bank described above, then register the minimum-held-loss checkpoint after all 32 epochs.
+
+Stage 3 fit msh556-s3-fit, image 87d78c15, completed all 32 epochs from scratch on 64M eligible rows. The fixed held-loss rule selected epoch 31, model 0b519af7, MSE 0.00960278. Train/held/duplicates removed: 63,048,174/944,729/7,097. Native parity passed on all 32 exports. Training recipe, source and runtime match Stage 2. 15612.3 s including download/parity, 133,509 examples/s at selection. 1 × c3-standard-8, 4.352 VM-hours, US$1.8338, 0 still present at measurement. Durable fits/stage3-shallow-a0-scratch/fit.json. Next msh556-s3-register verifies and records the selected export and lineage on one C3-4. One manifest, one model, no games or search, well within six hours; previous five-model registration cost US$0.0041. At 2026-12-12 17:41 UTC Stage 3 had accrued US$3.2621, including US$0.0000 on VMs still present. Next unit budget US$0.0300. Forecast through Gate 2 up to US$10.5830 of US$15 incremental, Chess US$52.6330 of US$57.05 and combined US$55.1744 of US$59.5914. Handoff on codex/msh-55.6-stage3: register the selected export and play the common development screen.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

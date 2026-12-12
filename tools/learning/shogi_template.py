@@ -71,7 +71,9 @@ def inputs(records, feature_map, output_buckets):
         relative = np.where(p[rows], 80 - squares, squares)
         out[rows, slot, columns] = ((codes // 14 != p[rows]) * 14 + codes % 14) * 81 + relative
         out[hr, slot, hand_columns] = 2268 + (owners ^ p[hr]) * 38 + OFFSETS[kinds] + hand_counts - 1
-    return out, np.maximum(counts - 1, 0) * output_buckets // MAX_PIECES
+    promoted = np.bincount(rows[codes % 14 >= 8], minlength=n)
+    phase = records['hands'].sum(axis=(1, 2), dtype=np.int64) + promoted
+    return out, np.minimum(phase, 7) * output_buckets // 8
 
 
 def keys(records):

@@ -24,7 +24,7 @@ def reserve(store, cfg, work, index):
         raise ValueError('duplicate counter-independent eight-ply family')
     screen = rows[:cfg['screen_families']]
     train = rows[cfg['screen_families']:]
-    raw = b''.join(encode(r) + b'\n' for r in train)
+    raw = b''.join(encode(r) for r in train)
     key = 'banks/training.jsonl'
     assets.put(store, key, raw)
     banks = dict(screen=objects.save(store, 'banks/screen.json', screen),

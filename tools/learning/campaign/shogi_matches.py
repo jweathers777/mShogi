@@ -25,6 +25,10 @@ def inspect(report, expected):
     if portable(report['config'], report['identities']) != portable(expected):
         raise ValueError('recorded Shogi configuration differs from the requested game')
     issues = []
+    if report['stop'] == 'time_limit':
+        issues.append('Shogi game watchdog expired')
+    if report['stop'] == 'unresolved':
+        issues.append('Shogi game remained unresolved')
     if report['failure'] or not report['traffic_complete']:
         issues.append('runner failure or incomplete USI traffic')
     for child in report['processes']:
@@ -44,4 +48,4 @@ def inspect(report, expected):
         telemetry.append([tuple(map(int, match.groups())) for line in lines if (match := INFO.match(line))])
     clean = report['stop'] == 'game_conclusion' and report['engine_score'] is not None and not issues
     return dict(score=report['engine_score'][0] / 2 if clean else None, issues=sorted(set(issues)),
-                flag_review=False, stop=report['stop'], conclusion=report['conclusion'], telemetry=telemetry)
+                flag_review=report['stop'] == 'clock_exhausted', stop=report['stop'], conclusion=report['conclusion'], telemetry=telemetry)

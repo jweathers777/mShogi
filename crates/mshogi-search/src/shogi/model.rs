@@ -68,3 +68,17 @@ pub(super) fn hand_change<const ADD: bool>(
         }
     }
 }
+
+/// Positive hand counts and promoted board faces describe the phase of a drop
+/// game even though the total material inventory stays constant.
+#[derive(Clone)]
+pub(super) struct Neural {
+    pub acc: Accumulator,
+    pub phase: u8,
+}
+
+impl Neural {
+    pub fn bucket(&self) -> usize {
+        usize::from(self.phase.min(7)) * self.acc.model().shape().output_buckets / 8
+    }
+}

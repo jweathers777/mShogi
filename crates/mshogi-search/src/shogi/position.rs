@@ -2,7 +2,6 @@
 //! Rules remain authoritative for real moves and outcomes.
 use super::model::{self, ShogiModel};
 use crate::alphabeta::{MATE_SCORE, SearchPosition, Stage};
-use crate::learned::{Accumulator, count_bucket};
 use crate::repetition::{DropGameWindow, cycle_start};
 use mshogi_core::shogi::{Action, Game, GameCommand, Piece, PieceKind, Position, Side, Square};
 use std::sync::LazyLock;
@@ -316,7 +315,7 @@ pub struct ShogiPosition {
     /// Incremental evaluation terms of each side with the compiled weights:
     /// board values, rank tables, king rank and file, and hand terms.
     accumulated: [i32; 2],
-    learned: Option<Box<Accumulator>>,
+    learned: Option<Box<model::Neural>>,
     /// True if the side to move is in check.
     check: bool,
     /// Scan window since the last capture, drop or null move.
@@ -399,7 +398,17 @@ impl ShogiPosition {
                 model::hand_change::<true>(&mut acc, side, kind, usize::from(count));
             }
         }
-        self.learned = Some(Box::new(acc));
+        let hands = self.hands.iter().flatten().copied().sum::<u8>();
+        let promoted = self
+            .pieces
+            .iter()
+            .flat_map(|faces| &faces[8..])
+            .map(|bits| bits.count_ones() as u8)
+            .sum::<u8>();
+        self.learned = Some(Box::new(model::Neural {
+            acc,
+            phase: hands + promoted,
+        }));
     }
 
     /// Copy the current position of a game with the hashes of its
@@ -537,8 +546,9 @@ impl ShogiPosition {
         self.pieces[side][KING].trailing_zeros() as usize
     }
     fn put(&mut self, side: usize, face: usize, square: usize) {
-        if let Some(acc) = &mut self.learned {
-            model::board_change::<true>(acc, side, face, square);
+        if let Some(net) = &mut self.learned {
+            net.phase += u8::from(face >= 8);
+            model::board_change::<true>(&mut net.acc, side, face, square);
         }
         self.accumulated[side] += square_weight(side, face, square);
         self.board[square] = code(side, face);
@@ -547,8 +557,9 @@ impl ShogiPosition {
         self.hash ^= TABLES.piece[side][face][square];
     }
     fn take(&mut self, side: usize, face: usize, square: usize) {
-        if let Some(acc) = &mut self.learned {
-            model::board_change::<false>(acc, side, face, square);
+        if let Some(net) = &mut self.learned {
+            net.phase -= u8::from(face >= 8);
+            model::board_change::<false>(&mut net.acc, side, face, square);
         }
         self.accumulated[side] -= square_weight(side, face, square);
         self.board[square] = 0;
@@ -558,9 +569,10 @@ impl ShogiPosition {
     }
     fn add_hand(&mut self, side: usize, index: usize) {
         let count = usize::from(self.hands[side][index]);
-        if let Some(acc) = &mut self.learned {
-            model::hand_change::<false>(acc, side, index, count);
-            model::hand_change::<true>(acc, side, index, count + 1);
+        if let Some(net) = &mut self.learned {
+            net.phase += 1;
+            model::hand_change::<false>(&mut net.acc, side, index, count);
+            model::hand_change::<true>(&mut net.acc, side, index, count + 1);
         }
         self.accumulated[side] += hand_weight(index, count);
         self.hash ^= TABLES.hand[side][index][count] ^ TABLES.hand[side][index][count + 1];
@@ -568,9 +580,10 @@ impl ShogiPosition {
     }
     fn remove_hand(&mut self, side: usize, index: usize) {
         let count = usize::from(self.hands[side][index]);
-        if let Some(acc) = &mut self.learned {
-            model::hand_change::<false>(acc, side, index, count);
-            model::hand_change::<true>(acc, side, index, count - 1);
+        if let Some(net) = &mut self.learned {
+            net.phase -= 1;
+            model::hand_change::<false>(&mut net.acc, side, index, count);
+            model::hand_change::<true>(&mut net.acc, side, index, count - 1);
         }
         self.accumulated[side] -= hand_weight(index, count - 1);
         self.hash ^= TABLES.hand[side][index][count] ^ TABLES.hand[side][index][count - 1];
@@ -1282,14 +1295,8 @@ impl SearchPosition for ShogiPosition {
         -(MATE_SCORE - ply)
     }
     fn evaluate(&self) -> i32 {
-        if let Some(acc) = &self.learned {
-            let pieces = (self.occupied[0] | self.occupied[1]).count_ones() as usize;
-            let bucket = count_bucket(
-                pieces,
-                model::MAX_ACTIVE,
-                acc.model().shape().output_buckets,
-            );
-            return acc.score(self.side, bucket);
+        if let Some(net) = &self.learned {
+            return net.acc.score(self.side, net.bucket());
         }
         let side = self.side;
         self.accumulated[side] - self.accumulated[side ^ 1] + self.dynamic_score(side)
@@ -1423,8 +1430,12 @@ mod learned_tests {
                 let mut rebuilt = ShogiPosition::from_position(rules);
                 rebuilt.set_model(&model);
                 assert_eq!(
-                    board.learned.as_ref().unwrap().state(),
-                    rebuilt.learned.as_ref().unwrap().state()
+                    board.learned.as_ref().unwrap().acc.state(),
+                    rebuilt.learned.as_ref().unwrap().acc.state()
+                );
+                assert_eq!(
+                    board.learned.as_ref().unwrap().phase,
+                    rebuilt.learned.as_ref().unwrap().phase
                 );
                 assert_eq!(board.evaluate(), rebuilt.evaluate());
             };

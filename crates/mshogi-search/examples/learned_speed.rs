@@ -73,7 +73,9 @@ fn main() -> Result<(), Error> {
 /// Reuse the frozen Standard Shogi benchmark roots for node rate. The eval
 /// operation scores supplied SFENs for cross-language model export checks.
 fn shogi_speed(args: &[String]) -> Result<(), Error> {
-    use mshogi_core::shogi::{Game, GameCommand, GameRequest, Position};
+    use mshogi_core::shogi::{
+        CounterSource, Game, GameCommand, GameRequest, GameRoot, Position, RootCategory, RootError,
+    };
     use mshogi_search::{
         alphabeta::SearchPosition,
         root,
@@ -104,11 +106,25 @@ fn shogi_speed(args: &[String]) -> Result<(), Error> {
     ))?;
     let mut roots = vec![];
     for row in catalog["positions"].as_array().unwrap() {
-        // These roots have a complete move history from the standard start.
-        if !row["sfen"].is_null() {
-            continue;
-        }
-        let mut game = Game::new();
+        let mut game = if let Some(sfen) = row["sfen"].as_str() {
+            let position = Position::from_sfen(sfen)?;
+            let root = match GameRoot::import(
+                position.clone(),
+                RootCategory::FullMaterialDiagram,
+                CounterSource::Supplied,
+            ) {
+                Err(RootError::CategoryMismatch) => GameRoot::import(
+                    position,
+                    RootCategory::ReducedMaterialDiagram,
+                    CounterSource::Supplied,
+                ),
+                other => other,
+            }
+            .map_err(|error| format!("{error:?}"))?;
+            Game::from_root(root)
+        } else {
+            Game::new()
+        };
         for action in row["moves"].as_array().unwrap() {
             game.submit(GameRequest {
                 expected: game.context(),

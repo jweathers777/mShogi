@@ -1,7 +1,7 @@
 # Generic learned-evaluation stack
 
 One sparse network, one self-play generator and one trainer for every game.
-Chess uses the stack now. Other games add a feature map, a packed record and
+Chess and Standard Shogi use the stack. Other games add a feature map, a packed record and
 a generator module. The campaign that uses the stack is in
 [doc-2](../../backlog/docs/learning/doc-2%20-%20Learned-evaluation-campaign-proposal-after-MSH-55.6.md).
 
@@ -27,7 +27,7 @@ Integer scales: first layer 127, head 64, bypass 64. The output divisor is
 127 × 64 for clipped ReLU and 127² × 64 for squared clipped ReLU. Rounding is
 to nearest, ties away from zero. Scores are limited to ±20,000 cp.
 
-Search uses the classical evaluator on boards with five or fewer pieces.
+Chess uses the classical evaluator on boards with five or fewer pieces. Standard Shogi uses the selected evaluator throughout the game.
 
 ### Model file, format 2
 
@@ -63,6 +63,23 @@ rebuilds that perspective after the move.
 
 F1 is bundled as `b392c294…`, the exact format-2 re-encoding of its original
 export `a2124a2b…`. [F1 known answers](../../tools/learning/fixture/f1-vectors.json)
+
+### Standard Shogi feature map
+
+`mshogi.shogi.board-hand-2344.v1` uses one royal bucket. Board squares follow
+SFEN order. Gote rotates them 180 degrees. A board row is
+`(14 × enemy + face) × 81 + relative_square`. The faces are King, Rook,
+Bishop, Gold, Silver, Knight, Lance, Pawn, Dragon, Horse, promoted Silver,
+promoted Knight, promoted Lance, and promoted Pawn. Rows 2268–2343 encode
+positive hand counts by relative owner, kind in SFEN hand order, and count.
+A side has 38 rows across the seven kinds. Empty hands have no active row.
+The complete board and hands activate at most 40 rows per perspective.
+
+For eight output buckets, the phase is the number of hand pieces on both
+sides plus the number of promoted faces on the board, capped at seven.
+Captures, drops, promotions, and their reversals update both perspectives
+and the phase. The initial game selects bucket zero.
+The native USI player accepts a model by its SHA-256. [USI options](../m4/usi.md)
 
 ## Self-play generator
 
@@ -108,6 +125,17 @@ inputs for any feature map, and reports yield, unique positions, duplicates,
 games, catalog lines, the decided share and the piece-count distribution.
 `overlap` gives the share of one dataset's positions that occur in another.
 
+Standard Shogi generation takes `--game shogi` and eight-ply USI move
+families from `selfplay --shogi-openings COUNT SEED`. The pilot reserves
+development and training families before generation. Each eight-ply board
+and hand combination occurs once. The Shogi worker also excludes every
+reserved mover-relative input from the training records. The 109-byte record
+stores 81 board codes in SFEN order (zero for empty, otherwise
+`1 + 14 × owner + face`), 14 hand counts by owner and kind, then side,
+result, score, ply, opening line, and game number in the Chess field widths.
+The worker retains quiet drops as well as quiet board moves. Rules-owned
+game conclusions supply the labels.
+
 ## Trainer
 
 `python -m tools.learning.fit CONFIG.json OUT_DIR [--resume]`
@@ -150,7 +178,7 @@ eight-bucket, bypass model.
   the next unused shard and game numbers;
 - `fit`: one task; set `name`, `shards` (keys) and the trainer `config`. Optional `validation_shards` are keys of a fixed
   validation partition. The worker stores the final optimizer checkpoint, checks
-  each epoch export against native Chess evaluation and reports time through
+  each epoch export against the selected game’s native evaluation and reports time through
   the selected epoch including shard download.
 
 Datasets and fits are learning assets under
@@ -206,6 +234,12 @@ in [`tools/learning/campaign/`](../../tools/learning/campaign/):
 | `formal` | The ordered formal SPRT, its stop observer and the H1 promotion |
 | `operations` | `clock`, `screen` and `formal` operations, each with its `-result` step |
 | `replay` | Re-derive stored decisions |
+
+The Standard Shogi pilot uses the `msh1351` campaign, the shared adaptive
+screen, and the native clocked USI runner. The campaign stores its banks,
+dataset manifests, fits, settings and decisions under
+`learning/shogi/mshogi.shogi.csa36.v1/sources/pilot-1351-v1/`. The clocked
+runner replays every accepted action and the Fischer clock for each color.
 
 ### Reserve openings
 

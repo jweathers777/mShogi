@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T12:09:00Z'
+updated_date: '2026-12-12T12:13:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -323,6 +323,8 @@ Integration checks on codex/msh-55.6-stages, with origin/main merged. `python3 t
 John approved Chess Stage 3 exactly as proposed in d22c5e1 after the Standard Shogi S1 pilot. Gate 1 is authorized to advance to exactly 64,000,000 eligible positions, with hard US$15 incremental cap. Starting estimate US$42.05 Chess and US$44.5914 inclusive of Shogi; active US$0. Retain the frozen F1 shallow stream, A0 recipe, 31,233,713-position prefix and 577e5aa3 carry. Compare the 64M export with the carry against F1 on protected, fresh common families, up to 512 development pairs. Report both the source-stratified paired interval and Elo difference at gate 2. Further scaling, formal qualification and Shogi S2 require separate approval. Handoff on codex/msh-55.6-stage3: verify the source manifests and measured feasibility before generation resumes at shard 268/game 548864.
 
 Stage 3 generation feasibility, 12:09 UTC. The recorded Stage 2 stream has contiguous raw shards 0–267, 548,864 completed games, 31,304,376 raw rows, 64.649B nodes and 4.31M nodes/s at US$1.2393 on Iowa C3-4s. Continue all original settings, 2,048 games per task, seed 55603, 1,250 nodes, six random plies and the corrected self-play catalog, from shard 268/game 548864. At 116,807 rows/shard, 281 additional shards project about 32.82M raw rows and 67.8B nodes in 575,488 games. Measured shallow execution is about 1 minute/shard and well inside 6 hours even with a large slowdown. Generate before choosing fresh development families; selection will use structural identities from all old and new eligible data, independent of strength or labels. Use an additive Python-only image built FROM the pinned stage-2 digest 452a2c52, preserving its executable and training code. The wrapper supplies the new approval and the shared worker operations. Earlier such builds cost US$0.006–0.010 and took under a minute. Allow US$0.03 build and US$1.30–2.20 first generation. Stage 3 spent US$0, active US$0, forecast US$9.2–13.0 within US$15. Handoff on codex/msh-55.6-stage3: audit the full eligible prefix and nesting; retain the existing raw tail before the new games.
+
+Stage 3 build 1a5e5b3 succeeded on Cloud Build (3049b892-86be-4d1d-b146-ae3baf2cdf79, pinned 1c091566, 36 s, US$0.010). No active work. Next: msh556-s3-gen-00268, 281 × 2,048 games on C3-4s, raw shard 268 / game 548864, unchanged catalog, seed, F1 and 1,250 nodes. Prior throughput gives US$1.30, allowance US$2.20. Current estimate through Gate 2 US$9.2–13 of US$15 incremental (prior program US$44.5914).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T22:36:00Z'
+updated_date: '2026-12-12T22:37:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -398,6 +398,8 @@ The corrected Cloud Build verified the frozen worker imports and all three fixtu
 msh556-s4-panel-v2 reached its terminal success event. 1 c3-standard-4 VMs, 0.017 VM-hours, US$0.0035 (1 still present at measurement). At 2026-12-12 22:35 UTC accrued US$2.4252, including US$0.0105 on active VMs. Next unit allowance US$0.0000. Forecast through Stage 4 up to US$17.5252 of US$20, Chess US$65.6846 of US$68.1594, combined US$68.2260 of US$70.7008. Handoff on codex/msh-55.6-stage4: read back both verified objects and start the budgeted audit.
 
 msh556-s4-protect-v3 reached its terminal success event. 1 c3-standard-8 VMs, 0.033 VM-hours, US$0.0141 (1 still present at measurement). At 2026-12-12 22:36 UTC accrued US$2.4329, including US$0.0144 on active VMs. Next unit allowance US$0.0000. Forecast through Stage 4 up to US$17.5329 of US$20, Chess US$65.6923 of US$68.1594, combined US$68.2337 of US$70.7008. Handoff on codex/msh-55.6-stage4: read back both verified objects and start the budgeted audit.
+
+msh556-s4-protect-v3 verified 246,929 protected packed keys and all 3,931 linked paths of the 256 Stage 3 families. The role table includes 36 groups, all 3,200 current formal entries, earlier held development and diagnostics. 1 c3-standard-8 VMs, 0.036 VM-hours, US$0.0153 (0 still present at measurement). msh556-s4-panel-v2 froze 16,384 distinct positions on 60 held lines. 1 c3-standard-4 VMs, 0.018 VM-hours, US$0.0039 (0 still present at measurement). Durable banks/stage4-training-protection.json and panels/stage4-common.json. Next msh556-s4-audit reads all ordered raw shards, honors original exclusions, preserves the first 64M records and filters every added row against the expanded path set. C3-8 at 24 GiB, six hours, one task. The preceding 64M audit cost US$0.1110; at twice the corpus and additional path checks allow US$0.50. Peak expected below 24 GiB (4.86 GB of packed rows and three or fewer 4.1 GB key arrays plus bounded chunks). At 2026-12-12 22:37 UTC accrued US$2.4338, including US$0.0000 on active VMs. Next unit allowance US$0.5000. Forecast through Stage 4 up to US$17.3338 of US$20, Chess US$65.4932 of US$68.1594, combined US$68.0346 of US$70.7008. Handoff on codex/msh-55.6-stage4: read back the exact prefix, diversity, historical matches and eligible tail.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

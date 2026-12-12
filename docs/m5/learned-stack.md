@@ -168,9 +168,10 @@ eight-bucket, bypass model.
 
 [`stack.py`](../../tools/learning/stack.py) runs three operations:
 
-- `speed`: fixed-work node rate of the classical evaluator, F1 and the
-  candidate architectures A1, A2 and A2 with King buckets (random weights)
-  on one thread;
+- `speed` measures fixed-work node rates on one thread. Chess measures
+  classical, F1, A1, A2 and A2 with King buckets. Standard Shogi measures
+  classical, A0, A1 and A2 on nine frozen roots. The architecture probes use
+  random weights;
 - `generate`: one shard for each task; set `dataset`, `openings` (`key` and
   `sha256` under the store), `first_game`, `games_per_task`, `nodes`,
   `random_plies`, `seed` and `model` (a bundled model ID, or null for
@@ -181,9 +182,10 @@ eight-bucket, bypass model.
   each epoch export against the selected game’s native evaluation and reports time through
   the selected epoch including shard download.
 
-Datasets and fits are learning assets under
-`gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/stack-v1/`.
-Task reports are run evidence under `runs/MSH-306/jobs/`.
+The generic Chess stack stores datasets and fits under
+`gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/stack-v1/`
+and task reports under `runs/MSH-306/jobs/`. Each campaign selects its own
+learning and evidence prefixes.
 
 One image, built from [`Dockerfile.stack`](../../tools/learning/Dockerfile.stack),
 serves the stack and every campaign operation. It holds the self-play

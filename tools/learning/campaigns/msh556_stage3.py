@@ -9,7 +9,7 @@ from tools.experiments.gcp import GCSStore
 from tools.learning import generate
 from tools.learning.campaign import estimate, families, jobs, objects, operations
 from tools.strength.stats import elo_from_score
-from . import msh556, msh556_leaves, msh556_stages as stages
+from . import msh555, msh556, msh556_leaves, msh556_stages as stages
 
 STORE = stages.STORE
 EVIDENCE = stages.EVIDENCE
@@ -77,6 +77,15 @@ def reserve(store, cfg, work, index):
     prior_rows = list(formal)
     for name in ('starts', 'qualification', 'development', 'exposed', 'performance'):
         prior_rows.extend(original[name])
+    # These later bootstrap banks predate the first self-improvement catalog.
+    # Their roots are in the exposure ledger; replay their intermediate plies
+    # too, for the reverse check against new roots and eight-ply prefixes.
+    bootstrap = GCSStore(msh555.STORE)
+    for name in ('convergence-v1/fresh-openings-v2.json.gz', 'pv-ranking-v1/verified/bank-b.json.gz'):
+        prior_rows.extend(objects.get(bootstrap, name)['development'])
+    prior_rows.extend(objects.get(bootstrap, 'convergence-v1/move-panel.json'))
+    diagnostic = objects.get(bootstrap, 'pv-ranking-v1/verified/reservation.json')['panel']
+    prior_rows.extend(objects.fetch(bootstrap, diagnostic))
     first = GCSStore(msh556.STORE)
     earlier = objects.fetch(first, prior['previous'])
     for ref in [earlier['cohort'], *earlier['banks'].values()]:

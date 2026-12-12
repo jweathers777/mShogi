@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T12:49:00Z'
+updated_date: '2026-12-12T13:00:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -333,6 +333,9 @@ Cloud Build 7c708ba succeeded (5c2c7f3b-fb8b-4068-9d9f-893f131e7d0b, digest 205c
 Cloud Build 5e841cf succeeded (4b8d9639-c4f2-417d-89a4-2042ba7053f0, 30 s, US$0.0080). Use pinned 87d78c15 for audit, fit, opening reservation and the screen. Generation keeps 1c091566 with the identical frozen binaries. At 12:28 UTC, 81 published tasks supplied 9,452,467 raw positions from 165,888 completed games, 19.531B nodes at 4.31M nodes/s per C3-4. About US$0.40 accrued, including eight active generation VMs. The run is on track for about US$1.34. Next audit: one C3-8, 24 GiB, six hours, US$0.15 allowance. Its 64M records occupy 2.43 GB and the 31.23M historical audit took 8.1 VM-minutes on a C3-4. It must reproduce 5777a296 on the original prefix. Local changed-path checks selected no product suites and all 59 learning tests passed. Three-platform learning CI and the workspace workflow started on 5e841cf. Handoff on codex/msh-55.6-stage3: once generation finishes, verify contiguous yields, then run the prefix audit within the US$15 incremental cap (projected US$9.2–13).
 
 The historical bootstrap development banks A and B and two move panels contain 1,600 further opening rows. Their roots are already protected. Include their complete trajectories in the reverse test of new roots against earlier intermediate positions. Keep the generation, fit and screen on their pinned images; only the bank worker needs this Python update. All 59 learning tests and changed-path checks passed. Both workflows passed on 5e841cf (GitHub Actions 48974170654 and 48974170674). At 12:49 UTC generation was 216/281, US$0.982 active and US$1.007 total. Its full cost projects near US$1.30. Next is one opening-only image layer, US$0.03 allowance from three 28–36 s builds. The audit, fit and up to 512 pairs remain affordable within US$15, with US$9.2–13 expected. Handoff on codex/msh-55.6-stage3: use the updated bank worker before any clock games.
+
+Generation msh556-s3-gen-00268, image 1c091566 from 1a5e5b3, succeeded. Eight C3-4s completed 575,488 games, 54,657,537 searches, 67,757,356,117 nodes and 32,809,304 new raw positions at 4.313M nodes/s per worker. All 281 shard numbers and game intervals are contiguous, 268–548 inclusive. No unfinished game; raw next is shard 549/game 1124352. US$1.2544, all eight VMs deleted. Durable datasets/f1-1250-v2/shard-00268.bin through 00548.bin; outputs under runs/MSH-55.6/stages-v1/jobs/msh556-s3-gen-00268/. The opening-only build 64005fd (e9aaa290-133d-4123-b8c8-ae6e39518759) succeeded in 27 s, digest 61661224, US$0.0071. Its three-platform learning and workspace checks passed (GitHub Actions 48976313239 and 48976313245).
+At 12:59 UTC the Stage 3 total is US$1.2866 and US$0 active. The 64,113,680 raw rows exceed the target by 113,680; the prior exclusion rate predicts about 1,209 removed. Next msh556-s3-audit on one C3-8 verifies 64,000,000 eligible rows and the exact prior prefix, as sized above, US$0.15. Allow US$0.12 for reserving, US$2.60 for the fit, US$0.03 for registration and up to US$7.30 for the clocks. Revised high forecast US$11.49 of US$15, or US$56.08 combined against US$59.5914. Handoff on codex/msh-55.6-stage3: audit the 549-shard stream, then fit and reserve.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

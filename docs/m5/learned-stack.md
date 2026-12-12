@@ -279,6 +279,15 @@ spares. `families.reserve` blocks a family if any member was exposed.
 It draws each eligible family once in seeded order and alternates the
 opening sources.
 
+The [Chess scaling campaign](../../tools/learning/campaigns/msh556_stage3.py)
+also reserves its 256 development families in `banks/stage3.json.gz` in the
+stages store. Include this bank in future exposure checks. Its audit checks
+every ply of every linked candidate line against historical training inputs,
+current packed training prefixes, formal identities and prior reserved roots.
+It also checks each candidate root and eight-ply prefix against intermediate
+positions of earlier openings. The corresponding data audit verifies the
+ordered packed bytes of the earlier eligible prefix before the larger fit.
+
 ### Play and decide
 
 A match series names its opening `bank`, its `players` (a model digest, with
@@ -319,7 +328,7 @@ can be retried only when the review shows that no game began.
 
 ```sh
 uv run --project tools/learning --no-sync python -m tools.learning.campaign.replay \
-  msh555 msh556 msh556_leaves msh556_stages
+  msh555 msh556 msh556_leaves msh556_stages msh556_stage3
 ```
 
 The replay reads durable stored objects only. It re-derives the MSH-55.5

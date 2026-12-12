@@ -5,10 +5,11 @@ import math
 import sys
 
 from tools.experiments.core import digest
+from tools.experiments.gcp import GCSStore
 from tools.learning import generate
 from tools.learning.campaign import estimate, families, jobs, objects, operations
 from tools.strength.stats import elo_from_score
-from . import msh556_leaves, msh556_stages as stages
+from . import msh556, msh556_leaves, msh556_stages as stages
 
 STORE = stages.STORE
 EVIDENCE = stages.EVIDENCE
@@ -70,10 +71,16 @@ def reserve(store, cfg, work, index):
     import numpy as np
     from tools.learning import shards
     operations.single(cfg)
-    previous, _, original, formal, formal_keys, candidates, blocked = stages.opening_pool()
+    previous, prior, original, formal, formal_keys, candidates, blocked = stages.opening_pool()
     blocked.update(key.hex() for key in stages.historical_held_inputs())
     blocked.update(earlier_study_keys(previous))
-    prior_rows = list(formal) + original['starts'] + original.get('qualification', [])
+    prior_rows = list(formal)
+    for name in ('starts', 'qualification', 'development', 'exposed', 'performance'):
+        prior_rows.extend(original[name])
+    first = GCSStore(msh556.STORE)
+    earlier = objects.fetch(first, prior['previous'])
+    for ref in [earlier['cohort'], *earlier['banks'].values()]:
+        prior_rows.extend(objects.fetch(first, ref))
     for name in msh556_leaves.EXPOSURE:
         if name.startswith('banks/'):
             prior_rows.extend(objects.get(previous, name))

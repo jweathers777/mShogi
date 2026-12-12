@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T21:23:00Z'
+updated_date: '2026-12-12T22:28:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -386,6 +386,8 @@ Fresh review identified three gaps before the corpus audit or any match: cross-b
 Build cf184842, commit 4d2124b, image 2688471e, completed for US$0.0091. Handoff on codex/msh-55.6-stage4. The corrected msh556-s4-protect-v2 job uses one C3-8 with 24 GiB. It loads the same published opening catalogs as Stage 3 plus Stage 3 itself, saves packed path keys and a compressed role/family mapping, and makes no engine searches. The prior candidate-bank calculation took nine minutes on C3-4; allow 25 minutes and US$0.18 within six hours. At 21:20 UTC US$0.5140 accrued, US$0.4803 on eight active generator VMs; 102/548 shards finished and the common panel is queued. Whole-stage projection US$13–18 of US$20; maximum cumulative Chess US$68.1594, combined US$70.7008. Next validate the role membership table and combine it with the original 64M audit for the full continuation.
 
 Handoff on codex/msh-55.6-stage4. Updated the active handoff for John’s Stage 4 approval and his qualification/iteration priority. Preserved the ordinary trainer CLI behavior when --resume is requested on a new output directory; its regression test passed. The submitted controlled worker always reads a verified checkpoint when resuming. This CLI-only difference does not change the pinned training path. Continue the approved generation, protected corpus audit and measured fit.
+
+Generation complete from raw shard 549 through 1096, next game 2246656. 64,026,891 raw rows, 132,207,049,814 nodes, 1,122,304 completed games. All game ranges and native totals checked against the frozen seed, F1, 1,250 nodes and original catalog. 8 c3-standard-4 VMs, 11.074 VM-hours, US$2.3332 (0 still present at measurement). The held-panel and protection jobs retain their combined US$0.20 allowance. At 2026-12-12 22:28 UTC accrued US$2.3749, including US$0.0000 on active VMs. Next unit allowance US$0.2000. Forecast through Stage 4 up to US$17.4749 of US$20, Chess US$65.6343 of US$68.1594, combined US$68.1757 of US$70.7008. Handoff on codex/msh-55.6-stage4: verify the historical masks and frozen held panel before corpus filtering.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

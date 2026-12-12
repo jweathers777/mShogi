@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T13:00:00Z'
+updated_date: '2026-12-12T13:17:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -336,6 +336,9 @@ The historical bootstrap development banks A and B and two move panels contain 1
 
 Generation msh556-s3-gen-00268, image 1c091566 from 1a5e5b3, succeeded. Eight C3-4s completed 575,488 games, 54,657,537 searches, 67,757,356,117 nodes and 32,809,304 new raw positions at 4.313M nodes/s per worker. All 281 shard numbers and game intervals are contiguous, 268–548 inclusive. No unfinished game; raw next is shard 549/game 1124352. US$1.2544, all eight VMs deleted. Durable datasets/f1-1250-v2/shard-00268.bin through 00548.bin; outputs under runs/MSH-55.6/stages-v1/jobs/msh556-s3-gen-00268/. The opening-only build 64005fd (e9aaa290-133d-4123-b8c8-ae6e39518759) succeeded in 27 s, digest 61661224, US$0.0071. Its three-platform learning and workspace checks passed (GitHub Actions 48976313239 and 48976313245).
 At 12:59 UTC the Stage 3 total is US$1.2866 and US$0 active. The 64,113,680 raw rows exceed the target by 113,680; the prior exclusion rate predicts about 1,209 removed. Next msh556-s3-audit on one C3-8 verifies 64,000,000 eligible rows and the exact prior prefix, as sized above, US$0.15. Allow US$0.12 for reserving, US$2.60 for the fit, US$0.03 for registration and up to US$7.30 for the clocks. Revised high forecast US$11.49 of US$15, or US$56.08 combined against US$59.5914. Handoff on codex/msh-55.6-stage3: audit the 549-shard stream, then fit and reserve.
+
+msh556-s3-audit on one C3-8, image 87d78c15, completed at US$0.1110; VM deleted. The 64M eligible prefix 2dc38f61 contains 49,305,592 unique inputs, 14,694,408 repeated rows, 1,112,426 represented games and 4,093 opening lines. It matches every byte and shard reference of the 31,233,713-row Stage 2 prefix 5777a296. It uses 70,073 already generated eligible tail rows and adds 24,245,601 unique inputs. Through game 1122394 it charged 132,173,571,641 nodes, 106,619,631 searches and 0.600265 retained positions/search. Across 64,113,680 raw rows, 1,188 matched 1,380,546 historical held identities and none matched the 10,234 reserved start/prefix inputs. Durable datasets/f1-1250-v2/audit-64000000.json, manifest 7ac7ae0d.
+At 13:17 UTC incremental spend US$1.3977, US$0 active. Next msh556-s3-fit: one C3-8 with 24 GiB, four training threads, same seed, width-64 scratch recipe, 32 epochs, held selection and all native exports. The measured 7,774 s prior fit projects 4.43 hours from 31.23M to 64M, within six hours; US$1.90 expected, US$2.60 allowance. Parallel msh556-s3-bank uses one C3-4 with 12 GiB. It streams at most one packed training shard at a time, replays the historical and candidate opening plies and checks six fitted prefixes including the 64M stream. The entire 64M packing/filter/unique audit used 16 VM minutes; allow 34 minutes or US$0.12 for this distinct operation under the six-hour limit. No match until both are verified. Registration US$0.03 and clocks up to US$7.30 project US$11.45 high of US$15, or US$56.04 combined. Handoff on codex/msh-55.6-stage3: complete the scratch fit and fresh 128-human/128-legal bank, then register the selected export and run the paired clock.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -5,11 +5,10 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T20:20:00Z'
+updated_date: '2026-12-12T20:59:00Z'
 labels:
   - model:large
   - effort:xhigh
-  - needs-john
 milestone: m-5
 dependencies:
   - MSH-306
@@ -369,6 +368,8 @@ Gate 2 from gates/stage3.json, checked against screen/msh556-s3-screen/round-1.j
 All seven Batch jobs and four Cloud Builds succeeded. Stage 3 estimate US$6.1094, of US$15 approved; Chess cumulative US$48.1594, combined US$50.7008, US$0 active. All stage VMs, disks, templates, managed groups, IP addresses and temporary subscriptions are gone. Read back the durable Markdown and JSON ledgers (17 run and analysis entries with commands, machines, results and charges), full step-indexed CSV/PNG learning curves, dataset, generation, opening audit and gate. Durable base gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1. See reports/stage3-run-ledger.md and reports/stage3-learning-curves.csv. The gate is gates/stage3.json. The two decision hashes are in tools/learning/campaigns/msh556_stage3.py. All 59 learning tests passed, all 14 stored decisions for the stages replayed, and an independent recomputation reproduced Gate 2. Changed-path checks selected no product suites. Backlog doctor and diff checks passed. GitHub on cdc2572: https://github.com/jweathers777/mShogi/actions/runs/49016642009 (learning tools, Linux/macOS/Windows) and https://github.com/jweathers777/mShogi/actions/runs/49016641844 (workspace).
 
 Handoff on codex/msh-55.6-stage3: asked John at Gate 2 through the coordinator. Recommend a separately costed, fixed-architecture proposal for the next increase to 128M. The measured paired gain exceeds about +15 Elo and its lower bound is positive. No next paid unit is approved. A future proposal can retain the verified 64M prefix and 112,492 eligible tail rows, then resume raw shard 549/game 1124352. Protect all 256 Stage 3 development families and prior held, confirmation, regression and formal roles. All 2,294 unplayed formal families stay reserved; indices 1082, 1154, 1693 and 2582 retain historical prefix-exposure flags, and 958 a reservation-only flag. Fresh confirmation, formal qualification and Shogi S2 each require separate authority. ACs 2, 5 and 6 retain evidence. AC 1 still requires separate formal approval. ACs 3 and 4 await qualification and regression. Leave MSH-55.6 In Progress for John's decision.
+
+John approved Chess Stage 4 exactly as proposed in 8a5c66e, with 128,000,000 eligible positions and a hard US$20 incremental cap. Starting spend is US$48.1594 Chess and US$50.7008 combined. After Stage 4 John prioritizes qualification of the strongest candidate, then investigation of iterative learning with the newly qualified engine as supplier. This approval covers Stage 4 only. Further scaling, confirmation, formal qualification, G2 training and Shogi S2 require separate approval. F1 remains bundled. Handoff on codex/msh-55.6-stage4: continue the frozen stream, preflight the 24 GiB fit and exact resume, then run all three declared exports on the 192 shared fresh families.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

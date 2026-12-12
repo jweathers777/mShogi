@@ -6,7 +6,9 @@ in blocks (default 64). After each block, the leader is the active candidate
 with the highest mean over the pairs that every active candidate scored. A
 candidate is dropped when its paired difference from the leader is below zero
 by more than `drop_se` (default 2) standard errors. The screen stops when one
-candidate is left or at `maximum` pairs per candidate (default 384).
+candidate is left or at `maximum` pairs per candidate (default 384). An
+optional `pair_budget` stops play if the next full round would exceed
+the total allocation for the stage.
 
 Settings are a match series (see `matches`) with all candidates, `block` and
 `maximum`, and `round`, the number of the block to play or decide. Round 0
@@ -45,7 +47,11 @@ def series(store, cfg):
     first = cfg['round'] * block
     if first >= maximum:
         raise ValueError('the screen has reached its maximum')
-    return dict(cfg, candidates=active(store, cfg), first=first, end=min(first + block, maximum))
+    candidates = active(store, cfg)
+    end = min(first + block, maximum)
+    if cfg['round'] == 0 and 'pair_budget' in cfg and end * len(candidates) > cfg['pair_budget']:
+        raise ValueError('the first screen round exceeds the pair budget')
+    return dict(cfg, candidates=candidates, first=first, end=end)
 
 
 def run(store, evidence, cfg, work, index):
@@ -76,9 +82,21 @@ def stratified(rows):
     return estimate.stratified(rows, balanced=False)
 
 
+def stopping(cfg, end, keep, dropped):
+    """Stop when the survivor, per-candidate or total-pair limit is reached."""
+    block, maximum = size(cfg)
+    result = dict(finished=len(keep) == 1 or end >= maximum)
+    if 'pair_budget' in cfg:
+        allocated = len(keep) * end + sum(d['played'] for d in dropped.values())
+        next_pairs = len(keep) * min(block, maximum - end)
+        result['allocated_pairs'] = allocated
+        if allocated + next_pairs > cfg['pair_budget']:
+            result['finished'] = True
+    return result
+
+
 def summarize(store, evidence, cfg):
     """Decide the configured round and store the screen state."""
-    block, maximum = size(cfg)
     played = series(store, cfg)
     names = played['candidates']
     tables = {n: matches.read(store, evidence, played, n, 0, played['end']) for n in names}
@@ -88,13 +106,11 @@ def summarize(store, evidence, cfg):
     dropped = dict(previous['dropped']) if previous else {}
     for n in result['dropped']:
         dropped[n] = dict(round=cfg['round'], played=played['end'], difference=result['differences'][n])
-    finished = len(keep) == 1 or played['end'] >= maximum
     state = dict(
         round=cfg['round'],
         pairs=played['end'],
         active=keep,
         dropped=dropped,
-        finished=finished,
         leader=result['leader'],
         common=result['common'],
         common_scores=result['common_scores'],
@@ -107,6 +123,7 @@ def summarize(store, evidence, cfg):
                     for n in names},
         settings=cfg,
     )
+    state.update(stopping(cfg, played['end'], keep, dropped))
     ref = objects.save(store, key(cfg, cfg['round']), state)
-    return dict(result=ref, leader=result['leader'], active=keep, finished=finished,
+    return dict(result=ref, leader=result['leader'], active=keep, finished=state['finished'],
                 dropped=result['dropped'])

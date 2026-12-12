@@ -3,11 +3,13 @@ id: doc-3
 title: Learned-evaluation handoff after MSH-305
 type: guide
 created_date: '2026-12-10T20:37:00Z'
-updated_date: '2026-12-10T20:37:00Z'
+updated_date: '2026-12-12T02:07:00Z'
 ---
 Status on 2026-12-10, `main` at 0e190a1. Written for an agent that continues
 this work without the chat history, for example ChatGPT with repository
 access.
+
+Chess stages 1 and 2 below are complete. MSH-55.6 (Iterative Self-Improvement) records the current gate-1 handoff, the run ledger and the approval still needed for a later tranche. The earlier directions below describe the starting state.
 
 ## 1. Read first
 
@@ -179,19 +181,9 @@ check jobs.
 
 ## 5. Known gaps
 
-- **The old classical corpus is format-1 data.** Step 6 needs it in packed
-  shards. `tools/learning/assets.py` and `generate.py` can still read it. A
-  converter from its sparse inputs to the 38-byte Chess records (board and
-  side to move) is not written.
-- **The engine has no score-scale option.** For the coupling probe, either
-  export scaled copies of F1 (multiply the head, head bias and bypass by the
-  factor; rounding makes this approximate) or add an engine option. A scaled
-  file is simpler and needs no engine change.
-- **The format-1 dataset generator remains**: `generate.py`, `cli.py generate`
-  and the native `generate_games`, `learned_games` and `judge_*` functions.
-  They have no current campaign use except reading the old corpus and
-  label-noise diagnostics (doc-2 section 6.3). Retire them after the
-  converter exists; create a task for that.
+- The stages campaign module now packs the archived classical training and validation rows into 38-byte Chess records. The original source and split identities are in `datasets/classical-original/manifest.json` under `msh556_stages.STORE`.
+- `msh556_stages.scaled` exports the 0.85 and 1.15 copies of F1 used for the score-scale probe. The parent model digest and both scale identities are in `reservation.json`. F1 remains the bundled evaluator.
+- MSH-307 (Retire the format-1 Chess dataset generator) tracks retirement of the format-1 generator. The archived sparse reader and original-history judgments are used by the conversion and label-noise checks.
 - **Controller environment.** The local submit and wait commands need
   `tools/experiments/requirements-controller.txt` (Pub/Sub). The learning
   `uv` environment lacks it. A separate virtual environment works.
@@ -204,5 +196,4 @@ check jobs.
 
 ## 6. Open questions for John
 
-None. John's next decisions are gate 1, after stage 2, and the approval of
-each formal test.
+John’s gate-1 decision is pending in MSH-55.6. A future formal test requires separate approval and a decision on the reserved indices with historical prefix exposure. See doc-2 section 3.

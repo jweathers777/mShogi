@@ -66,7 +66,7 @@ export `a2124a2b…`. [F1 known answers](../../tools/learning/fixture/f1-vectors
 
 ## Self-play generator
 
-`cargo run --release -p mshogi-search --example selfplay -- OPENINGS.jsonl OUT.shard --games FIRST..END --nodes N [--random-plies R] [--seed S] [--max-plies P] [--threads T] [--model FILE.nnue]`
+`cargo run --release -p mshogi-search --example selfplay -- OPENINGS.jsonl OUT.shard --games FIRST..END --nodes N [--random-plies R] [--seed S] [--max-plies P] [--threads T] [--model FILE.nnue] [--histories FILE.jsonl]`
 
 - Each line of the catalog has an optional `fen` and optional `moves`.
 - Game `g` starts from line `g mod lines`. Then it plays 0 to R uniformly
@@ -77,6 +77,10 @@ export `a2124a2b…`. [F1 known answers](../../tools/learning/fixture/f1-vectors
   in check, the chosen move is quiet, and the score is finite and not a mate
   score. Its labels are the playing search's score and the game result.
 - Positions of unfinished games are dropped.
+- For a diagnostic replay, `--histories` writes one JSON line per concluded
+  game with its game number and complete move list, including the opening.
+  Compare the replayed packed records with the original shard before using a
+  history for a deeper search.
 - The output does not depend on the thread count. A dataset of N positions is
   the first N records of consecutive shards. Thus every smaller stage is a
   prefix of a larger stage.
@@ -84,7 +88,10 @@ export `a2124a2b…`. [F1 known answers](../../tools/learning/fixture/f1-vectors
 A shard is the magic `MSHSHRD` and a zero byte, version 1 (u32), the header
 length (u32), a JSON header, and the records. The header holds the settings,
 the evaluator identity and the generator counts (searches, nodes, skips by
-reason, results). A Chess record (`mshogi.chess.packed-38.v1`) is 38 bytes:
+reason, results). New shards include `game_work`, the node and search totals for
+each game in order. A node-matched dataset includes whole games up to the
+budget. A fixed-position prefix charges the full last game because its result
+supplies training labels. A Chess record (`mshogi.chess.packed-38.v1`) is 38 bytes:
 
 | Field | Type |
 | --- | --- |
@@ -114,7 +121,11 @@ learning rate with exponential decay to `final_learning_rate`,
 `k = ln 10 × 0.95 / 400`. The prediction is `sigmoid(output × k × score_scale)`.
 Games whose number hashes (SplitMix64) to zero modulo `validation_modulus`
 (default 64) are held out. Training drops every position that also occurs in
-a validation game. Each epoch writes a checkpoint and a format-2 export. `fit.json`
+a validation game, including the same mover-relative input with colors and
+ranks reversed. Set `validation_unit` to `line` to keep repeated games from
+one catalog family together. For a converted corpus with existing split
+assignments, pass its validation shards as `validation_shards`; the trainer
+checks that the two sets have distinct families and model inputs. Each epoch writes a checkpoint and a format-2 export. `fit.json`
 records the history, the selected epoch (lowest validation loss), throughput
 and dataset statistics. Loss describes; strength decides.
 
@@ -135,8 +146,12 @@ eight-bucket, bypass model.
 - `generate`: one shard for each task; set `dataset`, `openings` (`key` and
   `sha256` under the store), `first_game`, `games_per_task`, `nodes`,
   `random_plies`, `seed` and `model` (a bundled model ID, or null for
-  classical);
-- `fit`: one task; set `name`, `shards` (keys) and the trainer `config`.
+  classical). When extending a dataset, set `first_shard` and `first_game` to
+  the next unused shard and game numbers;
+- `fit`: one task; set `name`, `shards` (keys) and the trainer `config`. Optional `validation_shards` are keys of a fixed
+  validation partition. The worker stores the final optimizer checkpoint, checks
+  each epoch export against native Chess evaluation and reports time through
+  the selected epoch including shard download.
 
 Datasets and fits are learning assets under
 `gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/stack-v1/`.
@@ -197,13 +212,33 @@ in [`tools/learning/campaign/`](../../tools/learning/campaign/):
 Annotate candidate rows (`id`, `source`, `moves`) with `families.annotate`,
 then `families.link` them with every earlier row. `families.ledger(store, refs)`
 collects exposed families, roots and prefixes from stored key lists, opening
-rows, bank maps and decisions. The latest ledger is `EXPOSURE` in
-[`msh556_leaves.py`](../../tools/learning/campaigns/msh556_leaves.py): it
-folds in all earlier campaigns (about 1.04 million keys) and the whole
-3,200-family formal bank, whose 2,294 unplayed families stay reserved for a
-formal test. `families.reserve` blocks every family that has an exposed member and takes
-the other families in a seeded order,
-one family once, and builds each bank by alternating the sources.
+rows, bank maps and decisions. For Chess, the stages campaign's
+[`reserve`](../../tools/learning/campaigns/msh556_stages.py) combines
+[`msh556_leaves.EXPOSURE`](../../tools/learning/campaigns/msh556_leaves.py)
+with the earlier study, the historical classical input roles and the
+annotated original and formal openings. The whole 3,200-family formal bank
+stays reserved, including the 2,294 families with no formal game. In the
+original stage catalog, six self-play lines crossed eight-ply formal prefix
+identities before the self-play start. Four previously unplayed formal indices
+have this exposure: 1082, 1154, 1693 and 2582. Unplayed index 958 matched a
+line reserved only for confirmation. The matches were intermediate prefixes.
+The durable `banks/repaired/formal-identity-audit.json` in the stages store
+identifies the lines and prior formal indices. Before proposing future formal
+use, give John this exposure record with the proposed plan.
+
+When drawing fresh families after the stages campaign, also add the keys
+from each bank in both durable stage catalogs, `reservation.json` and
+`reservation-v2.json`. Read each object from `msh556_stages.STORE` and pass
+its `banks.values()` to `families.ledger` on the same store. The second catalog
+replaces exposed families at their original bank indices. The repair replays
+each candidate move sequence and checks every prefix against the historical
+opening roots and formal identifiers. New self-play training also filters
+exact historical held-role inputs by structural identity. Both catalogs
+include self-play,
+both architecture screens, scale probes, confirmation, regression and
+spares. `families.reserve` blocks a family if any member was exposed.
+It draws each eligible family once in seeded order and alternates the
+opening sources.
 
 ### Play and decide
 
@@ -226,7 +261,10 @@ can be retried only when the review shows that no game began.
   After each round the leader has the highest mean over the pairs that every
   active candidate scored. A candidate whose paired difference from the
   leader is below zero by more than two standard errors is dropped. The
-  screen stops with one candidate or at 384 pairs. `screen/SERIES/round-N.json`
+  screen stops with one candidate or at the per-candidate maximum (default
+  384 pairs). When `pair_budget` is set, the screen also stops if the next
+  complete block for the survivors would exceed the stage total.
+  `screen/SERIES/round-N.json`
   keeps the active and dropped candidates, the paired differences and each
   candidate's stratified and per-source scores.
 - **Formal test** (`formal`, then `formal-result`): one candidate on the
@@ -242,13 +280,13 @@ can be retried only when the review shows that no game began.
 
 ```sh
 uv run --project tools/learning --no-sync python -m tools.learning.campaign.replay \
-  msh555 msh556 msh556_leaves
+  msh555 msh556 msh556_leaves msh556_stages
 ```
 
 The replay reads durable stored objects only. It re-derives the MSH-55.5
 development rankings and the formal result that qualified F1 (from its
-pentanomial counts), and the clocked blocks and formal result of both
-MSH-55.6 campaigns (from their stored pair rows). It fails on the first
-difference. A later campaign lists its screen rounds as `screen` decisions;
-each round keeps its pair rows. Offline selections (move panels, losses) were diagnostics and are
-not replayed.
+pentanomial counts), the clocked blocks and formal results of the first
+two MSH-55.6 campaigns, and the score-scale probes and adaptive screen
+rounds of the stages campaign. Clock and screen decisions retain the
+individual pair rows. A difference between the stored and recalculated
+decision fails the replay. Offline move panels and training losses remain diagnostics.

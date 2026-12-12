@@ -78,10 +78,16 @@ def rank(campaign, entry, stored):
 
 
 def screen_round(campaign, entry, stored):
-    derived = screen.decide(stored['tables'], stored['settings'].get('drop_se', screen.DROP_SE))
+    # JSON object keys are sorted on disk; tied leaders use the declared candidate order.
+    tables = {n: stored['tables'][n] for n in stored['settings']['candidates'] if n in stored['tables']}
+    if tables.keys() != stored['tables'].keys():
+        raise ValueError(f"{entry['key']}: unknown screen candidate")
+    derived = screen.decide(tables, stored['settings'].get('drop_se', screen.DROP_SE))
     expect(stored, derived, ('leader', 'common', 'common_scores', 'differences'), entry['key'])
-    if [n for n in stored['tables'] if n not in derived['dropped']] != stored['active']:
+    if [n for n in tables if n not in derived['dropped']] != stored['active']:
         raise ValueError(f"{entry['key']}: stored active candidates differ")
+    stop = screen.stopping(stored['settings'], stored['pairs'], stored['active'], stored['dropped'])
+    expect(stored, stop, stop.keys(), entry['key'])
     return derived['leader']
 
 

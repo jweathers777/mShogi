@@ -172,6 +172,24 @@ class ScreenTests(unittest.TestCase):
         close = screen.decide({'a': tables['a'], 'c': tables['c']})
         self.assertEqual((close['leader'], close['dropped']), ('a', []))
 
+    def test_total_budget_counts_dropped_candidates_and_stops_before_a_partial_round(self):
+        store, evidence = MemoryStore(), MemoryStore()
+        cfg = dict(series='total', candidates=['a', 'b', 'c'], round=0, block=8,
+                   maximum=32, pair_budget=41)
+
+        def rows(store, evidence, cfg, name, first, end):
+            return balanced([0.0 if name == 'c' else 0.5] * end)
+
+        with patch.object(matches, 'read', rows):
+            first = screen.summarize(store, evidence, cfg)
+            self.assertEqual(first['active'], ['a', 'b'])
+            self.assertFalse(first['finished'])
+            last = screen.summarize(store, evidence, dict(cfg, round=1))
+            self.assertTrue(last['finished'])
+        self.assertEqual(objects.get(store, screen.key(cfg, 1))['allocated_pairs'], 40)
+        with self.assertRaisesRegex(ValueError, 'first screen round'):
+            screen.series(store, dict(cfg, pair_budget=23))
+
     def test_rounds_play_the_kept_candidates_until_one_is_left(self):
         store, evidence = MemoryStore(), MemoryStore()
         # c ties with the leader in round 0 and falls behind in round 1.
@@ -274,8 +292,8 @@ class ReplayTests(unittest.TestCase):
 
     def test_replay_rederives_a_stored_screen_round(self):
         store, evidence = MemoryStore(), MemoryStore()
-        rows = {'a': [0.5] * 64, 'b': [1.0] * 64}
-        cfg = dict(series='s', candidates=['a', 'b'], round=0, tasks=1)
+        rows = {'a': [0.5] * 64, 'b': [0.5] * 64}
+        cfg = dict(series='s', candidates=['b', 'a'], round=0, tasks=1)
         with patch.object(matches, 'read', lambda s, e, c, n, f, end: balanced(rows[n][:end])):
             screen.summarize(store, evidence, cfg)
         campaign = types.ModuleType('tools.learning.campaigns.example')

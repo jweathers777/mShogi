@@ -24,7 +24,7 @@ from . import chess_template, shards, template
 LOG_ODDS_PER_CP = math.log(10) * 0.95 / 400
 DEFAULTS = dict(positions=None, seed=1, batch_size=16384, epochs=10, learning_rate=0.001,
                 final_learning_rate=0.0001, outcome_weight=0.25, score_scale=1.0,
-                validation_modulus=64, threads=None, device='cpu', initialize_from=None,
+                validation_modulus=64, validation_unit='game', validation_shards=None, threads=None, device='cpu', initialize_from=None,
                 feature_map=chess_template.PIECE_SQUARE, activation='crelu', output_buckets=1,
                 bypass=False)
 REQUIRED = {'shards', 'width'}
@@ -34,6 +34,8 @@ def configuration(raw):
     if not REQUIRED <= raw.keys() or raw.keys() - REQUIRED - DEFAULTS.keys():
         raise ValueError(f'configuration needs {sorted(REQUIRED)}; unknown fields are errors')
     config = DEFAULTS | raw
+    if config['validation_unit'] not in ('game', 'line'):
+        raise ValueError('validation unit must be game or line')
     if config['feature_map'] not in chess_template.ROYAL_BUCKETS:
         raise ValueError('unknown feature map')
     if not (0 <= config['outcome_weight'] <= 1
@@ -51,10 +53,10 @@ def held_out(games, modulus):
     return (z ^ (z >> np.uint64(31))) % np.uint64(modulus) == 0
 
 
-def split(records, modulus):
+def split(records, modulus, unit='game'):
     """Training and validation records. Training drops every position that
     also occurs in a validation game, so that repeated games cannot leak."""
-    validation = held_out(records['game'], modulus)
+    validation = held_out(records[unit], modulus)
     train, valid = records[~validation], records[validation]
     if not len(valid) or not len(train):
         raise ValueError('the dataset is too small for a validation split')
@@ -133,6 +135,7 @@ def initialize(model, data):
 
 
 def fit(raw, out, resume=False):
+    started_fit = time.monotonic()
     config = configuration(raw)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -143,8 +146,23 @@ def fit(raw, out, resume=False):
         torch.use_deterministic_algorithms(True)
     torch.manual_seed(config['seed'])
     headers, records = shards.dataset(config['shards'], config['positions'])
-    train, valid, dropped = split(records, config['validation_modulus'])
-    spec = dict(config=config, shards=[file_hash(Path(p)) for p in config['shards']],
+    if config['validation_shards']:
+        _, valid = shards.dataset(config['validation_shards'])
+        if not len(records) or not len(valid):
+            raise ValueError('both original partitions need records')
+        if np.intersect1d(records['line'], valid['line']).size:
+            raise ValueError('training and validation share an original family')
+        if np.isin(shards.keys(records), np.unique(shards.keys(valid))).any():
+            raise ValueError('training and validation share an input')
+        train, dropped = records, 0
+    else:
+        train, valid, dropped = split(records, config['validation_modulus'], config['validation_unit'])
+    # Worker paths are temporary. Ordered contents identify the same inputs on resume.
+    settings = {k: v for k, v in config.items() if k not in ('shards', 'validation_shards')}
+    if settings['initialize_from']:
+        settings['initialize_from'] = file_hash(Path(settings['initialize_from']))
+    spec = dict(config=settings, shards=[file_hash(Path(p)) for p in config['shards']],
+                validation_shards=[file_hash(Path(p)) for p in (config['validation_shards'] or [])],
                 positions=len(records), train=len(train), validation=len(valid),
                 dropped_as_validation_duplicates=dropped,
                 source_sha256={n: file_hash(Path(__file__).parent / n)
@@ -201,7 +219,8 @@ def fit(raw, out, resume=False):
         (out / name).write_bytes(data)
         state['history'].append(dict(epoch=state['epoch'], model=name, seconds=seconds,
                                      samples_per_second=seen / seconds,
-                                     validation_loss=validate(model, valid, config, device)))
+                                     validation_loss=validate(model, valid, config, device),
+                                     elapsed_seconds=time.monotonic() - started_fit))
         torch.save(dict(spec=spec, model=model.state_dict(), optimizer=optimizer.state_dict(),
                         state=state), out / 'latest.tmp')
         (out / 'latest.tmp').replace(latest)

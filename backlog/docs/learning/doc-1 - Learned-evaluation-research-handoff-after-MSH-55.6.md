@@ -3,7 +3,7 @@ id: doc-1
 title: Learned-evaluation research handoff after MSH-55.6
 type: guide
 created_date: '2026-12-09T20:03:00Z'
-updated_date: '2026-12-10T08:25:00Z'
+updated_date: '2026-12-11T09:09:00Z'
 tags:
   - learning
   - chess
@@ -245,7 +245,8 @@ outside `runs/`.
   921, 924, 926, 936, 940, 942 and 956 were played. The exposure audit of
   2026-12-10 (doc-2, section 3) found none of the 2,294 in any training,
   validation, test, game, development, panel, attribution or screen record.
-  They can serve as fresh formal families.
+  For current eligibility, see the later stage-1 prefix audit in doc-2
+  section 3. All 2,294 stay reserved.
 - **Sealed test:** the v1 256-family sealed test is still unopened. The rules
   allow it to be scored only after a formal H1.
 

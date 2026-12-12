@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T22:28:00Z'
+updated_date: '2026-12-12T22:31:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -388,6 +388,8 @@ Build cf184842, commit 4d2124b, image 2688471e, completed for US$0.0091. Handoff
 Handoff on codex/msh-55.6-stage4. Updated the active handoff for John’s Stage 4 approval and his qualification/iteration priority. Preserved the ordinary trainer CLI behavior when --resume is requested on a new output directory; its regression test passed. The submitted controlled worker always reads a verified checkpoint when resuming. This CLI-only difference does not change the pinned training path. Continue the approved generation, protected corpus audit and measured fit.
 
 Generation complete from raw shard 549 through 1096, next game 2246656. 64,026,891 raw rows, 132,207,049,814 nodes, 1,122,304 completed games. All game ranges and native totals checked against the frozen seed, F1, 1,250 nodes and original catalog. 8 c3-standard-4 VMs, 11.074 VM-hours, US$2.3332 (0 still present at measurement). The held-panel and protection jobs retain their combined US$0.20 allowance. At 2026-12-12 22:28 UTC accrued US$2.3749, including US$0.0000 on active VMs. Next unit allowance US$0.2000. Forecast through Stage 4 up to US$17.4749 of US$20, Chess US$65.6343 of US$68.1594, combined US$68.1757 of US$70.7008. Handoff on codex/msh-55.6-stage4: verify the historical masks and frozen held panel before corpus filtering.
+
+The original protection job was cancelled in queue. Its replacement msh556-s4-protect-v2 exited before reading data: the overlay lacked the trainer’s imported shogi_template module (C3-8, under two minutes). The initial panel had the same import and was stopped. Preserve the completed generator. Build a corrected overlay of the same frozen native image and training dependencies, run the three-epoch scratch fixture first on the actual unmodified Stage 3 worker and then on the replacement image, and require identical integer exports and held losses at every epoch. A default Cloud Build takes under three minutes (allow US$0.08). Two replacement input jobs retain the original one-worker limits and combined US$0.20 allowance. At 2026-12-12 22:31 UTC accrued US$2.3785, including US$0.0036 on active VMs. Next unit allowance US$0.0800. Forecast through Stage 4 up to US$17.5785 of US$20, Chess US$65.7379 of US$68.1594, combined US$68.2793 of US$70.7008. Handoff on codex/msh-55.6-stage4: run the audited protection and panel jobs, then continue with the full eligible-prefix check.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

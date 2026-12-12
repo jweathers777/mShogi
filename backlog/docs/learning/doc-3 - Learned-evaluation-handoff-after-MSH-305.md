@@ -3,13 +3,13 @@ id: doc-3
 title: Learned-evaluation handoff after MSH-305
 type: guide
 created_date: '2026-12-10T20:37:00Z'
-updated_date: '2026-12-12T14:13:00Z'
+updated_date: '2026-12-12T19:39:00Z'
 ---
 Status on 2026-12-10, `main` at 0e190a1. Written for an agent that continues
 this work without the chat history, for example ChatGPT with repository
 access.
 
-Chess stages 1 and 2 are complete. John approved Chess stage 3 at exactly 64,000,000 eligible positions and US$15 incremental. MSH-55.6 (Iterative Self-Improvement) records the audited corpus, the fresh opening bank and the gate-2 resume point. The earlier directions below describe the starting state.
+Chess stages 1–3 are complete. MSH-55.6 (Iterative Self-Improvement) records the Gate 2 result, run ledger and exact 64M resume point. John decides the next Chess tranche. Include the full Stage 3 development bank in all future exposure checks. The earlier directions below describe the starting state.
 
 ## 1. Read first
 
@@ -122,7 +122,9 @@ check jobs.
 - `msh556_leaves.EXPOSURE`: the exposure ledger, about 1.04 million exposed
   keys.
   - It includes the whole 3,200-family formal bank.
-  - The 2,294 unplayed families of that bank stay reserved for a formal test
+  - All 2,294 unplayed families stay reserved. Indices 1082, 1154, 1693 and
+    2582 have earlier self-play prefix exposures. Index 958 has reservation-only
+    exposure. John must decide their eligibility before a future formal test
     (doc-2 section 3).
 - `msh305`: the end-to-end check. It is the smallest example of a running
   campaign module.
@@ -190,10 +192,8 @@ check jobs.
 - **macOS native build.** Building the native module on macOS needs maturin
   (`uv pip install ./native` from `tools/learning`), not plain `cargo build`.
   Linux image builds use cargo with `MSHOGI_REVISION`.
-- **Standard Shogi** (MSH-135.1) needs a Shogi feature map with hand inputs
-  and incremental hooks in Rust before any data generation (doc-2 section
-  9.5). It is To Do and shares the tranche.
+- MSH-135.1 (Standard Shogi Learned-Evaluation Pilot) completed S1. Shogi S2 needs separate approval.
 
 ## 6. Open questions for John
 
-The next Chess decision is gate 2 in MSH-55.6 (Iterative Self-Improvement). Stage 4 and fresh confirmation each need separate approval. A future formal test requires separate approval and a decision on the reserved indices with historical prefix exposure. See doc-2 section 3.
+The Stage 3 comparison met the numerical conditions for a Stage 4 proposal. John decides the next tranche in MSH-55.6 (Iterative Self-Improvement). Stage 4 and fresh confirmation each need separate approval. A future formal test requires separate approval and a decision on the reserved indices with historical prefix exposure. See doc-2 section 3.

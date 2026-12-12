@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T20:59:00Z'
+updated_date: '2026-12-12T21:00:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -370,6 +370,8 @@ All seven Batch jobs and four Cloud Builds succeeded. Stage 3 estimate US$6.1094
 Handoff on codex/msh-55.6-stage3: asked John at Gate 2 through the coordinator. Recommend a separately costed, fixed-architecture proposal for the next increase to 128M. The measured paired gain exceeds about +15 Elo and its lower bound is positive. No next paid unit is approved. A future proposal can retain the verified 64M prefix and 112,492 eligible tail rows, then resume raw shard 549/game 1124352. Protect all 256 Stage 3 development families and prior held, confirmation, regression and formal roles. All 2,294 unplayed formal families stay reserved; indices 1082, 1154, 1693 and 2582 retain historical prefix-exposure flags, and 958 a reservation-only flag. Fresh confirmation, formal qualification and Shogi S2 each require separate authority. ACs 2, 5 and 6 retain evidence. AC 1 still requires separate formal approval. ACs 3 and 4 await qualification and regression. Leave MSH-55.6 In Progress for John's decision.
 
 John approved Chess Stage 4 exactly as proposed in 8a5c66e, with 128,000,000 eligible positions and a hard US$20 incremental cap. Starting spend is US$48.1594 Chess and US$50.7008 combined. After Stage 4 John prioritizes qualification of the strongest candidate, then investigation of iterative learning with the newly qualified engine as supplier. This approval covers Stage 4 only. Further scaling, confirmation, formal qualification, G2 training and Shogi S2 require separate approval. F1 remains bundled. Handoff on codex/msh-55.6-stage4: continue the frozen stream, preflight the 24 GiB fit and exact resume, then run all three declared exports on the 192 shared fresh families.
+
+Stage 4 run feasibility on codex/msh-55.6-stage4. Build the small Python campaign overlay on the digest-bound Stage 3 image with Cloud Build. The engine, native runner and training runtime stay fixed. Prior builds cost US$0.0071–0.0096 and took under a minute. Allow US$0.03. Stage 4 accrued US$0, active US$0, next build US$0.03. Whole-stage estimate US$13–18 against US$20; maximum cumulative Chess US$68.1594 and combined US$70.7008. Handoff: generate the contiguous shallow continuation, verify its eligible prefix, then preflight the controlled fit and common opening bank.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

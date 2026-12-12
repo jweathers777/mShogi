@@ -27,7 +27,7 @@ class FitTests(unittest.TestCase):
                       validation_modulus=4, feature_map=ct.KING_MIRROR_4, activation='screlu',
                       output_buckets=8, bypass=True)
         with tempfile.TemporaryDirectory() as out:
-            report = fit.fit(config, out)
+            report = fit.fit(config, out, resume=True)
             self.assertEqual([h['epoch'] for h in report['history']], [0, 1, 2])
             self.assertEqual(report['spec']['train'] + report['spec']['validation'],
                              report['data']['positions'])

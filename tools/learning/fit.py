@@ -226,7 +226,7 @@ def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=
         del records
     state = dict(epoch=0, cursor=0, epoch_seconds=0.0, history=[], matched=None)
     latest = out / 'latest.pt'
-    if resume:
+    if resume and latest.exists():
         saved = torch.load(latest, weights_only=False)
         if saved['spec'] != spec:
             raise ValueError('checkpoint was made with another configuration')

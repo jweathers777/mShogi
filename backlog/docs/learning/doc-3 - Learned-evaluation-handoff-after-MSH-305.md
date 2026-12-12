@@ -3,13 +3,13 @@ id: doc-3
 title: Learned-evaluation handoff after MSH-305
 type: guide
 created_date: '2026-12-10T20:37:00Z'
-updated_date: '2026-12-12T19:39:00Z'
+updated_date: '2026-12-12T21:23:00Z'
 ---
 Status on 2026-12-10, `main` at 0e190a1. Written for an agent that continues
 this work without the chat history, for example ChatGPT with repository
 access.
 
-Chess stages 1–3 are complete. MSH-55.6 (Iterative Self-Improvement) records the Gate 2 result, run ledger and exact 64M resume point. John decides the next Chess tranche. Include the full Stage 3 development bank in all future exposure checks. The earlier directions below describe the starting state.
+Chess stages 1–3 are complete. MSH-55.6 (Iterative Self-Improvement) records the Gate 2 result, run ledger and exact 64M resume point. John approved Stage 4 at 128,000,000 eligible rows and US$20 incremental. MSH-55.6 records its fixed three-arm comparison and current resume point. Include the full Stage 3 and Stage 4 development banks in future exposure checks. The earlier directions below describe the starting state.
 
 ## 1. Read first
 
@@ -196,4 +196,4 @@ check jobs.
 
 ## 6. Open questions for John
 
-The Stage 3 comparison met the numerical conditions for a Stage 4 proposal. John decides the next tranche in MSH-55.6 (Iterative Self-Improvement). Stage 4 and fresh confirmation each need separate approval. A future formal test requires separate approval and a decision on the reserved indices with historical prefix exposure. See doc-2 section 3.
+Stage 4 is approved. After its fixed comparison John prioritizes qualification of the strongest candidate, followed by iterative learning with the newly qualified engine as supplier. Fresh confirmation and any further scaling require separate approval. A future formal test requires separate approval and a decision on the reserved indices with historical prefix exposure. See doc-2 section 3.

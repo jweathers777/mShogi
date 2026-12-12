@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T22:34:00Z'
+updated_date: '2026-12-12T22:35:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -394,6 +394,8 @@ The original protection job was cancelled in queue. Its replacement msh556-s4-pr
 Cloud Build 5 reproduced the legacy trainer fixture and successfully imported the repaired image. A temporary smoke command asserted ten registered operations, while the campaign actually has eleven, and stopped before the controlled fixture. Correct the smoke command to check the required operations directly. No new Batch allocation or data work occurred. Retry the same build and tiny parity fixture for up to US$0.08. At 2026-12-12 22:32 UTC accrued US$2.3987, including US$0.0000 on active VMs. Next unit allowance US$0.0800. Forecast through Stage 4 up to US$17.5987 of US$20, Chess US$65.7581 of US$68.1594, combined US$68.2995 of US$70.7008. Handoff on codex/msh-55.6-stage4: verify controlled-vs-original Linux export and held-loss equality before using the repaired image.
 
 The corrected Cloud Build verified the frozen worker imports and all three fixture exports/held losses against the original Stage 3 worker on Linux. Queue the original two input jobs under fresh technical identifiers. msh556-s4-protect-v3 checks held paths and all 256 Stage 3 linked families (one Iowa C3-8, below six hours, US$0.14 allowance). msh556-s4-panel-v2 fixes the 16,384 common held boards from the frozen 64M dataset (one C3-4, below six hours, US$0.06 allowance). These are the same inputs and opening identities; no fit or score was inspected. The 548 successful generation shards are reused. At 2026-12-12 22:34 UTC accrued US$2.4146, including US$0.0000 on active VMs. Next unit allowance US$0.2000. Forecast through Stage 4 up to US$17.5146 of US$20, Chess US$65.6740 of US$68.1594, combined US$68.2154 of US$70.7008. Handoff on codex/msh-55.6-stage4: check the fixed held panel and path identities before launching the corpus audit.
+
+msh556-s4-panel-v2 reached its terminal success event. 1 c3-standard-4 VMs, 0.017 VM-hours, US$0.0035 (1 still present at measurement). At 2026-12-12 22:35 UTC accrued US$2.4252, including US$0.0105 on active VMs. Next unit allowance US$0.0000. Forecast through Stage 4 up to US$17.5252 of US$20, Chess US$65.6846 of US$68.1594, combined US$68.2260 of US$70.7008. Handoff on codex/msh-55.6-stage4: read back both verified objects and start the budgeted audit.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

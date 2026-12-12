@@ -242,6 +242,9 @@ screen, and the native clocked USI runner. The campaign stores its banks,
 dataset manifests, fits, settings and decisions under
 `learning/shogi/mshogi.shogi.csa36.v1/sources/pilot-1351-v1/`. The clocked
 runner replays every accepted action and the Fischer clock for each color.
+Use `python -m tools.learning.campaign.replay msh1351` to reproduce the
+adaptive decision. The campaign store holds its resource and asset ledger at
+`reports/run-ledger.json` and the S2 gate calculation at `gates/s1.json`.
 
 ### Reserve openings
 

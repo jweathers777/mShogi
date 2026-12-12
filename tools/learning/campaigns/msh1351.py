@@ -13,6 +13,10 @@ from tools.learning.campaign import jobs, objects, operations
 STORE = assets.BUCKET + '/shogi/mshogi.shogi.csa36.v1/sources/pilot-1351-v1'
 EVIDENCE = 'gs://mshogi-experiments-216675633801/runs/MSH-135.1/pilot-v1'
 APPROVAL = 'doc-2 revision 2 section 9.5, S1 cap US$15, first tranche US$80'
+DECISIONS = [
+    dict(kind='screen', key='screen/s1-a0-scale/round-0.json',
+         sha256='f142a4ee21415c8822725eb73b3b2bf551e68b0d616ae98dc4eb4f4587b8648a'),
+]
 
 
 def reserve(store, cfg, work, index):

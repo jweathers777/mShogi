@@ -17,6 +17,8 @@ APPROVAL = 'Chess stage 3, 64M eligible positions, US$15, approved by John on 20
 DECISIONS = [
     dict(kind='screen', key='screen/msh556-s3-screen/round-0.json',
          sha256='63f5c6352c7ff60de55a0468f6cf1769a0fc332c0a81e94e12eb43544917e505'),
+    dict(kind='screen', key='screen/msh556-s3-screen/round-1.json',
+         sha256='dc12079dd32c738d0a6e92eb325473d06921f288cf94236a481bc59705932e7d'),
 ]
 
 

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T16:10:00Z'
+updated_date: '2026-12-13T16:11:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -487,6 +487,8 @@ msh556-rg1-audit successfully ended with 2 objective slot substitutions in its i
 One Iowa C3-8, four CPU workers. Restore 34,700 archived book coordinates; generated sets use 34,000 original legal starts, 2,048 extension starts/continuations, 1,700 each in bank A and B and 4,096 first-iteration legal draws. Reuse 7,895/7,945/15,765 frozen human lines. This is native rules replay of 2 to 16 plies, with no search, games, labels or model fitting. At 0.1 seconds per generated line on four workers, about 18 minutes; one-hour task ceiling US$0.4214 plus lifecycle. Verify against original retained catalogs. Store digest-bound full source rows for both subsequent audits. The pool is required for regression and charged once there. At 2026-12-13T16:05 UTC, individual spend regression US$0.1467/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.47, forecast for this unit US$5.84. Cumulative Chess US$64.8625, combined US$67.4039. Handoff on codex/msh-55.6-qualification-prep: verify reproducibility before rescanning the regression bank.
 
 msh556-rg1-siblings reproduced 109,805 source rows and all 14 documented earlier catalogs, including the 32,768 original training starts, all formal and earlier development rows. 1 c3-standard-8 VMs, 0.027 VM-hours, US$0.0114. The first regression audit retained 382 slots and replaced two in the partial inventory, without play. Include the 416-row superseded Bank A, the 512-row first PV diagnostic panel and its blind alias table as protected historical roles alongside their later versions. The single small image overlay previously cost US$0.0094. No additional generation or game during the build. At 2026-12-13T16:10 UTC, individual spend regression US$0.1581/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.05, forecast for this unit US$5.64. Cumulative Chess US$64.8739, combined US$67.4153. Handoff on codex/msh-55.6-qualification-prep: submit the source-complete audit and verify it before any game.
+
+Full frozen regression-bank audit of the old and repaired roles and 109,805 reconstructed historical coordinates alongside existing March/leaf pools, all protected siblings and six fitted/held branches. Prior audit used 0.2362 C3-8 VM-hours. Approximately 2–3 times its linked path population may be read. Use one Iowa C3-8 at 24 GiB, one hour (US$0.4214 plus lifecycle), US$0.47 allowance. Preserve the 384 original slots unless objectively ineligible; historical-only rows are excluded from replacement draws. No games until readback. At 2026-12-13T16:11 UTC, individual spend regression US$0.1698/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.47, forecast for this unit US$5.56. Cumulative Chess US$64.8856, combined US$67.4270. Handoff on codex/msh-55.6-qualification-prep: verify all 384 slots, same-source spares and exact frozen opponents.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

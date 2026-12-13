@@ -7,7 +7,8 @@ Settings of a match job (`cfg`):
   (`id`, `family`, `source`, `moves` and optional `fen`);
 - `players`: name -> `dict(model=None)` for the classical evaluator, or
   `dict(model=SHA256)` with an optional store `key` of the model file
-  (without a key the file comes from the image's bundled models);
+  (without a key the file comes from the image's bundled models). An optional
+  `frozen_binary` names a verified executable installed next to the standard engine;
 - `candidates` and `opponent`: player names; each candidate plays the opponent;
 - `first`, `end`: the bank indexes to play;
 - `clock` (`'60+0.6'`) or `nodes`; `slots` games at once per task; `tasks`.
@@ -74,7 +75,12 @@ def install(store, cfg, work):
             path = folder / f'{model}.nnue'
             path.write_bytes(data)
             options.append(dict(name=option, value=model))
-        players[name] = dict(path=ENGINE, args=['--game', 'shogi', 'usi'] if shogi else ['--game', 'chess', 'uci'], options=options,
+        executable = ENGINE
+        if binary := player.get('frozen_binary'):
+            executable = str(Path(ENGINE).with_name(assets.checked_id(binary)))
+            if file_hash(executable) != binary:
+                raise ValueError(f'frozen executable of {name} differs from its digest')
+        players[name] = dict(path=executable, args=['--game', 'shogi', 'usi'] if shogi else ['--game', 'chess', 'uci'], options=options,
                              model_path=str(path) if path else None,
                              model_identity=model or classical, deterministic=True)
     return players
@@ -349,7 +355,10 @@ def read(store, evidence, cfg, candidate, first=None, end=None):
         raise ValueError('match evidence belongs to another candidate, opponent, bank, image or density')
     engines = stored['config']['engines']
     for engine, name in zip(engines, (candidate, cfg['opponent']), strict=True):
-        if engine['model_sha256'] != cfg['players'][name].get('model'):
+        player = cfg['players'][name]
+        if player.get('frozen_binary') and engine['executable_sha256'] != player['frozen_binary']:
+            raise ValueError(f'match evidence used another frozen executable for {name}')
+        if engine['model_sha256'] != player.get('model'):
             raise ValueError(f'match evidence used another model for {name}')
     if cfg.get('game') == 'shogi':
         if stored['config'].get('clock') != shogi_matches.clock(cfg) or stored['config'].get('profile') != shogi_matches.PROFILE:

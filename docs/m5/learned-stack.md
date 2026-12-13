@@ -373,7 +373,7 @@ can be retried only when the review shows that no game began.
 
 ```sh
 uv run --project tools/learning --no-sync python -m tools.learning.campaign.replay \
-  msh555 msh556 msh556_leaves msh556_stages msh556_stage3 msh556_stage4 msh556_confirmation
+  msh555 msh556 msh556_leaves msh556_stages msh556_stage3 msh556_stage4 msh556_confirmation msh556_qualification
 ```
 
 The replay reads durable stored objects only. It re-derives the MSH-55.5
@@ -381,6 +381,7 @@ development rankings and the formal result that qualified F1 (from its
 pentanomial counts), the clocked blocks and formal results of the first
 two MSH-55.6 campaigns, and the score-scale probes and adaptive screen
 rounds of the stages campaign. It also reproduces the three Stage 4
-contrasts from the same 192 families in the three fixed blocks. The clock
+contrasts from the same 192 families in the three fixed blocks, the 64M
+confirmation against F1, and its regression against the frozen classical engine. The clock
 and screen decisions retain the individual pair rows. A difference between the stored and recalculated
 decision fails the replay. Offline move panels and training losses remain diagnostics.

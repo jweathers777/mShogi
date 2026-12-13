@@ -16,7 +16,10 @@ APPROVAL = 'John approved the US$6 classical regression and US$0.75 formal-bank 
 SERIES = 'msh556-regression-64m'
 AUDIT = 'banks/independent-regression-v2-audit.json'
 RULES = {SERIES: confirm.stages.RULES['regression']}
-DECISIONS = []
+DECISIONS = [
+    dict(kind='clock', key='clocks/msh556-regression-64m.json', rule=SERIES,
+         sha256='bb45fb1ddeb825df6b3b49b0c081c6383696a56d32eea52e4ebd5ff45402d094'),
+]
 
 
 def historical_inputs(store, cfg, reopen_reserved=None):

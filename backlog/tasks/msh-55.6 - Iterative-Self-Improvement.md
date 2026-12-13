@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T22:29:00Z'
+updated_date: '2026-12-13T22:30:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -32,7 +32,7 @@ Measure what Chess learns from deeper search, game outcomes and F1 self-play. Qu
 - [ ] #1 John approves each substantial generation campaign and the exact digest-bound formal qualification plan before the corresponding run.
 - [x] #2 New training knowledge is generated with the learned engine, and the effect of deeper-search supervision, game outcomes and self-play sources is investigated.
 - [ ] #3 The independently confirmed Chess 64M export 0b519af7 qualifies at equal thinking time against frozen F1 under the approved ordered paired formal test.
-- [ ] #4 The confirmed generation is measured against the actual frozen classical executable for regression, with its earlier comparisons and complete model and data lineage retrievable.
+- [x] #4 The confirmed generation is measured against the actual frozen classical executable for regression, with its earlier comparisons and complete model and data lineage retrievable.
 - [x] #5 The iteration procedure (generate, train, qualify, promote, stop) is documented so that a later session can repeat it, with its stopping criteria.
 - [x] #6 Reuse of earlier datasets and checkpoints and the cost of each generation are recorded.
 - [ ] #7 After successful formal qualification, promote the qualified generation and close the Chess campaign. Preserve its assets and document the deferral of further Chess training, scaling, data generation and iteration.
@@ -507,6 +507,8 @@ msh556-rg1-pairs-0 completed 192/384 pairs. Both executable hashes, runner, time
 msh556-rg1-pairs-1: confirmed 64M export 0b519af7 vs registered classical e8b0a16d, original slots 192–383 with colors reversed. At 60+0.6 and 500 plies, available clock is at most 420 seconds plus protocol overhead. At the 600-second runner ceiling, 24 games per slot require 4 h, within the six-hour limit. Eight Iowa C3-4s, two isolated slots each, retries disabled. The two confirmation halves cost US$2.0330 and US$2.0031. Full-stage feasibility uses both halves and technical margin. One score decision after 384. At 2026-12-13T20:41 UTC, individual spend regression US$2.4331/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$2.47, forecast for this unit US$4.96. Cumulative Chess US$67.1489, combined US$69.6903. Handoff on codex/msh-55.6-qualification-prep: check technical identity, coverage, cost and next allocation.
 
 msh556-rg1-pairs-1 completed 384/384 pairs. Both executable hashes, runner, time control and model verified in native reports. Unscored slots []; 0 flagged games. 8 c3-standard-4 VMs, 9.722 VM-hours, US$2.0485. At 2026-12-13T22:29 UTC, individual spend regression US$4.4816/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.00, forecast for this unit US$4.54. Cumulative Chess US$69.1974, combined US$71.7388. Handoff on codex/msh-55.6-qualification-prep: replay the prespecified regression rule.
+
+Classical regression at 60+0.6, confirmed 64M 0b519af7 vs the frozen classical binary e8b0a16d: W/D/L [497, 183, 88], 384/384 color pairs, 76.63%, stratified paired 95% interval [74.41%, 78.84%], +206.3 Elo (human 77.08%, legal 76.17%). The prespecified upper-bound rule returned measured. The durable reducer gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/clocks/msh556-regression-64m.json (bb45fb1ddeb825df6b3b49b0c081c6383696a56d32eea52e4ebd5ff45402d094) replayed from the saved games. The 16 earlier decisions also replayed. Previous confirmation, the registry generations and 128M lineage remain retrievable. Classical regression used US$4.4816 of US$6; active US$0. The separately approved US$0.75 formal bank audit is next. Handoff on codex/msh-55.6-qualification-prep: verify formal reserve evidence before requesting approval for any formal game.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

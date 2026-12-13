@@ -68,8 +68,10 @@ def historical_observations(early, previous, bootstrap, alias_keys):
     # The old table combined blanket reserved roots and observed split masks.
     # Real observations marked only "protected" are independently restored by
     # the seven archived source datasets, including all supplier sample plies.
-    aliases = verified_bytes(bootstrap, res['historical'])
-    keys.update(aliases[i : i + 32].hex() for i in range(0, len(aliases), 33) if aliases[i + 32] != 4)
+    blind = objects.get(bootstrap, 'pv-ranking-v1/reservation.json')
+    for table in (res['historical'], blind['aliases']):
+        aliases = verified_bytes(bootstrap, table)
+        keys.update(aliases[i : i + 32].hex() for i in range(0, len(aliases), 33) if aliases[i + 32] != 4)
     pv = 'pv-ranking-v1/verified/'
     corpus = objects.get(bootstrap, pv + 'corpus.json')
     raw = verified_bytes(bootstrap, corpus['new_aliases'])
@@ -129,6 +131,53 @@ def historical_observations(early, previous, bootstrap, alias_keys):
     return keys & alias_keys
 
 
+def tactical_roots():
+    """The four historically exposed bootstrap tactical roots."""
+    return [
+        dict(id='tactic-back-rank', fen='4r1k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1', moves=[]),
+        dict(id='tactic-smothered', fen='6rk/6pp/8/4N3/8/8/5PPP/6K1 w - - 0 1', moves=[]),
+        dict(id='tactic-scholar', moves='e2e4 e7e5 f1c4 b8c6 d1h5 g8f6'.split()),
+        dict(id='tactic-diagonal', moves='b1a3 e7e5 f2f3 a7a6 g2g4'.split()),
+    ]
+
+
+def original_formal_aliases(bootstrap, early, catalog, fixed, pool):
+    """Recover structural self-reservations in the exact first-iteration family union."""
+    base = objects.fetch(bootstrap, q.confirm.stages.ORIGINAL)
+    prior = list(base['exposed']) + list(base['performance']) + list(base['development'])
+    for k in ('convergence-v1/fresh-openings-v2.json.gz', 'pv-ranking-v1/verified/bank-b.json.gz'):
+        prior.extend(objects.get(bootstrap, k)['development'])
+    prior.extend(objects.get(bootstrap, 'convergence-v1/move-panel.json'))
+    pv = objects.get(bootstrap, 'pv-ranking-v1/verified/reservation.json')
+    prior.extend(objects.fetch(bootstrap, pv['panel']))
+    prior.extend(tactical_roots())
+    prior.extend(base['starts'])
+    prior.extend(base['qualification'])
+
+    def first_candidate(row):
+        name = row['id']
+        return name.startswith('human-2013-02-') or (
+            name.startswith('legal-') and name[6:].isdecimal() and 556000000 <= int(name[6:]) < 556004096
+        )
+
+    candidates = [dict(r) for r in pool if first_candidate(r)]
+    families.annotate(prior)
+    families.annotate(candidates)
+    families.link(prior, candidates)
+    registered = {r['id']: (r['family'], q.confirm.position(r)) for r in catalog}
+    found = {
+        r['id'] for r in prior + candidates if registered.get(r['id']) == (r['family'], q.confirm.position(r))
+    }
+    if set(registered) != found:
+        raise ValueError('the historical v1 family union did not reproduce the formal catalogue')
+    target_families = {r['family'] for r in fixed}
+    structural = {r[k] for r in candidates if r['family'] in target_families for k in ('root', 'prefix')}
+    first_masks = objects.fetch(early, objects.get(early, 'reservation.json')['protected'])
+    if not structural.issubset(first_masks):
+        raise ValueError('a claimed formal self-reservation was absent from the registration mask')
+    return structural
+
+
 def choose(rows, indexes, paths, roots, excluded, maximum=1500):
     """Remove intersections in either direction, then retain the original in-source order."""
     owners = defaultdict(set)
@@ -160,6 +209,13 @@ def choose(rows, indexes, paths, roots, excluded, maximum=1500):
 
 def audit(store, cfg, work, index):
     operations.single(cfg)
+    regression_result = objects.fetch(store, cfg['classical_regression'])
+    if (
+        cfg['classical_regression']['key'] != f'clocks/{q.SERIES}.json'
+        or regression_result['action'] != 'measured'
+        or len(regression_result['rows']) != 384
+    ):
+        raise ValueError('hold formal spending after a clear or unfinished classical regression')
     previous, early, bootstrap = (GCSStore(p) for p in (leaf.STORE, msh556.STORE, msh555.STORE))
     feasibility = objects.fetch(store, FEASIBILITY)['formal']
     prior_result = objects.fetch(
@@ -226,17 +282,14 @@ def audit(store, cfg, work, index):
 
     archived, keys, counts, banks = q.historical_inputs(store, cfg, own_reservation)
     regression = objects.get(store, q.AUDIT)
-    banks.extend((regression['bank'], regression['spares']))
-    # These four structurally exposed tactical positions were part of the old PV catalogue.
-    archived.extend(
-        [
-            dict(id='tactic-back-rank', fen='4r1k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1', moves=[]),
-            dict(id='tactic-smothered', fen='6rk/6pp/8/4N3/8/8/5PPP/6K1 w - - 0 1', moves=[]),
-            dict(id='tactic-scholar', moves='e2e4 e7e5 f1c4 b8c6 d1h5 g8f6'.split()),
-            dict(id='tactic-diagonal', moves='b1a3 e7e5 f2f3 a7a6 g2g4'.split()),
-        ]
+    first_regression = objects.get(store, 'banks/independent-regression-audit.json')
+    banks.extend(
+        (first_regression['bank'], first_regression['spares'], regression['bank'], regression['spares'])
     )
+    archived.extend(tactical_roots())
     pool, pool_ref = q.siblings(store, cfg)
+    own_sibling_masks = original_formal_aliases(bootstrap, early, all_rows, fixed, pool)
+    alias_keys.update(own_sibling_masks)
     prior, candidates, blocked, roles = q.scale.opening_history(
         store, banks, archived=archived, reopen=reopen, formal_alias_keys=alias_keys, pool=pool
     )
@@ -288,6 +341,7 @@ def audit(store, cfg, work, index):
         pool_rows=len(pool),
         archived_inputs=len(keys),
         independent_historical_alias_hits=len(restored),
+        historical_own_sibling_mask_keys=len(own_sibling_masks),
         protected_roles={k: len(v) for k, v in roles.items()},
         prior_banks=banks,
         previous_all_plies=prior_plies,
@@ -340,6 +394,8 @@ def check_approved(store, cfg, work):
         raise ValueError('owner approval must bind the published proposal digest')
     plan = formal.check(store, cfg)
     audit = objects.fetch(store, plan['audit'])
+    if plan['classical_regression'] != audit['settings']['classical_regression']:
+        raise ValueError('formal plan differs from the verified classical regression')
     if (
         plan['audit']['key'] != AUDIT
         or cfg['bank'] != audit['bank']

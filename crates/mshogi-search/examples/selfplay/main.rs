@@ -9,6 +9,7 @@
 //! output depends only on the arguments, not on the thread count, so that
 //! nested datasets are prefixes of one fixed game order.
 mod chess;
+mod chu;
 mod shogi;
 
 use serde_json::{Value, json};
@@ -40,6 +41,7 @@ struct GameOut {
     records: Vec<u8>,
     counts: BTreeMap<&'static str, u64>,
     moves: Option<Vec<String>>,
+    history: Option<Value>,
 }
 
 impl GameOut {
@@ -79,6 +81,11 @@ fn main() -> Result<()> {
         && op == "--shogi-openings"
     {
         return shogi::openings(count.parse()?, seed.parse()?);
+    }
+    if let [op, count, seed] = args.as_slice()
+        && op == "--chu-openings"
+    {
+        return chu::openings(count.parse()?, seed.parse()?);
     }
     let usage = "expected OPENINGS OUT --games FIRST..END --nodes N";
     let openings = args.first().ok_or(usage)?;
@@ -128,6 +135,7 @@ fn main() -> Result<()> {
         "chess" => {
             run::<chess::Player>(&args, lines, model.as_ref(), first..end, threads, &settings)
         }
+        "chu" => run::<chu::Player>(&args, lines, model.as_ref(), first..end, threads, &settings),
         "shogi" => {
             run::<shogi::Player>(&args, lines, model.as_ref(), first..end, threads, &settings)
         }
@@ -219,6 +227,9 @@ fn run<P: GamePlayer>(
         ]);
         if let (Some(writer), Some(moves)) = (&mut histories, game.moves) {
             writeln!(writer, "{}", json!({"game": number, "moves": moves}))?;
+        }
+        if let (Some(writer), Some(history)) = (&mut histories, game.history) {
+            writeln!(writer, "{history}")?;
         }
         body.extend_from_slice(&game.records);
         for (k, v) in game.counts {

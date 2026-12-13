@@ -19,9 +19,9 @@ import numpy as np
 import torch
 
 from tools.experiments.core import digest, file_hash
-from . import chess_template, shards, shogi_template, template
+from . import chess_template, chu_template, shards, shogi_template, template
 
-MAPS = {feature: game for game in (chess_template, shogi_template) for feature in game.ROYAL_BUCKETS}
+MAPS = {feature: game for game in (chess_template, shogi_template, chu_template) for feature in game.ROYAL_BUCKETS}
 
 LOG_ODDS_PER_CP = math.log(10) * 0.95 / 400
 DEFAULTS = dict(positions=None, seed=1, batch_size=16384, epochs=10, learning_rate=0.001,

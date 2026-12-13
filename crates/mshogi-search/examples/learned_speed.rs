@@ -1,6 +1,8 @@
 //! Fixed-work Chess search speed of learned models against the classical
 //! evaluator: `learned_speed NODES classical|MODEL.nnue...`. Each model file
 //! is named by its SHA-256. One thread, a fresh table for each root.
+#[path = "support/chu_learned.rs"]
+mod chu;
 use mshogi_core::chess::{AdjudicatedGame, ClaimPolicy};
 use mshogi_search::{
     chess_engine::ChessEngine,
@@ -24,6 +26,9 @@ const ROOTS: [&str; 8] = [
 
 fn main() -> Result<(), Error> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|s| s == "--chu") {
+        return chu::run(&args[1..]);
+    }
     if args.first().is_some_and(|s| s == "--shogi") {
         return shogi_speed(&args[1..]);
     }

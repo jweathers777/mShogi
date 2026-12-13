@@ -1198,3 +1198,110 @@ fn single_royal_threat_matches_captures_for_every_piece_identity() {
     }
     assert!(positive > 100 && negative > 100);
 }
+
+#[test]
+fn learned_lanes_bypass_and_score_follow_authoritative_legal_walks_and_undo() {
+    use super::model::{self, ChuModel};
+    use crate::learned::{
+        Activation, Shape,
+        tests::{digest, encode},
+    };
+    let shape = Shape {
+        inputs: model::INPUTS,
+        width: 4,
+        activation: Activation::SquaredClipped,
+        royal_buckets: 1,
+        output_buckets: 8,
+        bypass: true,
+        max_active: model::MAX_ACTIVE,
+    };
+    let rows = (0..4 * model::INPUTS)
+        .map(|i| (i % 71) as i16 - 35)
+        .collect::<Vec<_>>();
+    let bypass = (0..8 * model::INPUTS)
+        .map(|i| (i % 503) as i32 - 200)
+        .collect::<Vec<_>>();
+    let bytes = encode(
+        shape,
+        mshogi_core::chu::PROFILE_ID,
+        model::MAP,
+        &rows,
+        &[31; 4],
+        &bypass,
+        &[29; 64],
+        &[100; 8],
+    );
+    let model = ChuModel::load(&bytes, &digest(&bytes)).unwrap();
+    let check = |board: &ChuPosition, local: &LocalPosition| {
+        let mut reference = ChuPosition::from_local(local);
+        reference.set_model(&model);
+        assert_eq!(
+            board.learned_state().state(),
+            reference.learned_state().state()
+        );
+        assert_eq!(board.evaluate(), reference.evaluate());
+        assert_eq!(board.protection(), *local.protection());
+    };
+    // These profile roots cover promoted origins, both royals, full Lions,
+    // restricted Lion movement, jumps, and post-capture protection.
+    for f in fixtures().iter().filter(|f| f["given"]["root"].is_object()) {
+        let given = &f["given"];
+        let mut local = root(&given["root"]);
+        let mut board = ChuPosition::from_local(&local);
+        board.set_model(&model);
+        check(&board, &local);
+        let mut undos = Vec::new();
+        for command in given["commands"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .take_while(|c| c["kind"] == "move")
+            .chain(
+                [
+                    &given["action"],
+                    &given["legal_probe"],
+                    &given["illegal_probe"],
+                ]
+                .into_iter()
+                .filter(|c| c["route"].is_array()),
+            )
+        {
+            let a = action(command);
+            let accepted = board.find(&a).is_some_and(|m| board.make(m));
+            let result = local.apply(&a);
+            assert_eq!(accepted, result.is_ok(), "{}", f["id"]);
+            check(&board, &local);
+            if let Ok((_, undo)) = result {
+                undos.push(undo);
+            }
+        }
+        while let Some(mut undo) = undos.pop() {
+            local.undo(&mut undo).unwrap();
+            board.unmake();
+            check(&board, &local);
+        }
+    }
+    for seed in 1..=4 {
+        let mut state = seed;
+        let mut local = LocalPosition::standard();
+        let mut board = ChuPosition::from_local(&local);
+        board.set_model(&model);
+        let mut undos = Vec::new();
+        for _ in 0..96 {
+            let moves = local.legal_actions();
+            if moves.is_empty() {
+                break;
+            }
+            let a = &moves[next(&mut state) as usize % moves.len()];
+            let (_, undo) = local.apply(a).unwrap();
+            assert!(board.make(board.find(a).unwrap()));
+            check(&board, &local);
+            undos.push(undo);
+        }
+        while let Some(mut undo) = undos.pop() {
+            local.undo(&mut undo).unwrap();
+            board.unmake();
+            check(&board, &local);
+        }
+    }
+}

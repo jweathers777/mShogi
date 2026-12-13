@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-12T23:35:00Z'
+updated_date: '2026-12-13T03:27:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -410,6 +410,8 @@ msh556-s4-bank completed the 192 families (96 each source), 3,072 selected plies
 msh556-s4-preflight completed the first real epoch, 123,128 updates, 126,082,510 examples, 1397.1 worker seconds and peak RSS 10.39 GiB against 24 GiB. Model/Adam/cursor and the 16,384 common held identities verified. 1 c3-standard-8 VMs, 0.403 VM-hours, US$0.1699 (1 still present at measurement). At 2026-12-12 23:35 UTC accrued US$2.8717, including US$0.0000 on active VMs. Next unit allowance US$0.0000. Forecast through Stage 4 up to US$16.5717 of US$20, Chess US$64.7311 of US$68.1594, combined US$67.2725 of US$70.7008. Handoff on codex/msh-55.6-stage4: continue with the verified one-epoch state and the unchanged 12-hour full-fit limit.
 
 msh556-s4-fit feasibility from the same C3-8 preflight: first epoch 955.0 training seconds at 132,019 examples/s. Remaining 31 epochs plus measured startup and validation project 8.50 hours; the approved fit-only limit is 12 hours (43,200 s) with zero automatic retries. Peak preflight RSS 10.39 GiB, allocation 24 GiB. Resume the verified epoch-one checkpoint. The exact matched export is at update 1,908,701. Every checkpoint is persisted with Adam and cursor. Forecast US$3.5823 for the remaining fit, up to US$5.0568 at the wall limit. At 2026-12-12 23:35 UTC accrued US$2.8717, including US$0.0000 on active VMs. Next unit allowance US$5.0568. Forecast through Stage 4 up to US$16.5285 of US$20, Chess US$64.6879 of US$68.1594, combined US$67.2293 of US$70.7008. Handoff on codex/msh-55.6-stage4: verify epoch 32, the exact mid-epoch export and all native parity records.
+
+At 03:25 UTC the 128M trajectory published ae4994fd at the exact 1,908,701-update point after 1,954,501,394 examples. The earlier carry saw 1,954,493,394 examples at the same update count (8,000 fewer, from partial batches). Read back the quantized export, stored optimizer checkpoint and five native parity positions. Full fitting continues at the declared Stage 3 horizon and final learning rate. Stage 4 accrued US$4.4992, of which US$1.6275 is incurred on the live C3-8. About 4.2 hours (US$1.78) remain on the measured trajectory. Allow US$8.20 for the fixed 576 pairs and US$0.40 for registration, curves and evidence. Handoff on codex/msh-55.6-stage4: complete epoch 32, then register all three frozen exports and run the fixed equal-time comparison.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

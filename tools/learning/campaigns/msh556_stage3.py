@@ -71,15 +71,21 @@ def training_path_matches(store, datasets, packed, work):
     return hits, counts
 
 
-def opening_history(store, additional_banks=()):
+def opening_history(store, additional_banks=(), *, archived=(), reopen=None):
     """Link the complete historical opening catalogs and candidate pool."""
     previous, prior, original, formal, formal_keys, candidates, blocked = stages.opening_pool()
     blocked.update(key.hex() for key in stages.historical_held_inputs())
     blocked.update(earlier_study_keys(previous))
-    prior_rows = list(formal)
+    prior_rows = list(formal) + list(archived)
     held_roles = {'formal': formal}
 
     def add(name, rows, held=True):
+        # Exempt only the exact reservation aliases currently under re-audit.
+        # The same family in another historical role remains protected.
+        if reopen and name in reopen:
+            aliases = reopen[name]
+            rows = [r for r in rows if aliases.get(r['id']) !=
+                    {k: r[k] for k in ('moves', 'fen', 'record') if k in r}]
         prior_rows.extend(rows)
         if held:
             held_roles[name] = rows

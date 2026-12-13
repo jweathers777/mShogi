@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T15:37:00Z'
+updated_date: '2026-12-13T15:41:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -471,6 +471,8 @@ Handoff on codex/msh-55.6-confirmation. The replay matched all 16 registered dec
 Claim on main for codex/msh-55.6-qualification-prep. Baseline US$64.7158 Chess and US$67.2572 combined. Separate cost ledgers and caps. Audit the regression bank, play its 384 fixed slots against the actual frozen classical binary, replay the predeclared rule, then audit formal identities and publish the exact qualification plan. A clear regression holds formal spending for John.
 
 The owner updated the closure condition. Criteria 1, 3, 4 and 7 remain pending. Handoff on codex/msh-55.6-qualification-prep: implement the frozen opponent and bank audits.
+
+Build the verified regression worker as a small overlay on the successful confirmation worker. Copy the actual registered classical binary e8b0a16d, verify frozen runner/native engine hashes and exercise its UCI evaluator selection during build. The previous overlay cost US$0.0081. No games in the build. Regression projects US$4.04 for matches, US$0.50 for audit and US$0.05 build, plus technical and lifecycle margin. At 2026-12-13T15:41 UTC, individual spend regression US$0.0000/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.05, forecast for this unit US$5.45. Cumulative Chess US$64.7158, combined US$67.2572. Handoff on codex/msh-55.6-qualification-prep: check worker and audit 384 fixed slots before play.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

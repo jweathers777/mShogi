@@ -61,7 +61,7 @@ def archive_identities(dataset_ids):
     return list(openings.values()), keys, counts
 
 
-def eligible_bank(fixed, candidates, paths, roots, excluded, spare_families, balance):
+def eligible_bank(fixed, candidates, paths, roots, excluded, spare_families, balance, role='confirmation'):
     """Keep passing slots. Fill objective failures in source and seeded family order."""
     used_paths, used_roots = set(), set()
 
@@ -94,37 +94,19 @@ def eligible_bank(fixed, candidates, paths, roots, excluded, spare_families, bal
             if acceptable(row['family']):
                 score = balance(row)
                 if score is not None:
-                    selected[i] = dict(row, role='confirmation', source=families.source(before), screen_score=score)
+                    selected[i] = dict(row, role=role, source=families.source(before), screen_score=score)
                     keep(selected[i])
                     break
         else:
-            raise ValueError(f'insufficient fresh {families.source(before)} families at confirmation slot {i}')
+            raise ValueError(f'insufficient fresh {families.source(before)} families at {role} slot {i}')
     return selected, bad, used_paths, used_roots
 
 
-def audit(store, cfg, work, index):
+def path_audit(store, cfg, work, prior, candidates, targets, blocked):
+    """Check all linked members, in both directions, against old roles and fitted boards."""
     import numpy as np
     from tools.learning import shards
-    operations.single(cfg)
-    previous = objects.get(store, 'reservation-v2.json')['banks']
-    original = {role: objects.fetch(store, previous[role]) for role in ('confirmation', 'spares')}
-    reopen = {catalog + '/' + role: {r['id']: position(r) for r in rows}
-              for role, rows in original.items() for catalog in ('reservation.json', 'reservation-v2.json')}
-    expected = objects.get(store, 'jobs/msh556-s4-bank/settings.json')['datasets']
-    if (cfg['datasets'] != expected or
-            digest(encode(sorted(cfg['archived_datasets']))) != '01ed6f592d8925b17f7248752f0b9872e487514799e8d6d89d33efe32f44981b'):
-        raise ValueError('incomplete historical training inputs')
-    archived, archive_keys, archive_counts = archive_identities(cfg['archived_datasets'])
-    for k in store.list('clocks/'):
-        if k.endswith('-spares.json.gz'):
-            archived.extend(objects.get(store, k))
-    banks = [objects.get(store, f'banks/stage{n}-audit.json')['bank'] for n in (3, 4)]
-    prior, candidates, blocked, roles = scale.opening_history(store, banks, archived=archived, reopen=reopen)
-    blocked.update(archive_keys)
-    if len(roles['formal']) != 3200:
-        raise ValueError('incomplete formal catalog')
     # Target rows need exactly the same transitive linkage as the earlier catalogues.
-    targets = original['confirmation'] + original['spares']
     families.annotate(targets)
     families.link(prior, candidates + targets)
     prior_families = {r['family'] for r in prior}
@@ -151,6 +133,32 @@ def audit(store, cfg, work, index):
     for f, path in paths.items():
         if not path.isdisjoint(occupied) or not roots[f].isdisjoint(protected_roots):
             excluded.add(f)
+    return paths, roots, excluded, occupied, protected_roots, branch_counts, len(prior_paths)
+
+
+def audit(store, cfg, work, index):
+    operations.single(cfg)
+    previous = objects.get(store, 'reservation-v2.json')['banks']
+    original = {role: objects.fetch(store, previous[role]) for role in ('confirmation', 'spares')}
+    reopen = {catalog + '/' + role: {r['id']: position(r) for r in rows}
+              for role, rows in original.items() for catalog in ('reservation.json', 'reservation-v2.json')}
+    expected = objects.get(store, 'jobs/msh556-s4-bank/settings.json')['datasets']
+    if (cfg['datasets'] != expected or
+            digest(encode(sorted(cfg['archived_datasets']))) != '01ed6f592d8925b17f7248752f0b9872e487514799e8d6d89d33efe32f44981b'):
+        raise ValueError('incomplete historical training inputs')
+    archived, archive_keys, archive_counts = archive_identities(cfg['archived_datasets'])
+    for k in store.list('clocks/'):
+        if k.endswith('-spares.json.gz'):
+            archived.extend(objects.get(store, k))
+    banks = [objects.get(store, f'banks/stage{n}-audit.json')['bank'] for n in (3, 4)]
+    prior, candidates, blocked, roles = scale.opening_history(store, banks, archived=archived, reopen=reopen)
+    blocked.update(archive_keys)
+    if len(roles['formal']) != 3200:
+        raise ValueError('incomplete formal catalog')
+    targets = original['confirmation'] + original['spares']
+    paths, roots, excluded, occupied, protected_roots, branch_counts, prior_plies = path_audit(
+        store, cfg, work, prior, candidates, targets, blocked)
+    prior_families = {r['family'] for r in prior}
     fixed, spares = original['confirmation'], original['spares']
     final, bad, used_paths, used_roots = eligible_bank(fixed, candidates, paths, roots, excluded,
         {r['family'] for r in spares}, families.balance)
@@ -174,7 +182,7 @@ def audit(store, cfg, work, index):
         spare_checks=[checks[r['family']] for r in spares], bank=bank, spares=spare_ref, original=previous['confirmation'],
         changes=changes, settings=cfg, human=192, legal=192, archive=archive_counts,
         archived_inputs=len(archive_keys), branches=branch_counts, protected_roles={k: len(v) for k,v in roles.items()},
-        previous_all_plies=len(prior_paths), previous_root_inputs=len(blocked), zero_conflicts=True,
+        previous_all_plies=prior_plies, previous_root_inputs=len(blocked), zero_conflicts=True,
         spares_by_source={s: sum(families.source(r) == s for r in clean_spares) for s in ('human','legal')}))
 
 

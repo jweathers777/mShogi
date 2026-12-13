@@ -3,11 +3,11 @@ id: doc-4
 title: Chu Shogi learned-evaluation pilot proposal
 type: specification
 created_date: '2026-12-13T12:00:00Z'
-updated_date: '2026-12-13T12:09:00Z'
+updated_date: '2026-12-13T12:11:00Z'
 ---
-## Decision requested
+## Approved pilot
 
-Approve up to **US$30 incremental for Chu Shogi alone**. Estimated expenditure for the complete pilot is **US$7.75–23.90**. John supports the design with the Chess and Standard Shogi playing clock of 60 seconds plus 0.6 seconds per move. The revised cap awaits approval before paid work. John prioritizes this pilot ahead of Tori Shogi and Standard Shogi S2. Chess qualification can proceed independently on its own budget. This proposal covers classical Chu self-play, three small fits and one development screen. A larger corpus, learned self-play, formal qualification or a change to the bundled evaluator needs a later decision.
+John approved a hard cap of **US$30 incremental for Chu Shogi alone** on 2026-12-13. Estimated expenditure for the complete pilot is **US$7.75–23.90**. John supports the design with the Chess and Standard Shogi playing clock of 60 seconds plus 0.6 seconds per move. John prioritizes this pilot ahead of Tori Shogi and Standard Shogi S2. Chess qualification can proceed independently on its own budget. This proposal covers classical Chu self-play, three small fits and one development screen. A larger corpus, learned self-play, formal qualification or a change to the bundled evaluator needs a later decision.
 
 ### Evidence for the design
 
@@ -48,7 +48,7 @@ Play all three against frozen classical Chu on **128 common fresh opening famili
 | Three CPU fits, export and parity | 0.25–0.80 | 48M examples at 10k–75k examples/s, plus loading and verification |
 | Equal-time development screen | 6.20–19.20 | 768 games, two physical slots per VM, 220–720 s/game planning range, including the VM overhead estimated below |
 | Asset writes, replay and first month of storage | 0.10–0.40 | Record stored GiB and continuing monthly cost at handoff |
-| **Total estimate** | **7.75–23.90** | **Request $30 hard cap. This leaves $6.10 above the high estimate for longer games or higher overhead.** |
+| **Total estimate** | **7.75–23.90** | **Approved $30 hard cap. This leaves $6.10 above the high estimate for longer games or higher overhead.** |
 
 Budget at $0.211 per Iowa `c3-standard-4` VM-hour including a disk allowance. The published VM-only price is $0.201608/h. With four concurrent producer workers, the historical rates imply about 460k and 117k raw rows/VM-hour before overhead. The 8k estimate comes from just 16 games. Actual usable yield determines the corpus cost. Mean game duration and how often one physical slot waits for the other dominate the screen estimate. At 10k training examples/s each fit takes about 27 min of training. One million predecoded 64-bit feature-index pairs at 92 slots per perspective would use 1.37 GiB for indices alone. Measure peak resident memory during decoding, batching and optimizer updates against the C3-4's 16 GiB. [Google Cloud machine pricing](https://cloud.google.com/products/compute/pricing/general-purpose)
 

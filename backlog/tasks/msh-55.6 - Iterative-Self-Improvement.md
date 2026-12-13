@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T16:16:00Z'
+updated_date: '2026-12-13T16:22:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -493,6 +493,8 @@ Full frozen regression-bank audit of the old and repaired roles and 109,805 reco
 The exact first-iteration family linkage was reproduced locally for all 3,200 registered formal rows. Source siblings alone contributed 1,957 structural mask keys for the 2,289 provisional families, including 586 outside their representatives. The formal audit now traces these self-reservations to their original source graph, restores any independent observations at the same keys, protects both provisional and complete regression banks, and requires the measured classical result before the formal-bank audit. The original book and seeded reconstruction matched 109,805 coordinates across 14 older banks. All 66 local learning tests passed. Handoff on codex/msh-55.6-qualification-prep: finish the protected regression blocks, then run only the separately capped formal-bank audit if permitted by the result.
 
 The new fixed regression and formal audits explicitly include superseded blind panels while the historical campaigns retain their reproducible input scope. The 68 local tests pass, including the linked alternate-terminal self-reservation and rejection of an approved copy whose digest differs from the published formal proposal. Branch codex/msh-55.6-qualification-prep. Next: finish the regression opening readback and fixed play; no formal game or promotion is authorized.
+
+Read-only independent review restored 25 additional coordinate histories of the 384 original confirmation families. Their 210 additional board positions (18 human slots) have zero bidirectional opening or historical held-mask conflicts. Preserve the 210 exact sparse inputs and both encodings at gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/banks/confirmation-recovered-sibling-check.json SHA-256 d0b65ad5dc5ecabe666ff5754ed8ae76a29ad66e11eaba6365cfe977fbe76f56. The coordinator approved checking these exact positions against six packed branches and archived supplier/held inputs during the same authorized formal identity audit. Hold the formal proposal if the shared scan records a hit. Regression audit v2 is queued; no scored games have started. Handoff on codex/msh-55.6-qualification-prep: verify full regression bank, run its fixed 384 pairs, then run that single formal identity audit.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -109,7 +109,7 @@ def eligible_bank(fixed, candidates, paths, roots, excluded, spare_families, bal
     return selected, bad, used_paths, used_roots
 
 
-def path_audit(store, cfg, work, prior, candidates, targets, blocked, *, targets_only=False):
+def path_audit(store, cfg, work, prior, candidates, targets, blocked, *, targets_only=False, watched=()):
     """Check all linked members, in both directions, against old roles and fitted boards."""
     import numpy as np
     from tools.learning import shards
@@ -137,7 +137,8 @@ def path_audit(store, cfg, work, prior, candidates, targets, blocked, *, targets
                 record = stages.pack_classical(dict(inputs=inputs, side='white', result_to_move=0.5,
                                                      teacher_cp=0, ply=0), 0, 0)
                 representations[key] = shards.keys(np.frombuffer(record, shards.CHESS))[0].tobytes()
-    fitted, branch_counts = scale.training_path_matches(store, cfg['datasets'], set(representations.values()), work)
+    fitted, branch_counts = scale.training_path_matches(
+        store, cfg['datasets'], set(representations.values()).union(watched), work, watch=watched)
     occupied = blocked | {k for k, packed in representations.items() if packed in fitted}
     protected_roots = occupied | prior_paths
     excluded = set(prior_families)

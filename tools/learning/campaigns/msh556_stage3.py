@@ -39,7 +39,7 @@ def earlier_study_keys(previous):
                     yield generate.input_key(branch['tip']).hex()
 
 
-def training_path_matches(store, datasets, packed, work):
+def training_path_matches(store, datasets, packed, work, watch=()):
     """Find candidate path inputs in the registered corpora without loading them together."""
     import numpy as np
     from tools.learning import shards
@@ -68,7 +68,10 @@ def training_path_matches(store, datasets, packed, work):
         if remaining:
             raise ValueError(f'{name} has a missing shard')
         counts[name] = dict(prefix=corpus['prefix'], path_inputs_matched=len(hit_indices))
-        hits.update(ordered[i].tobytes() for i in hit_indices)
+        matched = {ordered[i].tobytes() for i in hit_indices}
+        if watch:
+            counts[name]['watched_hits'] = sorted(k.hex() for k in matched.intersection(watch))
+        hits.update(matched)
     return hits, counts
 
 

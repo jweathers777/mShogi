@@ -54,7 +54,7 @@ def successors(rows):
     return keys
 
 
-def historical_observations(early, previous, bootstrap, alias_keys):
+def historical_observations(early, previous, bootstrap, alias_keys, watched):
     """Restore observed keys hidden by a reservation of the same key in old aggregate ledgers."""
     res = objects.get(previous, 'reservation.json')
     keys = set(objects.fetch(previous, res['past_study']))
@@ -68,10 +68,14 @@ def historical_observations(early, previous, bootstrap, alias_keys):
     # The old table combined blanket reserved roots and observed split masks.
     # Real observations marked only "protected" are independently restored by
     # the seven archived source datasets, including all supplier sample plies.
+    probe = {}
     blind = objects.get(bootstrap, 'pv-ranking-v1/reservation.json')
     for table in (res['historical'], blind['aliases']):
         aliases = verified_bytes(bootstrap, table)
         keys.update(aliases[i : i + 32].hex() for i in range(0, len(aliases), 33) if aliases[i + 32] != 4)
+        probe[table['key']] = sorted(
+            watched.intersection(aliases[i : i + 32].hex() for i in range(0, len(aliases), 33))
+        )
     pv = 'pv-ranking-v1/verified/'
     corpus = objects.get(bootstrap, pv + 'corpus.json')
     raw = verified_bytes(bootstrap, corpus['new_aliases'])
@@ -128,7 +132,13 @@ def historical_observations(early, previous, bootstrap, alias_keys):
     for n in (4096, 8192):
         study = objects.get(previous, f'study/{n}/corpus.json')
         keys.update(objects.fetch(previous, study['monitor_keys']))
-    return keys & alias_keys
+    probe['prior_observations'] = sorted(keys & watched)
+    for name in ('protected', 'protected_roots'):
+        probe[name] = sorted(watched.intersection(objects.fetch(previous, res[name])))
+    probe['historical_study_anchors_and_branches'] = sorted(
+        watched.intersection(q.scale.earlier_study_keys(previous))
+    )
+    return keys & alias_keys, probe
 
 
 def tactical_roots():
@@ -211,6 +221,29 @@ def choose(rows, indexes, paths, roots, excluded, maximum=1500):
     pools = {s: iter(v) for s, v in by_source.items()}
     chosen = [next(pools[s]) for s in order] if enough else []
     return chosen, eligible, cross
+
+
+def confirmation_inputs(store, reference):
+    """Check both encodings of the exact 210 newly recovered C1 sibling boards."""
+    import numpy as np
+    from tools.learning import shards
+
+    report = objects.fetch(store, reference)
+    boards = report['boards']
+    converted = {}
+    for row in boards:
+        source = row['inputs']
+        native = generate.input_key(source).hex()
+        record = q.confirm.stages.pack_classical(
+            dict(inputs=source, side='white', result_to_move=0.5, teacher_cp=0, ply=0), 0, 0
+        )
+        packed = shards.keys(np.frombuffer(record, shards.CHESS))[0].tobytes()
+        if native != row['native'] or packed.hex() != row['packed'] or native in converted:
+            raise ValueError('confirmation sibling board encoding differs')
+        converted[native] = packed
+    if len(boards) != 210 or len({i for r in boards for i in r['slots']}) != 18:
+        raise ValueError('unexpected recovered confirmation sibling cohort')
+    return boards, converted
 
 
 def audit(store, cfg, work, index):
@@ -297,12 +330,49 @@ def audit(store, cfg, work, index):
     own_sibling_masks = original_formal_aliases(bootstrap, early, all_rows, fixed, pool)
     alias_keys.update(own_sibling_masks)
     prior, candidates, blocked, roles = q.scale.opening_history(
-        store, banks, archived=archived, reopen=reopen, formal_alias_keys=alias_keys, pool=pool, include_superseded=True
+        store,
+        banks,
+        archived=archived,
+        reopen=reopen,
+        formal_alias_keys=alias_keys,
+        pool=pool,
+        include_superseded=True,
     )
-    restored = historical_observations(early, previous, bootstrap, alias_keys)
+    boards, converted = confirmation_inputs(store, cfg['confirmation_supplement'])
+    watched = set(converted)
+    restored, probe = historical_observations(early, previous, bootstrap, alias_keys, watched)
+    probe['archived_training_supplier_held_and_reserved_inputs'] = sorted(watched.intersection(keys))
+    # These archived reservation rows were reopened only for their own formal audit.
+    probe['reopened_formal_reservation_roots'] = sorted(watched.intersection(r['root'] for r in fixed))
     blocked.update(keys | restored)
     paths, roots, excluded, occupied, protected, branches, prior_plies = q.confirm.path_audit(
-        store, cfg, work, prior, candidates, fixed, blocked, targets_only=True
+        store,
+        cfg,
+        work,
+        prior,
+        candidates,
+        fixed,
+        blocked,
+        targets_only=True,
+        watched=set(converted.values()),
+    )
+    historic_hits = {k for hits in probe.values() for k in hits}
+    fitted_hits = {k for branch in branches.values() for k in branch['watched_hits']}
+    affected = sorted(
+        {
+            i
+            for row in boards
+            if row['native'] in historic_hits or row['packed'] in fitted_hits
+            for i in row['slots']
+        }
+    )
+    supplement = dict(
+        source=cfg['confirmation_supplement'],
+        keys=len(boards),
+        historical_hits=probe,
+        packed_hits={n: v['watched_hits'] for n, v in branches.items()},
+        affected_slots=affected,
+        usable=not affected,
     )
     chosen, eligible, cross = choose(all_rows, indexes, paths, roots, excluded)
 
@@ -329,6 +399,7 @@ def audit(store, cfg, work, index):
             )
         )
     result = dict(
+        confirmation_supplement=supplement,
         original=catalog_ref,
         original_store=leaf.STORE,
         feasibility=FEASIBILITY,
@@ -400,6 +471,8 @@ def check_approved(store, cfg, work):
         raise ValueError('owner approval must bind the published proposal digest')
     plan = formal.check(store, cfg)
     audit = objects.fetch(store, plan['audit'])
+    if not audit['confirmation_supplement']['usable']:
+        raise ValueError('confirmed opening independence requires review before formal play')
     if plan['classical_regression'] != audit['settings']['classical_regression']:
         raise ValueError('formal plan differs from the verified classical regression')
     if (

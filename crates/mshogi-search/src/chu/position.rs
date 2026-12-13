@@ -1,7 +1,9 @@
 //! Private Chu board and complete routes for the shared search core.
 //! Movement descriptors are geometry data; generation, projection,
 //! Lion protection and restoration below are independent search operations.
+use super::model::{self, ChuModel};
 use crate::alphabeta::{MATE_SCORE, SearchPosition, Stage};
+use crate::learned::{Accumulator, count_bucket};
 use crate::repetition::{cycle_start, earlier_occurrences};
 use mshogi_core::chu::{
     Action, Base, Game, GameCommand, LionProtection, LocalPosition, Movement, Piece, Position,
@@ -657,6 +659,47 @@ impl Board {
         self.hash ^= TABLES.turn;
         Some(undo)
     }
+    // The board is the accepted successor for both directions. Undo records all old
+    // occupants, including both victims of a compound move. Untouched Lions can
+    // also change identity when protection is created or expires.
+    fn change_features<const AFTER: bool, const ADD: bool>(&self, acc: &mut Accumulator, u: Undo) {
+        let mut squares = u.protection.squares;
+        let mut new_rights = self.protection.squares;
+        while let Some(at) = new_rights.pop() {
+            squares.add(at);
+        }
+        squares.add(u.m.from());
+        squares.add(u.m.to());
+        for &(at, _) in &u.captures[..u.count] {
+            squares.add(at);
+        }
+        while let Some(at) = squares.pop() {
+            let (code, rights) = if AFTER {
+                (self.cells[at], self.protection)
+            } else {
+                let old = if at == u.m.from() {
+                    u.moved
+                } else if let Some(&(_, victim)) =
+                    u.captures[..u.count].iter().find(|&&(sq, _)| sq == at)
+                {
+                    victim
+                } else if at == u.m.to() {
+                    0
+                } else {
+                    self.cells[at]
+                };
+                (old, u.protection)
+            };
+            if code != 0 {
+                model::change::<ADD>(
+                    acc,
+                    model::cell(meta(code).piece, rights.squares.contains(at)),
+                    at,
+                );
+            }
+        }
+    }
+
     fn restore_board(&mut self, undo: Undo) {
         self.take(undo.m.to());
         self.put(undo.moved, undo.m.from());
@@ -736,6 +779,7 @@ impl Board {
 #[derive(Clone)]
 pub struct ChuPosition {
     board: Board,
+    learned: Option<Box<Accumulator>>,
     stack: Vec<Undo>,
     keys: Vec<u64>,
     root: usize,
@@ -767,6 +811,7 @@ impl ChuPosition {
         let hash = board.hash;
         Self {
             board,
+            learned: None,
             stack: Vec::with_capacity(160),
             keys: vec![hash],
             root: 0,
@@ -852,6 +897,46 @@ impl ChuPosition {
         }
         total
     }
+    /// Rebuild both learned perspectives from this board and its active Lion rights.
+    pub fn set_model(&mut self, model: &ChuModel) {
+        self.learned = Some(Box::new(self.full_accumulator(model)));
+    }
+
+    /// Evaluate by full extraction, leaving the incremental search state unchanged.
+    pub fn full_score(&self, model: &ChuModel) -> i32 {
+        self.readout(&self.full_accumulator(model))
+    }
+
+    fn full_accumulator(&self, model: &ChuModel) -> Accumulator {
+        let mut acc = model.accumulator();
+        for (at, &code) in self.board.cells.iter().enumerate() {
+            if code != 0 {
+                let cell =
+                    model::cell(meta(code).piece, self.board.protection.squares.contains(at));
+                model::change::<true>(&mut acc, cell, at);
+            }
+        }
+        acc
+    }
+
+    fn readout(&self, acc: &Accumulator) -> i32 {
+        let count = self
+            .board
+            .occupied
+            .iter()
+            .map(|set| set.count() as usize)
+            .sum();
+        acc.score(
+            self.board.side,
+            count_bucket(count, model::MAX_ACTIVE, acc.model().shape().output_buckets),
+        )
+    }
+
+    #[cfg(test)]
+    pub(super) fn learned_state(&self) -> &Accumulator {
+        self.learned.as_deref().unwrap()
+    }
+
     /// Game side to move.
     pub fn side_to_move(&self) -> Side {
         side(self.board.side)
@@ -947,6 +1032,10 @@ impl SearchPosition for ChuPosition {
         let Some(mut undo) = self.board.make(m) else {
             return false;
         };
+        if let Some(acc) = &mut self.learned {
+            self.board.change_features::<false, false>(acc, undo);
+            self.board.change_features::<true, true>(acc, undo);
+        }
         undo.reversible = self.reversible;
         undo.check = self.check;
         self.reversible = if undo.count > 0 || m.promotes() {
@@ -962,6 +1051,10 @@ impl SearchPosition for ChuPosition {
     fn unmake(&mut self) {
         let undo = self.stack.pop().expect("balanced make/unmake");
         self.keys.pop();
+        if let Some(acc) = &mut self.learned {
+            self.board.change_features::<true, false>(acc, undo);
+            self.board.change_features::<false, true>(acc, undo);
+        }
         self.board.unmake(undo);
         self.reversible = undo.reversible;
         self.check = undo.check;
@@ -1010,6 +1103,9 @@ impl SearchPosition for ChuPosition {
     }
     fn evaluate(&self) -> i32 {
         let s = self.board.side;
+        if let Some(acc) = &self.learned {
+            return self.readout(acc);
+        }
         self.board.material[s] - self.board.material[s ^ 1] + self.board.placement[s]
             - self.board.placement[s ^ 1]
             + super::eval::DEFAULT[super::eval::COUNT - 1]

@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 from tools.experiments.core import digest
-from . import assets, chess_template, fit as fitting, shogi_template, template
+from . import assets, chess_template, chu_template, fit as fitting, shogi_template, template
 from .campaign import jobs
 
 STORE = assets.BUCKET + '/chess/mshogi.chess.match.v1/stack-v1'
@@ -54,17 +54,27 @@ def cpu():
 def speed(store, cfg, work, index):
     import torch
     torch.manual_seed(cfg.get('seed', 1))
-    shogi = cfg.get('game') == 'shogi'
-    game = shogi_template if shogi else chess_template
+    variant = cfg.get('game', 'chess')
+    game = {'chess': chess_template, 'shogi': shogi_template, 'chu': chu_template}[variant]
     names = {'classical': 'classical'}
     shapes = {name: dict(shape, output_buckets=8, bypass=True) for name, shape in SPEED_MODELS.items()}
-    if shogi:
+    if variant != 'chess':
         shapes = {name: dict(shape, feature_map=game.PIECE_SQUARE)
                   for name, shape in shapes.items() if name in ('A1', 'A2')}
         shapes = {'A0': dict(width=64, feature_map=game.PIECE_SQUARE, activation='crelu',
                              output_buckets=1, bypass=False), **shapes}
     else:
         names['F1'] = str(MODELS / f'{F1}.nnue')
+    if 'fitted_models' in cfg:
+        shapes = {}
+        for label, ref in cfg['fitted_models'].items():
+            data = store.get(ref['key'])
+            identity = digest(data)
+            if identity != ref['sha256']:
+                raise ValueError(f'fitted model {label} differs from its export')
+            path = work / f'{identity}.nnue'
+            path.write_bytes(data)
+            names[label] = str(path)
     for name, shape in shapes.items():
         model = game.make(**shape)
         with torch.no_grad():
@@ -81,8 +91,14 @@ def speed(store, cfg, work, index):
         names[name] = str(path)
     rows = []
     for repeat in range(cfg['repeats']):
-        out = subprocess.run([str(ENGINES / 'learned_speed'), *(['--shogi'] if shogi else []), str(cfg['nodes']), *names.values()],
-                             check=True, capture_output=True, text=True).stdout
+        command = [str(ENGINES / 'learned_speed'), *([f'--{variant}'] if variant != 'chess' else []), str(cfg['nodes'])]
+        if variant == 'chu':
+            launcher = [sys.executable, str(Path(__file__).with_name('probe_rss.py'))]
+            for name, path in names.items():
+                output = subprocess.check_output(launcher + command + [path], text=True)
+                rows.append(dict(json.loads(output), name=name, repeat=repeat))
+            continue
+        out = subprocess.run(command + list(names.values()), check=True, capture_output=True, text=True).stdout
         for name, line in zip(names, out.splitlines(), strict=True):
             rows.append(dict(json.loads(line), name=name, repeat=repeat))
     return dict(cpu=cpu(), threads=1, nodes=cfg['nodes'], rows=rows)
@@ -121,11 +137,23 @@ def generate(store, cfg, work, index):
 
 
 def native_parity(data, model_dir, engine):
-    """Check each export in the production Chess shell, above the fallback."""
+    """Compare Python integer export scores with the native evaluator for the selected game."""
     identity = digest(data)
     shape, profile, feature_map, _ = template.decode(data)
     model_dir.mkdir(exist_ok=True)
     (model_dir / f'{identity}.nnue').write_bytes(data)
+    if profile == chu_template.PROFILE:
+        import numpy as np
+        command = [str(engine.with_name('learned_speed')), '--chu', '--eval',
+                   str(model_dir / f'{identity}.nnue')]
+        samples = [json.loads(line) for line in subprocess.check_output(command, text=True).splitlines()]
+        records = np.concatenate([chu_template.from_native(sample) for sample in samples])
+        rows, buckets = chu_template.inputs(records, feature_map, shape['output_buckets'])
+        cases = [(a[a < shape['inputs']].tolist(), b[b < shape['inputs']].tolist(), int(bucket))
+                 for (a, b), bucket in zip(rows, buckets, strict=True)]
+        if [s['score'] for s in samples] != template.integer_scores(data, cases):
+            raise ValueError(f'export {identity} differs from native Chu evaluation')
+        return len(samples)
     if profile == shogi_template.PROFILE:
         import numpy as np
         records = np.concatenate([shogi_template.from_sfen(sfen) for sfen in shogi_template.FIXTURES])

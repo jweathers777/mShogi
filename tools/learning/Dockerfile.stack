@@ -8,7 +8,7 @@ COPY . .
 # .cargo/config.toml makes these x86-64-v3 builds.
 RUN cargo build --release --locked -p mshogi-search --example selfplay --example learned_speed \
     && cargo build --release --locked -p mshogi-console --bin mshogi \
-    && cargo build --release --locked -p mshogi-runner --bin mshogi-match --example strength \
+    && cargo build --release --locked -p mshogi-runner --bin mshogi-match --example strength --example chu_learned_match \
     && MSHOGI_REVISION=$(cat REVISION) cargo build --release --locked \
        --manifest-path tools/learning/native/Cargo.toml --target-dir /tmp/native
 
@@ -23,7 +23,7 @@ COPY tools/strength tools/strength
 COPY desktop/src-tauri/models models
 COPY --from=build /src/target/release/examples/selfplay /src/target/release/examples/learned_speed \
      /src/target/release/mshogi /src/target/release/mshogi-match /opt/engines/
-COPY --from=build /src/target/release/examples/strength /opt/engines/strength
+COPY --from=build /src/target/release/examples/strength /src/target/release/examples/chu_learned_match /opt/engines/
 COPY --from=build /tmp/native/release/libmshogi_learning.so \
      /opt/mshogi/tools/learning/.venv/lib/python3.13/site-packages/mshogi_learning.abi3.so
 ENV PATH="/opt/mshogi/tools/learning/.venv/bin:${PATH}" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1

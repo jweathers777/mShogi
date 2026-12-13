@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import chess_template, shogi_template
+from . import chess_template, chu_template, shogi_template
 
 MAGIC = b'MSHSHRD\0'
 VERSION = 1
@@ -27,7 +27,8 @@ def read(path):
     if magic != MAGIC or version != VERSION:
         raise ValueError(f'not a version {VERSION} shard: {path}')
     header = json.loads(data[16:16 + size])
-    dtype = {CHESS_PACKING: CHESS, shogi_template.PACKING: shogi_template.DTYPE}.get(header['packing'])
+    dtype = {CHESS_PACKING: CHESS, shogi_template.PACKING: shogi_template.DTYPE,
+             chu_template.PACKING: chu_template.DTYPE}.get(header['packing'])
     if dtype is None or header['record_bytes'] != dtype.itemsize:
         raise ValueError(f'unsupported packing {header["packing"]}')
     records = np.frombuffer(data, dtype, offset=16 + size)
@@ -96,6 +97,8 @@ def chess_inputs(records, feature_map, output_buckets):
 
 
 def inputs(records, feature_map, output_buckets):
+    if records.dtype == chu_template.DTYPE:
+        return chu_template.inputs(records, feature_map, output_buckets)
     if records.dtype == shogi_template.DTYPE:
         return shogi_template.inputs(records, feature_map, output_buckets)
     return chess_inputs(records, feature_map, output_buckets)
@@ -107,6 +110,8 @@ def keys(records):
     A rank flip with colors and turn reversed gives the same model input.
     Fixed-size chunks bound the working arrays on the larger datasets.
     """
+    if records.dtype == chu_template.DTYPE:
+        return chu_template.keys(records)
     if records.dtype == shogi_template.DTYPE:
         return shogi_template.keys(records)
     packed = np.empty((len(records), 32), dtype=np.uint8)
@@ -131,7 +136,7 @@ def statistics(records, headers=()):
     for header in headers:
         for name, value in header['counts'].items():
             counts[name] = counts.get(name, 0) + value
-    if records.dtype == shogi_template.DTYPE:
+    if 'board' in records.dtype.names:
         pieces = np.count_nonzero(records['board'], axis=1)
     else:
         pieces = np.bitwise_count(records['occupancy'])

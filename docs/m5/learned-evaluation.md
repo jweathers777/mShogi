@@ -6,11 +6,10 @@ page holds the durable rules of the program.
 
 ## Goal
 
-The main deliverable is a demonstrated, repeatable method for mShogi to
-acquire strategic knowledge and improve practical playing strength from its
-own engines. Training does not require strategic labels from human experts
-or a stronger external engine. Chess is the first game in which this method
-must produce a stronger engine and then improve it again.
+The research goal is a repeatable method for mShogi to acquire strategic
+knowledge from its own engines. The long-term goal is to develop engines that
+can exceed documented human strategic expertise in comparatively unexplored
+games. Training uses mShogi search and rules-adjudicated game outcomes.
 
 - **Bootstrap.** The accepted classical engine of a game gives the first
   training knowledge.
@@ -23,6 +22,32 @@ must produce a stronger engine and then improve it again.
   improve on it.
 - **External engines** can measure or diagnose. No training step may need an
   external engine as a teacher.
+
+## Research order
+
+1. **Chess.** Complete regression, formal qualification and promotion of the
+   confirmed 64M evaluator. Close the current campaign after successful
+   promotion. Defer more Chess self-play, training, generation experiments and
+   scaling. Preserve the data, checkpoints, exports, lineage and tooling.
+   Use Chess for a specific methods question when its cost or experimental
+   controls give it a clear advantage over a larger variant.
+2. **Chu Shogi.** Run the approved pilot on its own budget and prerequisites.
+   Use pilot measurements to propose qualification of a first learned engine
+   and then repeated generations using qualified Chu engines as suppliers.
+   Measure each candidate against its predecessor at equal time and against
+   frozen classical for regression. Use fresh opening families for each
+   qualification. Record learned strategic patterns and reproducible
+   positions for later assessment alongside playing strength.
+3. **Tenjiku Shogi.** Use the Chu pilot and subsequent results to scope a
+   separately approved Tenjiku pilot. Identify the rules profile and measure
+   data, training and comparison costs before proposing repeated generations.
+4. **Dai Dai Shogi and larger variants.** Treat these as long-term research
+   targets. The selected rules profile, playable baseline and product scope
+   require separate decisions. See [the larger-variant roadmap](../design.md#6-future-direction-larger-historical-shogi-variants).
+
+Standard Shogi S2, Tori and Xiangqi learned research, transfer and multi-game
+pretraining have lower priority than same-game Chu and Tenjiku iteration.
+Each substantial experimental campaign and formal test needs its own approval.
 
 ## Architecture direction
 
@@ -180,22 +205,24 @@ omits. Preserve these partitions when combining generations.
 | MSH-55.3 | Training and Model Lifecycle | MSH-55.2 |
 | MSH-55.4 | Chess Neural Evaluation: Rust inference, engine and product integration | MSH-55.3 |
 | MSH-55.5 | Classical Bootstrapping: first qualified generation | MSH-55.3, MSH-55.4 |
-| MSH-55.6 | Iterative Self-Improvement: a better later generation | MSH-55.5 |
+| MSH-55.6 | Iterative Self-Improvement: 64M Chess qualification, promotion and campaign closeout | MSH-305, MSH-306 |
 | MSH-55.7 | Learning Infrastructure Qualification: independent review | MSH-55.6 |
-| MSH-135 | Six-Game Learned Evaluation: Standard Shogi, Xiangqi, Tori, Chu, Tenjiku Adams and Muller | MSH-55 |
-| MSH-292 | Cross-Game Transfer Learning (research) | MSH-135 |
-| MSH-293 | Multi-Game Pretraining (research) | MSH-135 |
+| MSH-135 | Six-Game Learned Evaluation: Chu first, then Tenjiku in the current research program | MSH-306 |
+| MSH-135.2 | Chu Shogi Learned-Evaluation Pilot | MSH-52, MSH-306 |
+| MSH-135.3 | Chu Shogi Generational Self-Improvement | MSH-135.2 |
+| MSH-135.4 | Tenjiku Shogi Learned-Evaluation Pilot | MSH-135.2, MSH-53 |
+| MSH-292 | Cross-Game Transfer Learning (research) | Direct game prerequisites when scoped |
+| MSH-293 | Multi-Game Pretraining (research) | Direct game prerequisites when scoped |
 
 MSH-55 is an M5 closure obligation (MSH-56). MSH-135, MSH-292 and MSH-293 are
 not M5 closure or release prerequisites. Policy/value search (MSH-59) is a
-separate optional path. MSH-292 and MSH-293 can narrow their dependency to the
-completed game-specific subtasks of MSH-135 that a study needs.
+separate optional path. Each MSH-135 task uses its own game prerequisites.
+The shared stack is available while Chess qualification and closeout proceed.
 
-The Chess incumbent is F1, the generation that qualified in MSH-55.5. Two
-MSH-55.6 campaigns did not produce a stronger generation. The Backlog document
-"Learned-evaluation research handoff after MSH-55.6" holds their findings,
-the limits of the selection method, open questions and the locations of
-evidence and reusable code.
+F1 qualified in MSH-55.5. MSH-55.6 records the later campaign decisions,
+including the confirmed 64M candidate and its qualification status. The
+Backlog handoff records the limits of the evidence and the locations of the
+research assets and reusable code.
 
 ## Qualification
 

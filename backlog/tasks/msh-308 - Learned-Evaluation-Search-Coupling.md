@@ -4,7 +4,7 @@ title: Learned Evaluation Search Coupling
 status: To Do
 assignee: []
 created_date: '2026-12-11T03:49:00Z'
-updated_date: '2026-12-11T10:08:00Z'
+updated_date: '2026-12-13T15:36:00Z'
 labels:
   - model:large
   - effort:high
@@ -29,3 +29,9 @@ Measure how the Chess learned evaluator score scale and search margins interact.
 - [ ] #2 Compare the selected settings with the frozen search at equal time on fresh paired openings and report the strength estimate and uncertainty.
 - [ ] #3 Record the search result separately from network generation qualification and retain the evidence, settings and costs.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Deferred with the Chess campaign. Keep as a possible bounded methodology study if Chess offers a clear advantage and John authorizes the work.
+<!-- SECTION:NOTES:END -->

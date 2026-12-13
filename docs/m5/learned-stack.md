@@ -324,9 +324,13 @@ for every game. The regression reducer uses the equal-source score and its
 The formal reserve audit in `msh556_formal_bank` traces a reserved opening
 back to its original catalogue and stored family. When a historical aggregate
 also contains a self-reservation, the audit restores independent observations
-from the underlying datasets and game histories. The resulting bank records
-the original index of each eligible selected family. The formal runner requires
-the owner-approved copy of the exact proposal, including its bank, settings,
+from the underlying datasets and game histories. The audit reconstructs the
+original source pools to include alternate openings linked to each family.
+It checks each opening path against protected roots, and each opening root
+against protected paths. The same packed-corpus pass checks the recovered
+confirmation sibling boards. The resulting bank records the original index
+of each selected family. The formal runner requires a clean confirmation
+supplement and the owner-approved copy of the exact proposal, including its bank, settings,
 worker digest and runtime identities.
 
 ### Play and decide

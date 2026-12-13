@@ -141,6 +141,20 @@ def tactical_roots():
     ]
 
 
+def structural_aliases(prior, candidates, catalog, fixed):
+    """Reservation keys of all original linked source members, including alternate terminal boards."""
+    families.link(prior, candidates)
+    registered = {r['id']: (r['family'], q.confirm.position(r)) for r in catalog}
+    found = {
+        r['id'] for r in prior + candidates if registered.get(r['id']) == (r['family'], q.confirm.position(r))
+    }
+    if set(registered) != found:
+        raise ValueError('the historical v1 family union did not reproduce the formal catalogue')
+    target_families = {r['family'] for r in fixed}
+    structural = {r[k] for r in candidates if r['family'] in target_families for k in ('root', 'prefix')}
+    return structural
+
+
 def original_formal_aliases(bootstrap, early, catalog, fixed, pool):
     """Recover structural self-reservations in the exact first-iteration family union."""
     base = objects.fetch(bootstrap, q.confirm.stages.ORIGINAL)
@@ -163,15 +177,7 @@ def original_formal_aliases(bootstrap, early, catalog, fixed, pool):
     candidates = [dict(r) for r in pool if first_candidate(r)]
     families.annotate(prior)
     families.annotate(candidates)
-    families.link(prior, candidates)
-    registered = {r['id']: (r['family'], q.confirm.position(r)) for r in catalog}
-    found = {
-        r['id'] for r in prior + candidates if registered.get(r['id']) == (r['family'], q.confirm.position(r))
-    }
-    if set(registered) != found:
-        raise ValueError('the historical v1 family union did not reproduce the formal catalogue')
-    target_families = {r['family'] for r in fixed}
-    structural = {r[k] for r in candidates if r['family'] in target_families for k in ('root', 'prefix')}
+    structural = structural_aliases(prior, candidates, catalog, fixed)
     first_masks = objects.fetch(early, objects.get(early, 'reservation.json')['protected'])
     if not structural.issubset(first_masks):
         raise ValueError('a claimed formal self-reservation was absent from the registration mask')
@@ -291,7 +297,7 @@ def audit(store, cfg, work, index):
     own_sibling_masks = original_formal_aliases(bootstrap, early, all_rows, fixed, pool)
     alias_keys.update(own_sibling_masks)
     prior, candidates, blocked, roles = q.scale.opening_history(
-        store, banks, archived=archived, reopen=reopen, formal_alias_keys=alias_keys, pool=pool
+        store, banks, archived=archived, reopen=reopen, formal_alias_keys=alias_keys, pool=pool, include_superseded=True
     )
     restored = historical_observations(early, previous, bootstrap, alias_keys)
     blocked.update(keys | restored)

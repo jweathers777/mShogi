@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T16:12:00Z'
+updated_date: '2026-12-13T16:16:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -491,6 +491,8 @@ msh556-rg1-siblings reproduced 109,805 source rows and all 14 documented earlier
 Full frozen regression-bank audit of the old and repaired roles and 109,805 reconstructed historical coordinates alongside existing March/leaf pools, all protected siblings and six fitted/held branches. Prior audit used 0.2362 C3-8 VM-hours. Approximately 2–3 times its linked path population may be read. Use one Iowa C3-8 at 24 GiB, one hour (US$0.4214 plus lifecycle), US$0.47 allowance. Preserve the 384 original slots unless objectively ineligible; historical-only rows are excluded from replacement draws. No games until readback. At 2026-12-13T16:11 UTC, individual spend regression US$0.1698/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.47, forecast for this unit US$5.56. Cumulative Chess US$64.8856, combined US$67.4270. Handoff on codex/msh-55.6-qualification-prep: verify all 384 slots, same-source spares and exact frozen opponents.
 
 The exact first-iteration family linkage was reproduced locally for all 3,200 registered formal rows. Source siblings alone contributed 1,957 structural mask keys for the 2,289 provisional families, including 586 outside their representatives. The formal audit now traces these self-reservations to their original source graph, restores any independent observations at the same keys, protects both provisional and complete regression banks, and requires the measured classical result before the formal-bank audit. The original book and seeded reconstruction matched 109,805 coordinates across 14 older banks. All 66 local learning tests passed. Handoff on codex/msh-55.6-qualification-prep: finish the protected regression blocks, then run only the separately capped formal-bank audit if permitted by the result.
+
+The new fixed regression and formal audits explicitly include superseded blind panels while the historical campaigns retain their reproducible input scope. The 68 local tests pass, including the linked alternate-terminal self-reservation and rejection of an approved copy whose digest differs from the published formal proposal. Branch codex/msh-55.6-qualification-prep. Next: finish the regression opening readback and fixed play; no formal game or promotion is authorized.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

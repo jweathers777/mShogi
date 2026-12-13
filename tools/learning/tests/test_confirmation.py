@@ -7,13 +7,16 @@ class ConfirmationBank(unittest.TestCase):
     def test_keep_innocent_slots_and_replace_from_same_source(self):
         def row(n, source):
             return dict(id=n, family=n, source=source)
+
         original = [row('h0', 'human'), row('l0', 'legal'), row('h1', 'human'), row('l1', 'legal')]
         choices = [row('h2', 'human'), row('l2', 'legal'), row('l3', 'legal')]
         roots = {r['family']: {r['family']} for r in original + choices}
         paths = {f: set(v) for f, v in roots.items()}
         paths['l0'].add('h0')
         paths['l2'].add('h1')
-        selected, bad, _, _ = confirm.eligible_bank(original, choices, paths, roots, set(), set(), lambda r: 0)
+        selected, bad, _, _ = confirm.eligible_bank(
+            original, choices, paths, roots, set(), set(), lambda r: 0
+        )
         self.assertEqual(bad, [1])
         self.assertEqual([r['id'] for r in selected], ['h0', 'l3', 'h1', 'l1'])
 
@@ -47,18 +50,38 @@ class ConfirmationBank(unittest.TestCase):
         from tools.learning.campaigns import msh556_formal_bank as bank
 
         pattern = ['book', 'legal', 'human', 'legal']
-        rows = [dict(id=str(i), family=str(i), source=pattern[i%4]) for i in range(16)]
+        rows = [dict(id=str(i), family=str(i), source=pattern[i % 4]) for i in range(16)]
         roots = {r['family']: {r['family']} for r in rows}
-        paths = {f: set(v) for f,v in roots.items()}
+        paths = {f: set(v) for f, v in roots.items()}
         paths['1'].add('4')
         order, eligible, crossing = bank.choose(rows, list(range(16)), paths, roots, {'2'}, maximum=8)
-        self.assertEqual(order, [0,3,6,5,8,7,10,9])
-        self.assertEqual(crossing, {'1','4'})
+        self.assertEqual(order, [0, 3, 6, 5, 8, 7, 10, 9])
+        self.assertEqual(crossing, {'1', '4'})
         self.assertNotIn(2, eligible)
-        self.assertFalse(bank.choose(rows,list(range(8)),paths,roots,{'2'},maximum=8)[0])
+        self.assertFalse(bank.choose(rows, list(range(8)), paths, roots, {'2'}, maximum=8)[0])
 
     def test_proposed_plan_cannot_start_formal_play(self):
         from tools.learning.campaigns import msh556_formal_bank as bank
 
         with self.assertRaisesRegex(ValueError, 'separate owner-approved plan'):
             bank.check_approved(None, {'plan': {'key': 'formal/proposed-64m-plan.json'}}, None)
+
+    def test_self_reservation_includes_the_linked_sibling_terminal(self):
+        from tools.learning.campaigns import msh556_formal_bank as bank
+
+        stored = [dict(id='retained', family='a', moves=['e2e4'])]
+        candidates = [
+            dict(id='retained', root='y', prefix='a', moves=['e2e4']),
+            dict(id='alternate', root='z', prefix='a', moves=['e2e4', 'e7e5']),
+            dict(id='independent', root='w', prefix='b', moves=['d2d4']),
+        ]
+        self.assertEqual(bank.structural_aliases([], candidates, stored, stored), {'a', 'y', 'z'})
+
+    def test_approval_copy_must_bind_the_published_proposal(self):
+        from tools.learning.campaigns import msh556_formal_bank as bank
+        from tools.learning.tests.test_lifecycle import MemoryStore
+
+        store = MemoryStore()
+        store[bank.PROPOSED_PLAN] = b'proposed'
+        with self.assertRaisesRegex(ValueError, 'published proposal digest'):
+            bank.check_approved(store, {'plan': {'key': bank.APPROVED_PLAN, 'sha256': '0' * 64}}, None)

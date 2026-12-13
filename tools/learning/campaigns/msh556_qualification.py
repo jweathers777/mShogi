@@ -52,7 +52,7 @@ def audit_regression(store, cfg, work, index):
     for r in pool:
         r['archival_sibling'] = True
     prior, candidates, blocked, roles = scale.opening_history(
-        store, banks, archived=archived, reopen=reopen, pool=pool
+        store, banks, archived=archived, reopen=reopen, pool=pool, include_superseded=True
     )
     blocked.update(keys)
     paths, roots, excluded, occupied, protected, branches, prior_plies = confirm.path_audit(

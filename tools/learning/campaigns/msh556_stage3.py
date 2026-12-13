@@ -1,6 +1,7 @@
 """MSH-55.6, the approved fixed-architecture Chess scaling comparison."""
 
 from collections import defaultdict
+import gzip
 import math
 import sys
 
@@ -75,6 +76,15 @@ def opening_history(store, additional_banks=(), *, archived=(), reopen=None, for
     """Link the complete historical opening catalogs and candidate pool."""
     previous, prior, original, formal, formal_keys, candidates, blocked = stages.opening_pool()
     blocked.update(key.hex() for key in stages.historical_held_inputs())
+    bootstrap = GCSStore(msh555.STORE)
+    blind = objects.get(bootstrap, 'pv-ranking-v1/reservation.json')
+    raw = bootstrap.get(blind['aliases']['key'])
+    if digest(raw) != blind['aliases']['sha256']:
+        raise ValueError('incorrect superseded PV identity table')
+    aliases = gzip.decompress(raw)
+    if len(aliases) % 33:
+        raise ValueError('incomplete superseded PV identity table')
+    blocked.update(aliases[i:i+32].hex() for i in range(0,len(aliases),33))
     # Historical aggregate protection includes formal self-reservations.
     # The formal reserve audit supplies their typed independent observations below.
     blocked.difference_update(formal_alias_keys)
@@ -99,10 +109,10 @@ def opening_history(store, additional_banks=(), *, archived=(), reopen=None, for
     add('formal', formal)
     for name in ('starts', 'qualification', 'development', 'exposed', 'performance'):
         add('bootstrap/' + name, original[name], held=name != 'starts')
-    bootstrap = GCSStore(msh555.STORE)
-    for name in ('convergence-v1/fresh-openings-v2.json.gz', 'pv-ranking-v1/verified/bank-b.json.gz'):
+    for name in ('convergence-v1/fresh-openings.json.gz', 'convergence-v1/fresh-openings-v2.json.gz', 'pv-ranking-v1/verified/bank-b.json.gz'):
         add(name + '/development', objects.get(bootstrap, name)['development'])
     add('convergence-v1/move-panel', objects.get(bootstrap, 'convergence-v1/move-panel.json'))
+    add('pv-ranking-v1/superseded-panel', objects.fetch(bootstrap, blind['panel']))
     diagnostic = objects.get(bootstrap, 'pv-ranking-v1/verified/reservation.json')['panel']
     add('pv-ranking-v1/panel', objects.fetch(bootstrap, diagnostic))
     first = GCSStore(msh556.STORE)

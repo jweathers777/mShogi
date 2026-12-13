@@ -5,10 +5,11 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T11:34:00Z'
+updated_date: '2026-12-13T11:36:00Z'
 labels:
   - model:large
   - effort:xhigh
+  - needs-john
 milestone: m-5
 dependencies:
   - MSH-306
@@ -430,6 +431,8 @@ msh556-s4-match-1 finished 192 more color pairs; 384/576 complete. Each register
 msh556-s4-match-2 feasibility on immutable image c6f4a0ce: 3 registered A0 exports × 64 common families (indices 128–191, equal sources), 192 color-swapped pairs. All play frozen F1 at 60+0.6. Eight Iowa C3-4s, two isolated slots each, 24 games per slot. The 500-ply game permits at most 420 clock seconds; even the 600-second runner ceiling times 24 fits in the six-hour task limit. The earlier 128-pair blocks took about 53 minutes; project about 80 min here. The earlier US$0.01088–0.01424/pair gives US$2.09–2.74 per block. At 2026-12-13 10:20 UTC accrued US$10.4160, including US$0.0000 on active VMs. Next unit allowance US$2.7341. Forecast through Stage 4 up to US$13.1801 of US$20, Chess US$61.3395 of US$68.1594, combined US$63.8809 of US$70.7008. Handoff on codex/msh-55.6-stage4: play the complete fixed allocation and verify every pair identity.
 
 msh556-s4-match-2 finished 192 more color pairs; 576/576 complete. Each registered arm has 192 common families. Technical counts by arm {'carry': {'unscored': 0, 'flags': 0}, 'full': {'unscored': 0, 'flags': 0}, 'matched': {'unscored': 0, 'flags': 0}}. 8 c3-standard-4 VMs, 9.510 VM-hours, US$2.0038 (0 still present at measurement). Local reducer US$0. Durable fixed/stage4/block-2.json.gz. The fixed plan retains every export through all 192 families. At 2026-12-13 11:34 UTC accrued US$12.4198, including US$0.0000 on active VMs. Next unit allowance US$0.0000. Forecast through Stage 4 up to US$12.4398 of US$20, Chess US$60.5992 of US$68.1594, combined US$63.1406 of US$70.7008. Handoff on codex/msh-55.6-stage4: calculate the primary and both attribution contrasts.
+
+All 576 Stage 4 color-swapped pairs finished across 192 fixed fresh families (96 per source); 192 common scored families. carry 0b519af7 70.31% (203/134/47 W/D/L). matched ae4994fd 71.22% (208/131/45 W/D/L). full 4ec0de04 73.96% (213/142/29 W/D/L). Primary 128M-full minus 64M: +3.65 score points [95% -0.63, +7.93], +31.5 Elo [-5.4, +68.5]. Larger pool with matched updates: +0.91 score points [95% -3.47, +5.29], +7.7 Elo [-29.1, +44.4]. Additional updates on the 128M pool: +2.73 score points [95% -1.19, +6.66], +23.9 Elo [-10.4, +58.2]. The predeclared primary rule selects 0b519af7 (carry) for the confirmation decision. Stage 4 accrued US$12.4198, active US$0.0000. Durable gates/stage4.json and reports/stage4-learning-curves.json/.csv/.png. John, approve a separate US$6 cap for a 384-pair fresh confirmation of 0b519af7 against frozen F1 at 60+0.6? The measured Stage 4 clock rate projects US$4.07 for the matches. Under doc-2 the formal-approval threshold is at least 51.5% on confirmation. Formal qualification and classical regression still require their own decisions. Further scaling and Shogi S2 require separate approval. John prioritizes qualification before iterative training using the newly qualified supplier. F1 stays bundled. Handoff on codex/msh-55.6-stage4: verify the replay, run checks, publish the complete cost ledger and integrate. MSH-55.6 remains In Progress.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

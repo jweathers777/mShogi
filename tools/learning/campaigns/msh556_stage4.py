@@ -12,7 +12,10 @@ from . import msh555, msh556_stage3 as scale3, msh556_stages
 STORE = msh556_stages.STORE
 EVIDENCE = msh556_stages.EVIDENCE
 APPROVAL = 'Chess stage 4, 128M eligible positions, US$20, approved by John on 2026-12-12 at 8a5c66e'
-DECISIONS = []
+DECISIONS = [
+    dict(kind='fixed-comparison', key='gates/stage4.json',
+         sha256='be471f557e627cf0846402dfdd0880a7c49dee9cedb4f5206d9cf6da8d6868e3'),
+]
 
 
 def save_bytes(store, key, data):

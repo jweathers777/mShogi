@@ -10,7 +10,8 @@ stored object (`key`, optional `sha256`) and a `kind`:
 - `formal-counts`: an SPRT result that keeps only its pentanomial counts;
 - `screen`: one round of the adaptive screen with its pair rows;
 - `rank`: an equal-time development ranking that keeps its paired
-  differences and node rates.
+  differences and node rates;
+- `fixed-comparison`: a fixed set of paired contrasts from its original blocks.
 
 `python -m tools.learning.campaign.replay CAMPAIGN...` prints one line per
 decision and fails on the first difference. It reads the campaign stores only.

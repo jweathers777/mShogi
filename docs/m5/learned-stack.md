@@ -351,6 +351,7 @@ The replay reads durable stored objects only. It re-derives the MSH-55.5
 development rankings and the formal result that qualified F1 (from its
 pentanomial counts), the clocked blocks and formal results of the first
 two MSH-55.6 campaigns, and the score-scale probes and adaptive screen
-rounds of the stages campaign. Clock and screen decisions retain the
-individual pair rows. A difference between the stored and recalculated
+rounds of the stages campaign. It also reproduces the three Stage 4
+contrasts from the same 192 families in the three fixed blocks. The clock
+and screen decisions retain the individual pair rows. A difference between the stored and recalculated
 decision fails the replay. Offline move panels and training losses remain diagnostics.

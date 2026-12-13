@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T03:27:00Z'
+updated_date: '2026-12-13T07:44:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -412,6 +412,8 @@ msh556-s4-preflight completed the first real epoch, 123,128 updates, 126,082,510
 msh556-s4-fit feasibility from the same C3-8 preflight: first epoch 955.0 training seconds at 132,019 examples/s. Remaining 31 epochs plus measured startup and validation project 8.50 hours; the approved fit-only limit is 12 hours (43,200 s) with zero automatic retries. Peak preflight RSS 10.39 GiB, allocation 24 GiB. Resume the verified epoch-one checkpoint. The exact matched export is at update 1,908,701. Every checkpoint is persisted with Adam and cursor. Forecast US$3.5823 for the remaining fit, up to US$5.0568 at the wall limit. At 2026-12-12 23:35 UTC accrued US$2.8717, including US$0.0000 on active VMs. Next unit allowance US$5.0568. Forecast through Stage 4 up to US$16.5285 of US$20, Chess US$64.6879 of US$68.1594, combined US$67.2293 of US$70.7008. Handoff on codex/msh-55.6-stage4: verify epoch 32, the exact mid-epoch export and all native parity records.
 
 At 03:25 UTC the 128M trajectory published ae4994fd at the exact 1,908,701-update point after 1,954,501,394 examples. The earlier carry saw 1,954,493,394 examples at the same update count (8,000 fewer, from partial batches). Read back the quantized export, stored optimizer checkpoint and five native parity positions. Full fitting continues at the declared Stage 3 horizon and final learning rate. Stage 4 accrued US$4.4992, of which US$1.6275 is incurred on the live C3-8. About 4.2 hours (US$1.78) remain on the measured trajectory. Allow US$8.20 for the fixed 576 pairs and US$0.40 for registration, curves and evidence. Handoff on codex/msh-55.6-stage4: complete epoch 32, then register all three frozen exports and run the fixed equal-time comparison.
+
+The 128M fit completed 32 epochs, 3,940,096 updates and 4,034,640,320 examples. The matched export ae4994fd is fixed at 1,908,701 updates and 1,954,501,394 examples; the full export is 4ec0de04. All 34 recorded integer exports and native parity records verified. The 64M export remains 0b519af7. Full-fit peak RSS 10.40 GiB. 1 c3-standard-8 VMs, 8.132 VM-hours, US$3.4268 (0 still present at measurement). Next register all three identities on one C3-4 (prior three-model-scale work under minutes; allow US$0.03), and evaluate every stored epoch and the matched point against the frozen common held panel on one C3-4 (67 points × 16,384 rows, about 1.1M small integer forward evaluations, under the six-hour limit; US$0.12 allowance). Neither job influences export selection. At 2026-12-13 07:44 UTC accrued US$6.2985, including US$0.0000 on active VMs. Next unit allowance US$0.1500. Forecast through Stage 4 up to US$14.6985 of US$20, Chess US$62.8579 of US$68.1594, combined US$65.3993 of US$70.7008. Handoff on codex/msh-55.6-stage4: read back registration and complete common-panel curves, then play the fixed three blocks.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

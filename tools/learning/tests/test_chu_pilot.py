@@ -101,7 +101,10 @@ class ChuRecovery(unittest.TestCase):
             with patch.object(pilot.stack, 'native_parity', side_effect=RuntimeError('power outage')):
                 with self.assertRaisesRegex(RuntimeError, 'power outage'):
                     pilot.fit(store, cfg, root / 'first', 0)
-            with patch.object(pilot.stack, 'native_parity', return_value=449):
+            with (
+                patch.object(pilot.stack, 'native_parity', return_value=449),
+                patch.object(pilot, 'peak_kib', return_value=1024),
+            ):
                 ref = pilot.fit(store, cfg, root / 'second', 0)
             with patch.object(pilot.fitting, 'fit', side_effect=AssertionError('trained again')):
                 self.assertEqual(pilot.fit(store, cfg, root / 'third', 0), ref)
@@ -144,8 +147,47 @@ class ChuRecovery(unittest.TestCase):
                 self.assertEqual(played.call_count, 16)
             del evidence['screen/test/002/swap-0.result.json']
             with patch.object(
-                pilot.subprocess, 'check_output', side_effect=AssertionError('replayed game was played again')
+                pilot.subprocess,
+                'check_output',
+                side_effect=AssertionError('replayed game was played again'),
             ):
                 second = pilot.screen(store, cfg, Path(tmp), 0)
             self.assertEqual(first, second)
             self.assertEqual(verify.call_count, 32)
+
+
+class ChuReporting(unittest.TestCase):
+    def test_partial_pair_keeps_its_verified_game_in_sensitivity_bounds(self):
+        from tools.learning.campaigns.msh1352_report import screen_report
+
+        families = [str(n) for n in range(128)]
+
+        def games(name, score):
+            return [
+                dict(
+                    number=n,
+                    family=f,
+                    swapped=swap,
+                    model=name,
+                    score=score,
+                    stop='conclusion',
+                    depth_by_side_phase={'0/5/3': 1},
+                )
+                for n, f in enumerate(families)
+                for swap in (False, True)
+            ]
+
+        runs = {name: games(name, score) for name, score in (('half', 0), ('full', 1), ('deep', 0.5))}
+        runs['full'][0].update(score=None, stop='ply_limit')
+        result = screen_report(runs, families)
+        full = result['candidates']['full']
+        self.assertEqual(full['pairs'], 127)
+        self.assertEqual(full['missing_bounds'], [255 / 256, 1])
+        self.assertEqual(full['missing_game_causes'], {'ply_limit': 1})
+        self.assertEqual(result['contrasts']['full_minus_half']['missing_bounds'], [255 / 256, 1])
+        self.assertEqual(result['contrasts']['deep_minus_full']['missing_bounds'], [-0.5, 0.5 - 255 / 256])
+        self.assertTrue(result['shallow_scale_supported'])
+        self.assertFalse(result['deeper_supplier_supported'])
+        runs['half'].pop()
+        with self.assertRaisesRegex(ValueError, 'missing'):
+            screen_report(runs, families)

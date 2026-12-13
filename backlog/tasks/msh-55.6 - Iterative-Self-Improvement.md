@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T16:56:00Z'
+updated_date: '2026-12-13T20:41:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -501,6 +501,8 @@ The 16 existing screen, gate and confirmation decisions replayed. Reverified all
 msh556-rg1-audit-v2 passed with the complete historic catalog sibling pools. 6 objective replacements at original indices, 378 retained, 192 human and 192 seeded legal, 64 technical spares per source. Six fitted branches and seven historical archives. Independent structural readback checked all 3,200 prior formal families, both confirmation banks and protected stage roles. 1 c3-standard-8 VMs, 0.227 VM-hours, US$0.0955. At 2026-12-13T16:56 UTC, individual spend regression US$0.2653/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.00, forecast for this unit US$5.17. Cumulative Chess US$64.9811, combined US$67.5225. Handoff on codex/msh-55.6-qualification-prep: play the two fixed blocks against frozen classical.
 
 msh556-rg1-pairs-0: confirmed 64M export 0b519af7 vs registered classical e8b0a16d, original slots 0–191 with colors reversed. At 60+0.6 and 500 plies, available clock is at most 420 seconds plus protocol overhead. At the 600-second runner ceiling, 24 games per slot require 4 h, within the six-hour limit. Eight Iowa C3-4s, two isolated slots each, retries disabled. The two confirmation halves cost US$2.0330 and US$2.0031. Full-stage feasibility uses both halves and technical margin. One score decision after 384. At 2026-12-13T16:56 UTC, individual spend regression US$0.2653/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$2.45, forecast for this unit US$5.23. Cumulative Chess US$64.9811, combined US$67.5225. Handoff on codex/msh-55.6-qualification-prep: check technical identity, coverage, cost and next allocation.
+
+msh556-rg1-pairs-0 completed 192/384 pairs. Both executable hashes, runner, time control and model verified in native reports. Unscored slots []; 0 flagged games. 8 c3-standard-4 VMs, 10.289 VM-hours, US$2.1679. At 2026-12-13T20:41 UTC, individual spend regression US$2.4331/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.00, forecast for this unit US$4.93. Cumulative Chess US$67.1489, combined US$69.6903. Handoff on codex/msh-55.6-qualification-prep: continue fixed allocation.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

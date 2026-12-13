@@ -1,15 +1,15 @@
 ---
 id: MSH-135
 title: Six-Game Learned Evaluation
-status: Ready
+status: To Do
 assignee: []
 created_date: '2026-11-08T13:07:00Z'
-updated_date: '2026-12-13T12:11:00Z'
+updated_date: '2026-12-13T15:36:00Z'
 labels:
   - model:large
   - effort:xhigh
 dependencies:
-  - MSH-55
+  - MSH-306
 documentation:
   - docs/m5/strength-roadmap.md
   - docs/design.md
@@ -21,17 +21,16 @@ ordinal: 137000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-After MSH-55 (Iterative Learned Evaluation) validates the iterative learning system in Chess, extend it to Standard Shogi, Xiangqi, Tori Shogi, Chu Shogi and both accepted Tenjiku Shogi profiles (Adams and Muller). The learning process is shared; feature representations, network architectures, training objectives and native inference can differ per game where justified (for example hands and drops, large boards, compound moves). Create game-specific subtasks when the Chess results give sufficient information. This task is not an M5 closure gate (MSH-56). Program rules: docs/m5/learned-evaluation.md.
+Extend the shared learned-evaluation lifecycle to the other supported mShogi games. The primary research program is repeated self-improvement in Chu Shogi, followed by Tenjiku Shogi. Each game uses its own rules, classical baseline and evidence. Later larger-variant research has its own scope and approval. The approved Chu pilot runs independently of the final Chess campaign.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 For each of Standard Shogi, Xiangqi, Tori Shogi, Chu Shogi, Tenjiku Adams and Tenjiku Muller, the accepted classical engine is the recorded baseline, and a research scope (features, action and history requirements, data provenance, regeneration) is recorded in a game-specific subtask created from the MSH-55 results.
-- [ ] #2 Each game uses the validated MSH-55 data, training and model lifecycle. Game-specific features, architectures, training objectives and native inference are used where justified; Chess features or architecture are not assumed to transfer.
-- [ ] #3 For each game, a learned evaluator shows a statistically supported playing-strength improvement over its classical baseline at equal thinking time. Iterative generations are used where the Chess results show that they help.
-- [ ] #4 Independent target-game training (only that game's mShogi data, no transferred weights) stays available as the experimental control for Cross-Game Transfer Learning and Multi-Game Pretraining.
-- [ ] #5 Game-specific learned implementations are independently verified, with truthful model and profile identities, dataset separation, and correct rules, execution, cancellation and saved records.
-- [ ] #6 Substantial campaigns and formal qualification run only with an owner-approved proposal. Improvement, regressions and limitations are independently assessed and documented per game; loss curves or small development matches never replace formal strength results.
+- [ ] #1 The approved Chu pilot documents reproducible game-specific data, training, native inference and equal-time evaluation against the accepted Chu classical baseline.
+- [ ] #2 Each approved generation or pilot records its rules profile, teacher identity, assets, compute cost and fresh evaluation families, and shares the stack where supported by game semantics.
+- [ ] #3 Chu and then Tenjiku have game-specific plans for repeated generations. Each claim of improvement is based on equal-time qualification against the prior qualified generation and measured classical regression.
+- [ ] #4 Independent target-game training remains available as a control for any later cross-game study, and shared tooling has independently checked rules, inference, cancellation, model identity and data separation.
+- [ ] #5 Every substantial campaign and formal qualification is separately approved. Each game records evidence, limits and a stop or continuation decision.
 <!-- AC:END -->
 
 ## Definition of Done
@@ -50,4 +49,6 @@ After MSH-55 (Iterative Learned Evaluation) validates the iterative learning sys
 John prioritizes MSH-135.2 (Chu Shogi Learned-Evaluation Pilot) ahead of Tori Shogi and Standard Shogi S2 while Chess qualification proceeds. The Chu pilot has its own proposed cap in doc-4 and awaits approval. The full cross-game qualification program still depends on MSH-55.
 
 John approved MSH-135.2 and its US$30 Chu-only cap on 2026-12-13. The pilot can proceed alongside Chess qualification.
+
+John shifted primary research to Chu, then Tenjiku, then prospective Dai Dai and larger variants. MSH-135 depends directly on the delivered shared stack (MSH-306), and game-specific tasks own their actual prerequisites. Existing approved pilots retain their scope and budgets. Standard Shogi S2 remains separately approved work.
 <!-- SECTION:NOTES:END -->

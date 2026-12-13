@@ -351,6 +351,16 @@ comparison plays three predetermined exports against F1 on the same families
 in three blocks. Replay the final result to reproduce the primary and both
 attribution contrasts from those stored blocks.
 
+The independent Chess confirmation uses `msh556_confirmation`. Its audit
+checks each proposed opening and its linked siblings against the historical
+training and held inputs, opening roots, eight-ply prefixes and played opening
+paths. Only an exact alias of the slot under review is exempt from its own
+reservation. The audit keeps qualifying slots and fills objective failures in
+the original source and seeded order. Both halves of the 384-pair match use
+one audited bank and series. The shared clock reducer applies the 51.5%
+threshold after all slots have a scored pair. Include the confirmed bank and
+any technical replacements in subsequent exposure checks.
+
 ### Play and decide
 
 A match series names its opening `bank`, its `players` (a model digest, with
@@ -391,7 +401,7 @@ can be retried only when the review shows that no game began.
 
 ```sh
 uv run --project tools/learning --no-sync python -m tools.learning.campaign.replay \
-  msh555 msh556 msh556_leaves msh556_stages msh556_stage3 msh556_stage4
+  msh555 msh556 msh556_leaves msh556_stages msh556_stage3 msh556_stage4 msh556_confirmation
 ```
 
 The replay reads durable stored objects only. It re-derives the MSH-55.5

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T11:59:00Z'
+updated_date: '2026-12-13T12:00:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -440,6 +440,8 @@ Stage 4 handoff on codex/msh-55.6-stage4. Stage 4 cost US$12.4198 of the US$20 i
 John approved independent confirmation of 64M 0b519af7 vs F1 only, 384 pairs (192 human and 192 legal), hard US$6 incremental above US$60.5792 Chess and US$63.1206 combined. Estimated US$4.07 for games, US$0.50 audit, US$0.15 replacements, US$1.28 margin. Preserve all prior sealed identities, the five historical formal flags, Stage 4 artifacts and bundled F1. No regression, formal test, G2, scaling or Shogi S2 run is authorized. Handoff from main to codex/msh-55.6-confirmation: implement the identity audit, record feasibility before dispatch, and verify 384 eligible slots before play.
 
 Implement the identity audit and fixed comparison. The shared audit replays every linked opening prefix against historical roots and every proposed root/prefix against prior paths, with exact exemption of own reservation aliases. It scans training and held inputs in the fitted Stage 1/2 branches, nested 128M corpus (including 64M and the earlier shallow prefix), and seven historic archives. Missing same-source candidates stop before play. The two 192-pair blocks share the frozen image, bank and clock and have one decision after 384 pairs. The 63 learning tests passed. Build on the last verified Stage 4 worker to preserve native engine, runner, runtime and model. The same small overlay took under two minutes (default Cloud Build, US$0.05 allowance). At 2026-12-13T11:59 UTC, incremental US$0.0000, of which US$0.0000 accrued on live VMs. Next unit allowance US$0.05. Forecast US$5.55 of US$6; Chess US$66.13 of US$66.5792, combined US$68.67 of US$69.1206. Handoff on codex/msh-55.6-confirmation: verify the pinned worker, then run only the identity audit.
+
+Audit feasibility for msh556-c1-audit on one Iowa C3-8 at 24 GiB/6 h. The prior 128M Stage 4 bank scan took 0.184 VM-hours on C3-4. The added seven archived datasets have about 1.5M sparse inputs plus supplier histories; the earlier 128M corpus audit took 0.54 VM-hours on C3-8 including sorting the full prefix. The new scan streams shards individually and keeps only input identities, opening roots and paths, with no games against an opponent or evaluation of sealed results. Allow US$0.50 (71 VM minutes) for this job; eligibility failures can use the US$0.15 replacement allowance. Use existing root/prefix, all-ply, structural packing and frozen candidate ranking/balance methods. Any replacement must fill the same slot and source. No games before full readback. At 2026-12-13T12:00 UTC, incremental US$0.0081, of which US$0.0000 accrued on live VMs. Next unit allowance US$0.50. Forecast US$5.51 of US$6; Chess US$66.09 of US$66.5792, combined US$68.63 of US$69.1206. Handoff on codex/msh-55.6-confirmation: inspect the 384 slots, replacement provenance, clean spares and retained models.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

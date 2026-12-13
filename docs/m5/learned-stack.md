@@ -314,6 +314,21 @@ one audited bank and series. The shared clock reducer applies the 51.5%
 threshold after all slots have a scored pair. Include the confirmed bank and
 any technical replacements in subsequent exposure checks.
 
+The independent classical regression uses `msh556_qualification`. It audits
+the regression slots and spares against the completed confirmation and prior
+roles. A player with `frozen_binary` loads the executable of that SHA-256 from
+the worker image. The runner records and verifies both executable identities
+for every game. The regression reducer uses the equal-source score and its
+95% upper limit after all 384 pairs.
+
+The formal reserve audit in `msh556_formal_bank` traces a reserved opening
+back to its original catalogue and stored family. When a historical aggregate
+also contains a self-reservation, the audit restores independent observations
+from the underlying datasets and game histories. The resulting bank records
+the original index of each eligible selected family. The formal runner requires
+the owner-approved copy of the exact proposal, including its bank, settings,
+worker digest and runtime identities.
+
 ### Play and decide
 
 A match series names its opening `bank`, its `players` (a model digest, with

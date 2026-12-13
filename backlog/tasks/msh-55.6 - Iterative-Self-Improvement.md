@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T15:45:00Z'
+updated_date: '2026-12-13T15:57:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -479,6 +479,8 @@ First Cloud Build 1362aeb1 failed because the default builder lacks COPY --chmod
 Cloud Build e83be2fe verified the frozen binary, the Chess UCI acknowledgement and three executable hashes, then stopped because the older baseline lacks the shared matches module’s current shogi_matches dependency. Include that checked-in dependency in the new overlay. Build the verified regression worker as a small overlay on the successful confirmation worker. Copy the actual registered classical binary e8b0a16d, verify frozen runner/native engine hashes and exercise its UCI evaluator selection during build. The previous overlay cost US$0.0081. No games in the build. Regression projects US$4.04 for matches, US$0.50 for audit and US$0.05 build, plus technical and lifecycle margin. At 2026-12-13T15:44 UTC, individual spend regression US$0.0241/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.05, forecast for this unit US$5.47. Cumulative Chess US$64.7399, combined US$67.2813. Handoff on codex/msh-55.6-qualification-prep: check worker and audit 384 fixed slots before play.
 
 msh556-rg1-audit on one Iowa C3-8, 24 GiB. The comparable independent confirmation audit with the same six packed and seven archival corpora cost US$0.0924. Include confirmation and its spares, and rank unexposed same-source replacements before any play. Allocate US$0.50 (71 VM minutes) for the audit, with six-hour Batch ceiling and no games. At 2026-12-13T15:45 UTC, individual spend regression US$0.0377/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.50, forecast for this unit US$5.44. Cumulative Chess US$64.7535, combined US$67.2949. Handoff on codex/msh-55.6-qualification-prep: verify all retained slots and same-source replacements.
+
+Prepared identity-only formal audit code on codex/msh-55.6-qualification-prep. It preserves the 906 played and five flagged indices. Local structural preflight traced 2,289 candidate reservations to the exact family, ID and line in the earlier campaign dataset and 1,722 to the same stored family, ID and line in each of three bootstrap datasets. Only these proven reservation rows can be exempt from themselves; real training, sample, history and other-role occurrences remain protected. The formal module checks the previous catalog and saved result, source order, linked siblings, runner and both model identities. All 66 local learning tests passed, including source ordering and denial of a proposed plan before owner approval. No formal-bank Batch job or formal match has been submitted. Next: finish the fixed classical comparison and audit the formal bank within its separate cap if the regression rule permits.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

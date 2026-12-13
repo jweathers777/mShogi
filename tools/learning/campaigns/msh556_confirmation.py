@@ -24,7 +24,7 @@ def position(row):
     return {k: row[k] for k in ('fen', 'record', 'moves') if k in row}
 
 
-def archive_identities(dataset_ids):
+def archive_identities(dataset_ids, reopen_reserved=None):
     """Project historical records onto opening, split-input and supplier-trajectory identities."""
     import mshogi_learning as native
     remote = GCSStore(msh555.ROOT + '/datasets')
@@ -45,8 +45,13 @@ def archive_identities(dataset_ids):
         for row in rows('openings'):
             remember(row)
             lines[row['id']] = position(row)
+        reopened = 0
         for row in rows('reserved'):
-            remember(row['opening'])
+            opening = row['opening']
+            if reopen_reserved and reopen_reserved(identity, opening):
+                reopened += 1
+                continue
+            remember(opening)
             keys.add(generate.input_key(row['input']).hex())
         for part in assets.PARTS:
             for row in rows(part):
@@ -58,6 +63,8 @@ def archive_identities(dataset_ids):
                 keys.add(g['root_input_sha256'])
                 keys.update(generate.input_key(v).hex() for v in sequence)
         counts[identity] = {k: sum(s['rows'] for s in v) for k, v in manifest['shards'].items()}
+        if reopen_reserved:
+            counts[identity]['own_reservation_aliases'] = reopened
     return list(openings.values()), keys, counts
 
 

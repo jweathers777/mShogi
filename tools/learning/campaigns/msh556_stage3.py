@@ -71,13 +71,19 @@ def training_path_matches(store, datasets, packed, work):
     return hits, counts
 
 
-def opening_history(store, additional_banks=(), *, archived=(), reopen=None):
+def opening_history(store, additional_banks=(), *, archived=(), reopen=None, formal_alias_keys=(), pool=()):
     """Link the complete historical opening catalogs and candidate pool."""
     previous, prior, original, formal, formal_keys, candidates, blocked = stages.opening_pool()
     blocked.update(key.hex() for key in stages.historical_held_inputs())
+    # Historical aggregate protection includes formal self-reservations.
+    # The formal reserve audit supplies their typed independent observations below.
+    blocked.difference_update(formal_alias_keys)
     blocked.update(earlier_study_keys(previous))
-    prior_rows = list(formal) + list(archived)
-    held_roles = {'formal': formal}
+    prior_rows = list(archived)
+    held_roles = {}
+    if pool:
+        families.annotate(pool)
+        candidates.extend(pool)
 
     def add(name, rows, held=True):
         # Exempt only the exact reservation aliases currently under re-audit.
@@ -90,6 +96,7 @@ def opening_history(store, additional_banks=(), *, archived=(), reopen=None):
         if held:
             held_roles[name] = rows
 
+    add('formal', formal)
     for name in ('starts', 'qualification', 'development', 'exposed', 'performance'):
         add('bootstrap/' + name, original[name], held=name != 'starts')
     bootstrap = GCSStore(msh555.STORE)
@@ -120,7 +127,7 @@ def opening_history(store, additional_banks=(), *, archived=(), reopen=None):
     families.annotate(prior_rows)
     families.link(prior_rows, candidates)
     blocked.update(row[k] for row in prior_rows for k in ('family', 'root', 'prefix'))
-    blocked.update(formal_keys)
+    blocked.update(formal_keys - set(formal_alias_keys))
     # Include every pool member linked to an earlier bank, not only the
     # chosen row. A transposition through a sibling also exposes that family.
     if additional_banks:

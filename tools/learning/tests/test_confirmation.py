@@ -42,3 +42,23 @@ class ConfirmationBank(unittest.TestCase):
                 binary.write_bytes(b'wrong engine')
                 with self.assertRaisesRegex(ValueError, 'frozen executable'):
                     matches.install(None, cfg, root)
+
+    def test_formal_order_and_bidirectional_reserve_intersections(self):
+        from tools.learning.campaigns import msh556_formal_bank as bank
+
+        pattern = ['book', 'legal', 'human', 'legal']
+        rows = [dict(id=str(i), family=str(i), source=pattern[i%4]) for i in range(16)]
+        roots = {r['family']: {r['family']} for r in rows}
+        paths = {f: set(v) for f,v in roots.items()}
+        paths['1'].add('4')
+        order, eligible, crossing = bank.choose(rows, list(range(16)), paths, roots, {'2'}, maximum=8)
+        self.assertEqual(order, [0,3,6,5,8,7,10,9])
+        self.assertEqual(crossing, {'1','4'})
+        self.assertNotIn(2, eligible)
+        self.assertFalse(bank.choose(rows,list(range(8)),paths,roots,{'2'},maximum=8)[0])
+
+    def test_proposed_plan_cannot_start_formal_play(self):
+        from tools.learning.campaigns import msh556_formal_bank as bank
+
+        with self.assertRaisesRegex(ValueError, 'separate owner-approved plan'):
+            bank.check_approved(None, {'plan': {'key': 'formal/proposed-64m-plan.json'}}, None)

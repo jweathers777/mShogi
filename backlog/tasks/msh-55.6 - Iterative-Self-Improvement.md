@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T20:41:00Z'
+updated_date: '2026-12-13T22:29:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -505,6 +505,8 @@ msh556-rg1-pairs-0: confirmed 64M export 0b519af7 vs registered classical e8b0a1
 msh556-rg1-pairs-0 completed 192/384 pairs. Both executable hashes, runner, time control and model verified in native reports. Unscored slots []; 0 flagged games. 8 c3-standard-4 VMs, 10.289 VM-hours, US$2.1679. At 2026-12-13T20:41 UTC, individual spend regression US$2.4331/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.00, forecast for this unit US$4.93. Cumulative Chess US$67.1489, combined US$69.6903. Handoff on codex/msh-55.6-qualification-prep: continue fixed allocation.
 
 msh556-rg1-pairs-1: confirmed 64M export 0b519af7 vs registered classical e8b0a16d, original slots 192–383 with colors reversed. At 60+0.6 and 500 plies, available clock is at most 420 seconds plus protocol overhead. At the 600-second runner ceiling, 24 games per slot require 4 h, within the six-hour limit. Eight Iowa C3-4s, two isolated slots each, retries disabled. The two confirmation halves cost US$2.0330 and US$2.0031. Full-stage feasibility uses both halves and technical margin. One score decision after 384. At 2026-12-13T20:41 UTC, individual spend regression US$2.4331/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$2.47, forecast for this unit US$4.96. Cumulative Chess US$67.1489, combined US$69.6903. Handoff on codex/msh-55.6-qualification-prep: check technical identity, coverage, cost and next allocation.
+
+msh556-rg1-pairs-1 completed 384/384 pairs. Both executable hashes, runner, time control and model verified in native reports. Unscored slots []; 0 flagged games. 8 c3-standard-4 VMs, 9.722 VM-hours, US$2.0485. At 2026-12-13T22:29 UTC, individual spend regression US$4.4816/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.00, forecast for this unit US$4.54. Cumulative Chess US$69.1974, combined US$71.7388. Handoff on codex/msh-55.6-qualification-prep: replay the prespecified regression rule.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

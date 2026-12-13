@@ -109,7 +109,7 @@ def eligible_bank(fixed, candidates, paths, roots, excluded, spare_families, bal
     return selected, bad, used_paths, used_roots
 
 
-def path_audit(store, cfg, work, prior, candidates, targets, blocked):
+def path_audit(store, cfg, work, prior, candidates, targets, blocked, *, targets_only=False):
     """Check all linked members, in both directions, against old roles and fitted boards."""
     import numpy as np
     from tools.learning import shards
@@ -121,7 +121,11 @@ def path_audit(store, cfg, work, prior, candidates, targets, blocked):
     prior_moves = {digest(encode(position(r))): r for r in prior}
     prior_paths = {generate.input_key(v).hex() for _, seq in stages.path_inputs(prior_moves.values()) for v in seq}
     blocked.update(row[k] for row in prior for k in ('root', 'prefix', 'family'))
-    relevant = [row for row in candidates + targets if row['family'] not in prior_families]
+    wanted = {r['family'] for r in targets}
+    if not targets_only:
+        wanted.update(r['family'] for r in candidates if not r.get('archival_sibling'))
+    wanted.difference_update(prior_families)
+    relevant = [row for row in candidates + targets if row['family'] in wanted]
     paths, roots, representations = defaultdict(set), defaultdict(set), {}
     for row, seq in stages.path_inputs(relevant):
         family = row['family']

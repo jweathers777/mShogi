@@ -1,7 +1,6 @@
 """Identity-only qualification bank audit, including historical self-reservation provenance."""
 
 from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
 import gzip
 import subprocess
 import sys
@@ -130,21 +129,6 @@ def historical_observations(early, previous, bootstrap, alias_keys):
     return keys & alias_keys
 
 
-def first_pool(early):
-    approval = objects.get(early, 'campaign.json')
-    count = objects.get(early, 'jobs/msh556-reserve-v1/settings.json')['legal_candidates']
-    seed = approval['legal_seed_first']
-    human = approval['human']
-    archive = objects.fetch(early, dict(key=human['source_key'], sha256=human['source_sha256']))
-    if (count, seed, len(archive['moves'])) != (4096, 556000000, 15765):
-        raise ValueError('unexpected historical source pool')
-    pool = [dict(id=f'human-2013-02-{i}', moves=m) for i, m in enumerate(archive['moves'])]
-    with ThreadPoolExecutor(4) as threads:
-        generated = threads.map(lambda i: families.random_start(i, 16), range(seed, seed + count))
-        pool.extend(dict(id=f'legal-{i}', moves=m) for i, m in enumerate(generated, seed) if m)
-    return pool
-
-
 def choose(rows, indexes, paths, roots, excluded, maximum=1500):
     """Remove intersections in either direction, then retain the original in-source order."""
     owners = defaultdict(set)
@@ -252,17 +236,14 @@ def audit(store, cfg, work, index):
             dict(id='tactic-diagonal', moves='b1a3 e7e5 f2f3 a7a6 g2g4'.split()),
         ]
     )
-    pool = first_pool(early)
-    generated = {r['id']: r['moves'] for r in pool}
-    if any(r['id'] in generated and r['moves'] != generated[r['id']] for r in all_rows):
-        raise ValueError('historical candidate pool did not reproduce its reserved lines')
+    pool, pool_ref = q.siblings(store, cfg)
     prior, candidates, blocked, roles = q.scale.opening_history(
         store, banks, archived=archived, reopen=reopen, formal_alias_keys=alias_keys, pool=pool
     )
     restored = historical_observations(early, previous, bootstrap, alias_keys)
     blocked.update(keys | restored)
     paths, roots, excluded, occupied, protected, branches, prior_plies = q.confirm.path_audit(
-        store, cfg, work, prior, candidates, fixed, blocked
+        store, cfg, work, prior, candidates, fixed, blocked, targets_only=True
     )
     chosen, eligible, cross = choose(all_rows, indexes, paths, roots, excluded)
 
@@ -303,6 +284,7 @@ def audit(store, cfg, work, index):
         source_pattern=['book', 'legal', 'human', 'legal'],
         archive=counts,
         branches=branches,
+        pool_manifest=pool_ref,
         pool_rows=len(pool),
         archived_inputs=len(keys),
         independent_historical_alias_hits=len(restored),

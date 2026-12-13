@@ -314,6 +314,27 @@ one audited bank and series. The shared clock reducer applies the 51.5%
 threshold after all slots have a scored pair. Include the confirmed bank and
 any technical replacements in subsequent exposure checks.
 
+The independent classical regression uses `msh556_qualification`. It audits
+the regression slots and spares against the completed confirmation and prior
+roles. A player with `frozen_binary` loads the executable of that SHA-256 from
+the worker image. The runner records and verifies both executable identities
+for every game. The regression reducer uses the equal-source score and its
+95% upper limit after all 384 pairs.
+
+The formal reserve audit in `msh556_formal_bank` traces a reserved opening
+back to its original catalogue and stored family. When a historical aggregate
+also contains a self-reservation, the audit restores independent observations
+from the underlying datasets and game histories. The audit reconstructs the
+original source pools to include alternate openings linked to each family.
+It checks each opening path against protected roots, and each opening root
+against protected paths. The first observed board of an old match is its
+registered starting board. Two openings can share earlier forced plies.
+The same packed-corpus pass checks the recovered
+confirmation sibling boards. The resulting bank records the original index
+of each selected family. The formal runner requires a clean confirmation
+supplement and the owner-approved copy of the exact proposal, including its bank, settings,
+worker digest and runtime identities.
+
 ### Play and decide
 
 A match series names its opening `bank`, its `players` (a model digest, with
@@ -354,7 +375,7 @@ can be retried only when the review shows that no game began.
 
 ```sh
 uv run --project tools/learning --no-sync python -m tools.learning.campaign.replay \
-  msh555 msh556 msh556_leaves msh556_stages msh556_stage3 msh556_stage4 msh556_confirmation
+  msh555 msh556 msh556_leaves msh556_stages msh556_stage3 msh556_stage4 msh556_confirmation msh556_qualification
 ```
 
 The replay reads durable stored objects only. It re-derives the MSH-55.5
@@ -362,6 +383,7 @@ development rankings and the formal result that qualified F1 (from its
 pentanomial counts), the clocked blocks and formal results of the first
 two MSH-55.6 campaigns, and the score-scale probes and adaptive screen
 rounds of the stages campaign. It also reproduces the three Stage 4
-contrasts from the same 192 families in the three fixed blocks. The clock
+contrasts from the same 192 families in the three fixed blocks, the 64M
+confirmation against F1, and its regression against the frozen classical engine. The clock
 and screen decisions retain the individual pair rows. A difference between the stored and recalculated
 decision fails the replay. Offline move panels and training losses remain diagnostics.

@@ -1,6 +1,7 @@
 """MSH-55.6, the approved fixed-architecture Chess scaling comparison."""
 
 from collections import defaultdict
+import gzip
 import math
 import sys
 
@@ -38,7 +39,7 @@ def earlier_study_keys(previous):
                     yield generate.input_key(branch['tip']).hex()
 
 
-def training_path_matches(store, datasets, packed, work):
+def training_path_matches(store, datasets, packed, work, watch=()):
     """Find candidate path inputs in the registered corpora without loading them together."""
     import numpy as np
     from tools.learning import shards
@@ -67,17 +68,37 @@ def training_path_matches(store, datasets, packed, work):
         if remaining:
             raise ValueError(f'{name} has a missing shard')
         counts[name] = dict(prefix=corpus['prefix'], path_inputs_matched=len(hit_indices))
-        hits.update(ordered[i].tobytes() for i in hit_indices)
+        matched = {ordered[i].tobytes() for i in hit_indices}
+        if watch:
+            counts[name]['watched_hits'] = sorted(k.hex() for k in matched.intersection(watch))
+        hits.update(matched)
     return hits, counts
 
 
-def opening_history(store, additional_banks=(), *, archived=(), reopen=None):
+def opening_history(store, additional_banks=(), *, archived=(), reopen=None, formal_alias_keys=(), pool=(),
+                    include_superseded=False):
     """Link the complete historical opening catalogs and candidate pool."""
     previous, prior, original, formal, formal_keys, candidates, blocked = stages.opening_pool()
     blocked.update(key.hex() for key in stages.historical_held_inputs())
+    bootstrap = GCSStore(msh555.STORE)
+    if include_superseded:
+        blind = objects.get(bootstrap, 'pv-ranking-v1/reservation.json')
+        raw = bootstrap.get(blind['aliases']['key'])
+        if digest(raw) != blind['aliases']['sha256']:
+            raise ValueError('incorrect superseded PV identity table')
+        aliases = gzip.decompress(raw)
+        if len(aliases) % 33:
+            raise ValueError('incomplete superseded PV identity table')
+        blocked.update(aliases[i:i+32].hex() for i in range(0,len(aliases),33))
+    # Historical aggregate protection includes formal self-reservations.
+    # The formal reserve audit supplies their typed independent observations below.
+    blocked.difference_update(formal_alias_keys)
     blocked.update(earlier_study_keys(previous))
-    prior_rows = list(formal) + list(archived)
-    held_roles = {'formal': formal}
+    prior_rows = list(archived)
+    held_roles = {}
+    if pool:
+        families.annotate(pool)
+        candidates.extend(pool)
 
     def add(name, rows, held=True):
         # Exempt only the exact reservation aliases currently under re-audit.
@@ -90,9 +111,13 @@ def opening_history(store, additional_banks=(), *, archived=(), reopen=None):
         if held:
             held_roles[name] = rows
 
+    add('formal', formal)
     for name in ('starts', 'qualification', 'development', 'exposed', 'performance'):
         add('bootstrap/' + name, original[name], held=name != 'starts')
-    bootstrap = GCSStore(msh555.STORE)
+    if include_superseded:
+        name = 'convergence-v1/fresh-openings.json.gz'
+        add(name + '/development', objects.get(bootstrap, name)['development'])
+        add('pv-ranking-v1/superseded-panel', objects.fetch(bootstrap, blind['panel']))
     for name in ('convergence-v1/fresh-openings-v2.json.gz', 'pv-ranking-v1/verified/bank-b.json.gz'):
         add(name + '/development', objects.get(bootstrap, name)['development'])
     add('convergence-v1/move-panel', objects.get(bootstrap, 'convergence-v1/move-panel.json'))
@@ -120,7 +145,7 @@ def opening_history(store, additional_banks=(), *, archived=(), reopen=None):
     families.annotate(prior_rows)
     families.link(prior_rows, candidates)
     blocked.update(row[k] for row in prior_rows for k in ('family', 'root', 'prefix'))
-    blocked.update(formal_keys)
+    blocked.update(formal_keys - set(formal_alias_keys))
     # Include every pool member linked to an earlier bank, not only the
     # chosen row. A transposition through a sibling also exposes that family.
     if additional_banks:

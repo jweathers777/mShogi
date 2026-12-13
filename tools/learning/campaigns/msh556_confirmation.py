@@ -24,7 +24,7 @@ def position(row):
     return {k: row[k] for k in ('fen', 'record', 'moves') if k in row}
 
 
-def archive_identities(dataset_ids):
+def archive_identities(dataset_ids, reopen_reserved=None):
     """Project historical records onto opening, split-input and supplier-trajectory identities."""
     import mshogi_learning as native
     remote = GCSStore(msh555.ROOT + '/datasets')
@@ -45,8 +45,13 @@ def archive_identities(dataset_ids):
         for row in rows('openings'):
             remember(row)
             lines[row['id']] = position(row)
+        reopened = 0
         for row in rows('reserved'):
-            remember(row['opening'])
+            opening = row['opening']
+            if reopen_reserved and reopen_reserved(identity, opening):
+                reopened += 1
+                continue
+            remember(opening)
             keys.add(generate.input_key(row['input']).hex())
         for part in assets.PARTS:
             for row in rows(part):
@@ -58,10 +63,12 @@ def archive_identities(dataset_ids):
                 keys.add(g['root_input_sha256'])
                 keys.update(generate.input_key(v).hex() for v in sequence)
         counts[identity] = {k: sum(s['rows'] for s in v) for k, v in manifest['shards'].items()}
+        if reopen_reserved:
+            counts[identity]['own_reservation_aliases'] = reopened
     return list(openings.values()), keys, counts
 
 
-def eligible_bank(fixed, candidates, paths, roots, excluded, spare_families, balance):
+def eligible_bank(fixed, candidates, paths, roots, excluded, spare_families, balance, role='confirmation'):
     """Keep passing slots. Fill objective failures in source and seeded family order."""
     used_paths, used_roots = set(), set()
 
@@ -94,17 +101,54 @@ def eligible_bank(fixed, candidates, paths, roots, excluded, spare_families, bal
             if acceptable(row['family']):
                 score = balance(row)
                 if score is not None:
-                    selected[i] = dict(row, role='confirmation', source=families.source(before), screen_score=score)
+                    selected[i] = dict(row, role=role, source=families.source(before), screen_score=score)
                     keep(selected[i])
                     break
         else:
-            raise ValueError(f'insufficient fresh {families.source(before)} families at confirmation slot {i}')
+            raise ValueError(f'insufficient fresh {families.source(before)} families at {role} slot {i}')
     return selected, bad, used_paths, used_roots
 
 
-def audit(store, cfg, work, index):
+def path_audit(store, cfg, work, prior, candidates, targets, blocked, *, targets_only=False, watched=()):
+    """Check all linked members, in both directions, against old roles and fitted boards."""
     import numpy as np
     from tools.learning import shards
+    # Target rows need exactly the same transitive linkage as the earlier catalogues.
+    families.annotate(targets)
+    families.link(prior, candidates + targets)
+    prior_families = {r['family'] for r in prior}
+    prior.extend(r for r in candidates if r['family'] in prior_families)
+    prior_moves = {digest(encode(position(r))): r for r in prior}
+    prior_paths = {generate.input_key(v).hex() for _, seq in stages.path_inputs(prior_moves.values()) for v in seq}
+    blocked.update(row[k] for row in prior for k in ('root', 'prefix', 'family'))
+    wanted = {r['family'] for r in targets}
+    if not targets_only:
+        wanted.update(r['family'] for r in candidates if not r.get('archival_sibling'))
+    wanted.difference_update(prior_families)
+    relevant = [row for row in candidates + targets if row['family'] in wanted]
+    paths, roots, representations = defaultdict(set), defaultdict(set), {}
+    for row, seq in stages.path_inputs(relevant):
+        family = row['family']
+        roots[family].update((row['root'], row['prefix'], family))
+        for inputs in seq:
+            key = generate.input_key(inputs).hex()
+            paths[family].add(key)
+            if key not in representations:
+                record = stages.pack_classical(dict(inputs=inputs, side='white', result_to_move=0.5,
+                                                     teacher_cp=0, ply=0), 0, 0)
+                representations[key] = shards.keys(np.frombuffer(record, shards.CHESS))[0].tobytes()
+    fitted, branch_counts = scale.training_path_matches(
+        store, cfg['datasets'], set(representations.values()).union(watched), work, watch=watched)
+    occupied = blocked | {k for k, packed in representations.items() if packed in fitted}
+    protected_roots = occupied | prior_paths
+    excluded = set(prior_families)
+    for f, path in paths.items():
+        if not path.isdisjoint(occupied) or not roots[f].isdisjoint(protected_roots):
+            excluded.add(f)
+    return paths, roots, excluded, occupied, protected_roots, branch_counts, len(prior_paths)
+
+
+def audit(store, cfg, work, index):
     operations.single(cfg)
     previous = objects.get(store, 'reservation-v2.json')['banks']
     original = {role: objects.fetch(store, previous[role]) for role in ('confirmation', 'spares')}
@@ -123,34 +167,10 @@ def audit(store, cfg, work, index):
     blocked.update(archive_keys)
     if len(roles['formal']) != 3200:
         raise ValueError('incomplete formal catalog')
-    # Target rows need exactly the same transitive linkage as the earlier catalogues.
     targets = original['confirmation'] + original['spares']
-    families.annotate(targets)
-    families.link(prior, candidates + targets)
+    paths, roots, excluded, occupied, protected_roots, branch_counts, prior_plies = path_audit(
+        store, cfg, work, prior, candidates, targets, blocked)
     prior_families = {r['family'] for r in prior}
-    prior.extend(r for r in candidates if r['family'] in prior_families)
-    prior_moves = {digest(encode(position(r))): r for r in prior}
-    prior_paths = {generate.input_key(v).hex() for _, seq in stages.path_inputs(prior_moves.values()) for v in seq}
-    blocked.update(row[k] for row in prior for k in ('root', 'prefix', 'family'))
-    relevant = [row for row in candidates + targets if row['family'] not in prior_families]
-    paths, roots, representations = defaultdict(set), defaultdict(set), {}
-    for row, seq in stages.path_inputs(relevant):
-        family = row['family']
-        roots[family].update((row['root'], row['prefix'], family))
-        for inputs in seq:
-            key = generate.input_key(inputs).hex()
-            paths[family].add(key)
-            if key not in representations:
-                record = stages.pack_classical(dict(inputs=inputs, side='white', result_to_move=0.5,
-                                                     teacher_cp=0, ply=0), 0, 0)
-                representations[key] = shards.keys(np.frombuffer(record, shards.CHESS))[0].tobytes()
-    fitted, branch_counts = scale.training_path_matches(store, cfg['datasets'], set(representations.values()), work)
-    occupied = blocked | {k for k, packed in representations.items() if packed in fitted}
-    protected_roots = occupied | prior_paths
-    excluded = set(prior_families)
-    for f, path in paths.items():
-        if not path.isdisjoint(occupied) or not roots[f].isdisjoint(protected_roots):
-            excluded.add(f)
     fixed, spares = original['confirmation'], original['spares']
     final, bad, used_paths, used_roots = eligible_bank(fixed, candidates, paths, roots, excluded,
         {r['family'] for r in spares}, families.balance)
@@ -174,7 +194,7 @@ def audit(store, cfg, work, index):
         spare_checks=[checks[r['family']] for r in spares], bank=bank, spares=spare_ref, original=previous['confirmation'],
         changes=changes, settings=cfg, human=192, legal=192, archive=archive_counts,
         archived_inputs=len(archive_keys), branches=branch_counts, protected_roles={k: len(v) for k,v in roles.items()},
-        previous_all_plies=len(prior_paths), previous_root_inputs=len(blocked), zero_conflicts=True,
+        previous_all_plies=prior_plies, previous_root_inputs=len(blocked), zero_conflicts=True,
         spares_by_source={s: sum(families.source(r) == s for r in clean_spares) for s in ('human','legal')}))
 
 

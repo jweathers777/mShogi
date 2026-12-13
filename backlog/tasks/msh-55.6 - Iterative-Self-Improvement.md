@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T16:32:00Z'
+updated_date: '2026-12-13T16:56:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -497,6 +497,8 @@ The new fixed regression and formal audits explicitly include superseded blind p
 Read-only independent review restored 25 additional coordinate histories of the 384 original confirmation families. Their 210 additional board positions (18 human slots) have zero bidirectional opening or historical held-mask conflicts. Preserve the 210 exact sparse inputs and both encodings at gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/banks/confirmation-recovered-sibling-check.json SHA-256 d0b65ad5dc5ecabe666ff5754ed8ae76a29ad66e11eaba6365cfe977fbe76f56. The coordinator approved checking these exact positions against six packed branches and archived supplier/held inputs during the same authorized formal identity audit. Hold the formal proposal if the shared scan records a hit. Regression audit v2 is queued; no scored games have started. Handoff on codex/msh-55.6-qualification-prep: verify full regression bank, run its fixed 384 pairs, then run that single formal identity audit.
 
 The 16 existing screen, gate and confirmation decisions replayed. Reverified all three registered scaling exports, all 34 Stage 4 model and optimizer checkpoints and 1,096 shard references in the nested 128M corpus; durable inventory reports/confirmation-preserved-assets.json. All 68 local learning tests and three operating systems passed in https://github.com/jweathers777/mShogi/actions/runs/49133751816. The classical audit is still queued without a VM. Handoff on codex/msh-55.6-qualification-prep: verify objective slot eligibility before opening the two fixed regression blocks; John retains the formal decision.
+
+msh556-rg1-audit-v2 passed with the complete historic catalog sibling pools. 6 objective replacements at original indices, 378 retained, 192 human and 192 seeded legal, 64 technical spares per source. Six fitted branches and seven historical archives. Independent structural readback checked all 3,200 prior formal families, both confirmation banks and protected stage roles. 1 c3-standard-8 VMs, 0.227 VM-hours, US$0.0955. At 2026-12-13T16:56 UTC, individual spend regression US$0.2653/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next regression allowance US$0.00, forecast for this unit US$5.17. Cumulative Chess US$64.9811, combined US$67.5225. Handoff on codex/msh-55.6-qualification-prep: play the two fixed blocks against frozen classical.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

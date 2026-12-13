@@ -87,6 +87,9 @@ fn main() -> Result<()> {
     {
         return chu::openings(count.parse()?, seed.parse()?);
     }
+    if args.as_slice() == ["--chu-replay"] {
+        return chu::replay();
+    }
     let usage = "expected OPENINGS OUT --games FIRST..END --nodes N";
     let openings = args.first().ok_or(usage)?;
     args.get(1).ok_or(usage)?;

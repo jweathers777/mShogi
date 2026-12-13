@@ -164,7 +164,7 @@ fn clock_share_ms(clock: FischerClock, remaining: u64) -> u64 {
         .min(60_000) as u64
 }
 /// The engine treats its share, less a transport reserve, as a fixed move time.
-fn clock_work(
+pub fn clock_work(
     mut work: WorkLimits,
     clock: Option<FischerClock>,
     remaining: u64,
@@ -177,7 +177,8 @@ fn clock_work(
     }
     work
 }
-fn clock_receipt(
+/// Charge one measured turn and apply the increment after admission.
+pub fn clock_receipt(
     clock: FischerClock,
     before_ms: u64,
     elapsed_ns: u64,

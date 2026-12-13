@@ -25,8 +25,8 @@ impl GamePlayer for Player {
     type Opening = GameRecord;
     type Evaluator = ();
     const PROFILE: &'static str = mshogi_core::chu::PROFILE_ID;
-    const PACKING: &'static str = "mshogi.chu.origin-protection-158.v1";
-    const RECORD: usize = 158;
+    const PACKING: &'static str = "mshogi.chu.origin-protection-160.v1";
+    const RECORD: usize = 160;
     fn parse(line: &Value) -> Result<Self::Opening> {
         Ok(GameRecord::from_json(&line["record"].to_string())?)
     }
@@ -119,10 +119,10 @@ impl GamePlayer for Player {
                 let mut row = [0u8; Self::RECORD];
                 row[..144].copy_from_slice(&model::packed_board(game.local_position()));
                 row[144] = mover.index() as u8;
-                row[146..148].copy_from_slice(&(result.score.unwrap() as i16).to_le_bytes());
-                row[148..150].copy_from_slice(&(ply as u16).to_le_bytes());
-                row[150..154].copy_from_slice(&line.to_le_bytes());
-                row[154..].copy_from_slice(&number.to_le_bytes());
+                row[146..150].copy_from_slice(&result.score.unwrap().to_le_bytes());
+                row[150..152].copy_from_slice(&(ply as u16).to_le_bytes());
+                row[152..156].copy_from_slice(&line.to_le_bytes());
+                row[156..].copy_from_slice(&number.to_le_bytes());
                 rows.push(row);
             }
             apply(&mut game, action)?;
@@ -192,6 +192,72 @@ pub(super) fn openings(count: usize, seed: u64) -> Result<()> {
                 json!({"id":format!("chu-{seed}-{candidate}"), "source":"seed",
                 "family":family, "record": GameRecord::from_game(&game)?})
             )?;
+        }
+    }
+    Ok(())
+}
+
+/// Replay full records from stdin; emit mover-relative keys and, on selected plies,
+/// fresh fixed-node labels. The row at event n is the position before action n.
+pub(super) fn replay() -> Result<()> {
+    use std::io::BufRead;
+    let input = std::io::stdin().lock();
+    let mut output = std::io::BufWriter::new(std::io::stdout().lock());
+    for line in input.lines() {
+        let request: Value = serde_json::from_str(&line?)?;
+        let (record, game) =
+            GameRecord::from_json_with_game(&request["record"].to_string(), &mut || false)?;
+        let first = request["first"]
+            .as_u64()
+            .unwrap_or(record.event_count() as u64) as usize;
+        if first > record.event_count() {
+            return Err("replay starts beyond record".into());
+        }
+        let probes: Vec<usize> =
+            serde_json::from_value(request.get("probes").cloned().unwrap_or(json!([])))?;
+        let budgets: Vec<u64> =
+            serde_json::from_value(request.get("budgets").cloned().unwrap_or(json!([])))?;
+        for event in first..=record.event_count() {
+            let prefix = game.event_prefix(event)?;
+            let local = prefix.local_position();
+            let mover = local.position().side_to_move();
+            let mut cells = model::packed_board(&local);
+            if mover.index() != 0 {
+                cells.reverse();
+                for code in &mut cells {
+                    if *code > 41 {
+                        *code -= 41;
+                    } else if *code > 0 {
+                        *code += 41;
+                    }
+                }
+            }
+            let mut row = json!({"event":event,"side":mover.index(),"key":format!("{:x}",Sha256::digest(cells)),
+                "pieces":local.position().pieces().count(),"outcome": prefix.conclusion});
+            if let Some(e) = game.events().get(event)
+                && let GameCommand::Play { action } = &e.command
+            {
+                row["quiet"] = json!(
+                    !action.promote
+                        && !action
+                            .route
+                            .iter()
+                            .any(|&at| local.position().piece(at).is_some_and(|p| p.side != mover))
+                        && !mshogi_search::alphabeta::SearchPosition::in_check(
+                            &mshogi_search::chu::position::ChuPosition::from_local(&local)
+                        )
+                );
+            }
+            if probes.contains(&event) {
+                let position = game.record_prefix(event)?.to_game()?;
+                let mut labels = Vec::new();
+                for &nodes in &budgets {
+                    let result = root::search(&position, root::Limits { depth: 64, nodes })?;
+                    labels.push(json!({"budget":nodes,"nodes":result.nodes,"score":result.score,"depth":result.completed_depth}));
+                }
+                row["labels"] = json!(labels);
+            }
+            writeln!(output, "{row}")?;
         }
     }
     Ok(())

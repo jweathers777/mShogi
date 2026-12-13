@@ -22,6 +22,17 @@ class FitTests(unittest.TestCase):
         self.assertEqual(template.integer_scores(data, [(m, o, b) for (m, o), b in cases]),
                          [case['score_cp'] for case in vectors['positions']])
 
+    def test_fixed_updates_keep_full_batches_across_epoch_boundaries(self):
+        config = dict(shards=[str(FIXTURE / 'selfplay.shard')], width=4, fixed_updates=7,
+                      batch_size=64, validation_modulus=4, threads=1)
+        with tempfile.TemporaryDirectory() as out:
+            report = fit.fit(config, out)
+            self.assertEqual(report['selected']['updates'], 7)
+            self.assertEqual(report['selected']['examples_seen'], 7 * 64)
+            self.assertEqual(report['selected'], report['history'][-1])
+            resumed = fit.fit(config, out, resume=True)
+            self.assertEqual(resumed['selected']['model'], report['selected']['model'])
+
     def test_fit_exports_each_epoch_and_refuses_to_overwrite(self):
         config = dict(shards=[str(FIXTURE / 'selfplay.shard')], width=16, epochs=2, batch_size=64,
                       validation_modulus=4, feature_map=ct.KING_MIRROR_4, activation='screlu',

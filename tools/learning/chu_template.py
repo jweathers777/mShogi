@@ -8,9 +8,9 @@ PIECE_SQUARE = 'mshogi.chu.origin-protection-11808.v1'
 ROYAL_BUCKETS = {PIECE_SQUARE: 1}
 INPUTS = 2 * 41 * 144
 MAX_PIECES = 92
-PACKING = 'mshogi.chu.origin-protection-158.v1'
+PACKING = 'mshogi.chu.origin-protection-160.v1'
 DTYPE = np.dtype([('board', 'u1', 144), ('side', 'u1'), ('result', 'u1'),
-                  ('score', '<i2'), ('ply', '<u2'), ('line', '<u4'), ('game', '<u4')])
+                  ('score', '<i4'), ('ply', '<u2'), ('line', '<u4'), ('game', '<u4')])
 
 
 def make(width, feature_map=PIECE_SQUARE, **components):

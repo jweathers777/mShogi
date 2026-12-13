@@ -28,7 +28,7 @@ DEFAULTS = dict(positions=None, seed=1, batch_size=16384, epochs=10, learning_ra
                 final_learning_rate=0.0001, outcome_weight=0.25, score_scale=1.0,
                 validation_modulus=64, validation_unit='game', validation_shards=None, threads=None, device='cpu', initialize_from=None,
                 feature_map=chess_template.PIECE_SQUARE, activation='crelu', output_buckets=1,
-                bypass=False)
+                bypass=False, fixed_updates=None)
 REQUIRED = {'shards', 'width'}
 
 
@@ -44,6 +44,9 @@ def configuration(raw):
             and 0 < config['final_learning_rate'] <= config['learning_rate']
             and config['epochs'] >= 1 and config['batch_size'] >= 1 and config['score_scale'] > 0):
         raise ValueError('invalid optimizer settings')
+    if config['fixed_updates'] is not None and not (
+            isinstance(config['fixed_updates'], int) and config['fixed_updates'] > 0):
+        raise ValueError('fixed_updates must be positive')
     return config
 
 
@@ -213,6 +216,13 @@ def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=
     steps_per_epoch = math.ceil(len(train) / config['batch_size'])
     total = steps_per_epoch * config['epochs']
     horizon, milestone = total, None
+    fixed = config['fixed_updates']
+    epochs = config['epochs']
+    if fixed is not None:
+        if trajectory is not None:
+            raise ValueError('fixed_updates and epoch trajectory are mutually exclusive')
+        epochs = math.ceil(fixed / steps_per_epoch)
+        horizon = total = fixed
     if trajectory is not None:
         horizon, milestone = trajectory['decay_updates'], trajectory['matched_update']
         if not (horizon > 0 and 0 < milestone < total):
@@ -263,12 +273,17 @@ def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=
         state['history'].append(initial)
         if trajectory is not None:
             persist(initial)
-    while state['epoch'] < (stop_epoch or config['epochs']):
+    while state['epoch'] < (stop_epoch or epochs):
         epoch = state['epoch']
         order = np.random.default_rng([config['seed'], epoch]).permutation(len(train))
+        end_step = steps_per_epoch
+        if fixed is not None:
+            # Complete the final minibatch of an epoch by cycling its shuffled order.
+            order = np.resize(order, steps_per_epoch * config['batch_size'])
+            end_step = min(steps_per_epoch, fixed - epoch * steps_per_epoch)
         started = time.monotonic()
         model.train()
-        for step in range(state['cursor'], steps_per_epoch):
+        for step in range(state['cursor'], end_step):
             before = epoch * steps_per_epoch + step
             for group in optimizer.param_groups:
                 group['lr'] = learning_rate(config, before, horizon)
@@ -290,16 +305,17 @@ def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=
                 started = time.monotonic()
         seconds = state['epoch_seconds'] + time.monotonic() - started
         state.update(epoch=epoch + 1, cursor=0, epoch_seconds=0.0)
-        updates = state['epoch'] * steps_per_epoch
-        entry = record(f'epoch-{state["epoch"]:03}', state['epoch'], updates,
-                       state['epoch'] * len(train))
-        entry.update(seconds=seconds, samples_per_second=len(train) / seconds)
+        updates = epoch * steps_per_epoch + end_step
+        examples = state['epoch'] * len(train) if fixed is None else updates * config['batch_size']
+        epoch_examples = len(train) if fixed is None else end_step * config['batch_size']
+        entry = record(f'epoch-{state["epoch"]:03}', state['epoch'], updates, examples)
+        entry.update(seconds=seconds, samples_per_second=epoch_examples / seconds)
         if updates == milestone:
             state['matched'] = entry
         state['history'].append(entry)
         persist(entry)
         print(json.dumps(entry), flush=True)
-    selected = (state['history'][-1] if trajectory is not None else
+    selected = (state['history'][-1] if trajectory is not None or fixed is not None else
                 min(state['history'][1:], key=lambda h: h['validation_loss']))
     data = audited_data if audited_data is not None else shards.statistics(records, headers)
     report = dict(spec=spec, history=state['history'], selected=selected, data=data)

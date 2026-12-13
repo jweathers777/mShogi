@@ -14,7 +14,10 @@ CARRY = '0b519af78e92491197dca8bbbafe3564620a4de2604e5421f25c9d2114cf2b49'
 SERIES = 'msh556-confirm-64m'
 AUDIT = 'banks/independent-confirmation-audit.json'
 RULES = {SERIES: stages.RULES['confirmation']}
-DECISIONS = []
+DECISIONS = [
+    dict(kind='clock', key='clocks/msh556-confirm-64m.json', rule=SERIES,
+         sha256='6523b6fa25d90afcf60a9ba52617333701d58b7ba53cbaa0e0f9079a00769c72'),
+]
 
 
 def position(row):

@@ -4,7 +4,7 @@ title: Six-Game Learned Evaluation
 status: Ready
 assignee: []
 created_date: '2026-11-08T13:07:00Z'
-updated_date: '2026-11-29T14:02:00Z'
+updated_date: '2026-12-13T12:02:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -46,4 +46,6 @@ After MSH-55 (Iterative Learned Evaluation) validates the iterative learning sys
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-29 (John): revised to extend the validated iterative learning infrastructure of MSH-55 to the other five games and both Tenjiku profiles; different architectures and methods per game are allowed. Earlier criteria 1-3 are kept in criteria 1, 2, 5 and 6. Depends on MSH-55 only.
+
+John prioritizes MSH-135.2 (Chu Shogi Learned-Evaluation Pilot) ahead of Tori Shogi and Standard Shogi S2 while Chess qualification proceeds. The Chu pilot has its own proposed cap in doc-4 and awaits approval. The full cross-game qualification program still depends on MSH-55.
 <!-- SECTION:NOTES:END -->

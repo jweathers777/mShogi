@@ -13,7 +13,7 @@ from . import msh555, msh556, msh556_leaves as leaf, msh556_qualification as q
 
 STORE, EVIDENCE = q.STORE, q.EVIDENCE
 APPROVAL = 'MSH-55.6 formal reserve audit at 180da42; formal games require the owner-approved plan'
-AUDIT = 'banks/qualification-64m-audit.json'
+AUDIT = 'banks/qualification-64m-verified-audit.json'
 PROPOSED_PLAN = 'formal/proposed-64m-plan.json'
 APPROVED_PLAN = 'formal/owner-approved-64m-plan.json'
 SERIES = 'msh556-64m-formal'
@@ -54,6 +54,15 @@ def successors(rows):
     return keys
 
 
+def played_trajectory(game, opening):
+    """The registered match starts after its forced opening moves."""
+    moves = game['moves']
+    forced = opening['moves']
+    if moves[:len(forced)] != forced:
+        raise ValueError('recorded match does not begin with its registered opening')
+    return dict(fen=game['initial_fen']), moves, list(range(len(forced), len(moves) + 1))
+
+
 def historical_observations(early, previous, bootstrap, alias_keys, watched):
     """Restore observed keys hidden by a reservation of the same key in old aggregate ledgers."""
     res = objects.get(previous, 'reservation.json')
@@ -91,13 +100,14 @@ def historical_observations(early, previous, bootstrap, alias_keys, watched):
     )
     outcome = objects.get(bootstrap, 'pointwise-formal-v1/qualification-outcome.json')
     observed = set()
+    openings = objects.fetch(bootstrap, q.confirm.stages.ORIGINAL)['qualification']
     for role in ('ordered', 'overshoot'):
         ref = dict(outcome[role])
         ref['key'] = 'pointwise-formal-v1/' + ref['key']
         games = objects.fetch(bootstrap, ref)['games']
         # Reconstruct only board identities. Scores and evaluations are unused.
         observed.update(game['index'] for game in games)
-        add_trajectories(keys, [({}, g['moves'], list(range(1, len(g['moves']) + 1))) for g in games])
+        add_trajectories(keys, [played_trajectory(g, openings[g['index']]) for g in games])
     if len(observed) != 488 or max(observed) != 501:
         raise ValueError('incomplete bootstrap formal history')
     keys.update(objects.get(early, 'supply/reserved-successors.json.gz')['keys'])

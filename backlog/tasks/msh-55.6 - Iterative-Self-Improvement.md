@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T22:31:00Z'
+updated_date: '2026-12-13T22:49:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -513,6 +513,8 @@ Classical regression at 60+0.6, confirmed 64M 0b519af7 vs the frozen classical b
 Build the formal audit worker only. Regression completed and the fixed clear-regression rule permits the approved identity audit. Use the pinned regression base. The last three default Cloud Builds cost under US$0.02 each. The new image must verify the installed audit and the existing frozen runtime. No formal games or registration in this unit. At 2026-12-13T22:30 UTC, individual spend regression US$4.4816/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next formal allowance US$0.05, forecast for this unit US$0.64. Cumulative Chess US$69.1974, combined US$71.7388. Handoff on codex/msh-55.6-qualification-prep: verify pinned image and submit only the bank audit.
 
 One Iowa C3-8 at US$0.4214/hour. The prior 128M identity audit on this machine cost US$0.0924. Reuse the complete verified original, extension, Bank A, Bank B and first-iteration supplemental pools and the original March and leaf pool. Extend the packed and historical scans; restore typed observations under historical aliases and inspect linked families and all opening plies in both directions. No search match, training or formal position play. Limit the task to 80 minutes (US$0.562), with room for VM provisioning, deletion and image build under US$0.75. Publish the exact 750 legal, 375 human and 375 book bank only if all three quotas pass. At 2026-12-13T22:31 UTC, individual spend regression US$4.4816/6, formal audit US$0.0102/0.75. Active accrued US$0.0000. Next formal allowance US$0.62, forecast for this unit US$0.63. Cumulative Chess US$69.2076, combined US$71.7490. Handoff on codex/msh-55.6-qualification-prep: verify all original indices, source order, runtime and proposal before requesting approval.
+
+The formal identity worker completed all 2,289 original candidates. Selected 1,500 in order (bank 98291ce1). Its packed scan found no confirmation sibling hits. The raw historical report incorrectly counted four intermediate boards of three confirmation families. All 12 archived occurrences were forced prefixes before the old matches started, with no second observation in the 210-board probes. In all 488 old matches, none of 6,178 distinct forced boards intersects the 5,295 reopened formal reservation aliases, so no formal eligibility or order can change from this fix. The C3-8 scan and every frozen match can be reused. Correct the historical projection and pin its runner with one small default Cloud Build from the audit image (last build below US$0.02). The build adds only the corrected campaign module; native runtime, models and bank stay fixed. No Batch allocation or engine game in this correction. The tested proposal still requires John's separate formal approval. At 2026-12-13T22:49 UTC, individual spend regression US$4.4816/6, formal audit US$0.0919/0.75. Active accrued US$0.0000. Next formal allowance US$0.04, forecast for this unit US$0.13. Cumulative Chess US$69.2893, combined US$71.8307. Handoff on codex/msh-55.6-qualification-prep: bind the corrected audit and recheck all frozen proposal dimensions.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

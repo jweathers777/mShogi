@@ -327,7 +327,9 @@ also contains a self-reservation, the audit restores independent observations
 from the underlying datasets and game histories. The audit reconstructs the
 original source pools to include alternate openings linked to each family.
 It checks each opening path against protected roots, and each opening root
-against protected paths. The same packed-corpus pass checks the recovered
+against protected paths. The first observed board of an old match is its
+registered starting board. Two openings can share earlier forced plies.
+The same packed-corpus pass checks the recovered
 confirmation sibling boards. The resulting bank records the original index
 of each selected family. The formal runner requires a clean confirmation
 supplement and the owner-approved copy of the exact proposal, including its bank, settings,

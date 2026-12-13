@@ -85,3 +85,13 @@ class ConfirmationBank(unittest.TestCase):
         store[bank.PROPOSED_PLAN] = b'proposed'
         with self.assertRaisesRegex(ValueError, 'published proposal digest'):
             bank.check_approved(store, {'plan': {'key': bank.APPROVED_PLAN, 'sha256': '0' * 64}}, None)
+
+    def test_used_formal_boards_start_at_the_registered_opening(self):
+        from tools.learning.campaigns import msh556_formal_bank as bank
+
+        game = dict(initial_fen='initial', moves=['e2e4', 'e7e5', 'g1f3', 'b8c6'])
+        opening = dict(moves=['e2e4', 'e7e5'])
+        self.assertEqual(bank.played_trajectory(game, opening), ({'fen': 'initial'}, game['moves'], [2, 3, 4]))
+        self.assertEqual(bank.played_trajectory(game, {'moves': []})[2], [0, 1, 2, 3, 4])
+        with self.assertRaisesRegex(ValueError, 'registered opening'):
+            bank.played_trajectory(game, {'moves': ['d2d4']})

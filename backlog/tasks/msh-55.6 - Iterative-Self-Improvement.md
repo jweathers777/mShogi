@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T10:20:00Z'
+updated_date: '2026-12-13T11:34:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -428,6 +428,8 @@ msh556-s4-match-1 feasibility on immutable image c6f4a0ce: 3 registered A0 expor
 msh556-s4-match-1 finished 192 more color pairs; 384/576 complete. Each registered arm has 128 common families. Technical counts by arm {'carry': {'unscored': 0, 'flags': 0}, 'full': {'unscored': 0, 'flags': 0}, 'matched': {'unscored': 0, 'flags': 0}}. 8 c3-standard-4 VMs, 9.866 VM-hours, US$2.0788 (0 still present at measurement). Local reducer US$0. Durable fixed/stage4/block-1.json.gz. The fixed plan retains every export through all 192 families. At 2026-12-13 10:20 UTC accrued US$10.4160, including US$0.0000 on active VMs. Next unit allowance US$0.0000. Forecast through Stage 4 up to US$13.1701 of US$20, Chess US$61.3295 of US$68.1594, combined US$63.8709 of US$70.7008. Handoff on codex/msh-55.6-stage4: play the next fixed block.
 
 msh556-s4-match-2 feasibility on immutable image c6f4a0ce: 3 registered A0 exports × 64 common families (indices 128–191, equal sources), 192 color-swapped pairs. All play frozen F1 at 60+0.6. Eight Iowa C3-4s, two isolated slots each, 24 games per slot. The 500-ply game permits at most 420 clock seconds; even the 600-second runner ceiling times 24 fits in the six-hour task limit. The earlier 128-pair blocks took about 53 minutes; project about 80 min here. The earlier US$0.01088–0.01424/pair gives US$2.09–2.74 per block. At 2026-12-13 10:20 UTC accrued US$10.4160, including US$0.0000 on active VMs. Next unit allowance US$2.7341. Forecast through Stage 4 up to US$13.1801 of US$20, Chess US$61.3395 of US$68.1594, combined US$63.8809 of US$70.7008. Handoff on codex/msh-55.6-stage4: play the complete fixed allocation and verify every pair identity.
+
+msh556-s4-match-2 finished 192 more color pairs; 576/576 complete. Each registered arm has 192 common families. Technical counts by arm {'carry': {'unscored': 0, 'flags': 0}, 'full': {'unscored': 0, 'flags': 0}, 'matched': {'unscored': 0, 'flags': 0}}. 8 c3-standard-4 VMs, 9.510 VM-hours, US$2.0038 (0 still present at measurement). Local reducer US$0. Durable fixed/stage4/block-2.json.gz. The fixed plan retains every export through all 192 families. At 2026-12-13 11:34 UTC accrued US$12.4198, including US$0.0000 on active VMs. Next unit allowance US$0.0000. Forecast through Stage 4 up to US$12.4398 of US$20, Chess US$60.5992 of US$68.1594, combined US$63.1406 of US$70.7008. Handoff on codex/msh-55.6-stage4: calculate the primary and both attribution contrasts.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

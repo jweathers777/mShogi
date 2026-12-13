@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T15:36:00Z'
+updated_date: '2026-12-13T15:37:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -29,12 +29,13 @@ The goal of the program is a system that keeps learning from its own engines. Th
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An owner-approved proposal exists before each substantial generation campaign and before formal qualification.
+- [ ] #1 John approves each substantial generation campaign and the exact digest-bound formal qualification plan before the corresponding run.
 - [x] #2 New training knowledge is generated with the learned engine, and the effect of deeper-search supervision, game outcomes and self-play sources is investigated.
-- [ ] #3 At least one later generation shows a statistically supported improvement over the first qualified learned generation at equal thinking time.
-- [ ] #4 Each new generation is also measured against the classical baseline and earlier generations for regression; those models stay retrievable.
+- [ ] #3 The independently confirmed Chess 64M export 0b519af7 qualifies at equal thinking time against frozen F1 under the approved ordered paired formal test.
+- [ ] #4 The confirmed generation is measured against the actual frozen classical executable for regression, with its earlier comparisons and complete model and data lineage retrievable.
 - [x] #5 The iteration procedure (generate, train, qualify, promote, stop) is documented so that a later session can repeat it, with its stopping criteria.
 - [x] #6 Reuse of earlier datasets and checkpoints and the cost of each generation are recorded.
+- [ ] #7 After successful formal qualification, promote the qualified generation and close the Chess campaign. Preserve its assets and document the deferral of further Chess training, scaling, data generation and iteration.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -468,6 +469,8 @@ Independent confirmation of 64M export 0b519af7 vs frozen F1 at 60+0.6: 427 wins
 Handoff on codex/msh-55.6-confirmation. The replay matched all 16 registered decisions, including the confirmation pass. All 63 learning tests, repository checks and Backlog validation passed. Branch CI passed on the integrated code: Rust workspace https://github.com/jweathers777/mShogi/actions/runs/49124205150 and Learning tools https://github.com/jweathers777/mShogi/actions/runs/49124204977. The full eight-entry run ledger, including commands, machine types, results, estimates and replay evidence, is at gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/reports/confirmation-run-ledger.md with a JSON copy in the same directory. The cleanup inventory found zero campaign instances, disks, templates, groups, addresses or subscriptions. Active US$0. Preserve the 64M and both 128M models, nested corpus and checkpoints. MSH-55.6 stays In Progress, assigned to @codex with needs-john. ACs 2, 5 and 6 have evidence. ACs 1, 3 and 4 await the formal plan, qualifying result and classical regression. Resume only the unit John authorizes.
 
 Claim on main for codex/msh-55.6-qualification-prep. Baseline US$64.7158 Chess and US$67.2572 combined. Separate cost ledgers and caps. Audit the regression bank, play its 384 fixed slots against the actual frozen classical binary, replay the predeclared rule, then audit formal identities and publish the exact qualification plan. A clear regression holds formal spending for John.
+
+The owner updated the closure condition. Criteria 1, 3, 4 and 7 remain pending. Handoff on codex/msh-55.6-qualification-prep: implement the frozen opponent and bank audits.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -4,7 +4,7 @@ title: Independently verify strength and learned evaluation delivery and close M
 status: To Do
 assignee: []
 created_date: '2026-10-25T15:39:00Z'
-updated_date: '2026-11-29T14:02:00Z'
+updated_date: '2026-12-13T15:37:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -37,7 +37,7 @@ M5 must account for every promised game-specific strength obligation and the ini
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 M4 is closed at MSH-47, shared infrastructure MSH-48 is complete, and all six game strength tasks MSH-49 through MSH-54 reached the classical baseline that John accepted, with the evidence recorded. No game disappears from the strength scope for lack of an easy opponent.
-- [ ] #2 MSH-55 (Iterative Learned Evaluation) is Done: in Chess, the learning lifecycle is natively integrated, a first learned generation improves on the classical engine, and at least one later self-improved generation improves on the first, at equal thinking time. This does not imply that all six games need the same model or that optional policy/value research (MSH-59) succeeded. MSH-135 and the two learning research tasks are not M5 closure obligations.
+- [ ] #2 MSH-55 (Iterative Learned Evaluation) is Done. Chess has independently verified native learning, the first qualified evaluator improved on classical at equal time, and the 64M evaluator passed the formal comparison against F1, completed classical regression and was promoted. The Chess assets and lifecycle are preserved. Cross-game research (MSH-135, MSH-292 and MSH-293) remains outside M5 closure.
 - [ ] #3 Independent review checks integrated product behavior, reproducibility, uncertainty and correctness/strength separation, resolves material findings, and records the M5 verdict with exact revisions and remaining M6 work. Incomplete required delivery cannot be waived by task-count percentage or moved into optional research.
 - [ ] #4 The required MSH-104 per-game opening-knowledge experiment is complete with independently reviewed reproducible evidence and recommendations. Adoption/shipping of a book or learned opening policy is not mandatory; an evidence-supported no-special-opening conclusion is valid. Original six-game strength targets and MSH-55 learned-evaluator improvement remain required and separate.
 <!-- AC:END -->

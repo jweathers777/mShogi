@@ -1,14 +1,14 @@
 ---
 id: MSH-293
 title: Multi-Game Pretraining
-status: Ready
+status: To Do
 assignee: []
 created_date: '2026-11-29T14:02:00Z'
+updated_date: '2026-12-13T15:38:00Z'
 labels:
   - model:large
   - effort:max
-dependencies:
-  - MSH-135
+dependencies: []
 documentation:
   - docs/m5/learned-evaluation.md
 priority: low
@@ -18,7 +18,7 @@ ordinal: 277000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-A shared representation trained on positions from several mShogi games could be a better starting point for game-specific models than any single source game. This research tests that idea. It must not require a shared production model or reduce game-specific inference efficiency. A well-supported negative result is valid. This task is not a prerequisite for MSH-55, MSH-135, M5 closure or a product release, and it is separate from MSH-59. The dependency on MSH-135 can be narrowed later to the completed game-specific subtasks that the study needs.
+Test whether pretraining on several mShogi games improves game-specific learning while keeping separate native inference for each game. A well-supported negative result is valid. This optional study is deferred behind same-game Chu and Tenjiku iteration. Add the direct game prerequisites when a study is scoped.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -30,3 +30,9 @@ A shared representation trained on positions from several mShogi games could be 
 - [ ] #5 Substantial campaigns run only with an owner-approved proposal (estimated cost, feasibility, expected benefit, stopping criteria).
 - [ ] #6 The conclusion is supported by the evidence, including a negative result. Adoption into the product, if justified, gets a separate task.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Optional research, deferred behind same-game Chu and Tenjiku iteration. Once an experiment is selected, record only its direct game prerequisites.
+<!-- SECTION:NOTES:END -->

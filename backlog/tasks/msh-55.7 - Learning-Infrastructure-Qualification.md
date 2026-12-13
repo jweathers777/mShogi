@@ -4,7 +4,7 @@ title: Learning Infrastructure Qualification
 status: Ready
 assignee: []
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-02T19:34:00Z'
+updated_date: '2026-12-13T15:36:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -22,7 +22,7 @@ ordinal: 275000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Before MSH-135 adapts the system to five more games, a fresh reviewer must confirm that the Chess lifecycle is correct, reproducible, efficient and suitable for adaptation.
+Independently verify and close out the Chess learning lifecycle for MSH-55 after the confirmed 64M campaign completes. Review findings provide reusable guidance to other games, which proceed on their own prerequisites.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

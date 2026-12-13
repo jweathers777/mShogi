@@ -338,7 +338,7 @@ completion for both geometries.
 | --- | --- | --- |
 | M0–M3 | Bootstrap; Chess rules kernel and console; search and match baseline with UCI; desktop vertical slice | Done |
 | M4 | All six games with sourced profiles, conformance, mShogi engines, records and desktop integration (MSH-41–46, closure MSH-47) | Done |
-| M5 | Per-game classical engine strength (MSH-48–54), iterative learned evaluation in Chess (MSH-55), per-game opening-knowledge experiment (MSH-104); closure MSH-56 | In progress ([roadmap](m5/strength-roadmap.md)) |
+| M5 | Per-game classical engine strength (MSH-48–54), Chess learned-evaluation lifecycle and campaign closeout (MSH-55), per-game opening-knowledge experiment (MSH-104); closure MSH-56 | In progress ([roadmap](m5/strength-roadmap.md)) |
 | M6 | Required: analysis, accessibility and product polish (MSH-57), release policy and three-platform distribution (MSH-58); closure MSH-60. Optional: policy/value search and learning research (MSH-59) | Not started |
 
 A milestone closes only when its complete promised scope, required task
@@ -426,7 +426,7 @@ platform verification.
 | D-20 | Accepted, 2026-11-02 | Chu profile `mshogi.chu.jcsa2019.v1` (modern JCSA): capture-based movement and finite immediate-threat mate; the responsible side must vary before the fourth repetition; narrow sourced material exhaustion, immediate response and agreement-based draw. No automatic forfeit, automatic draw or quiet-immobility loss. See [decisions](m4/chu/decisions.md). |
 | D-21 | Accepted, 2026-11-04 | Tenjiku offers two immutable whole profiles, Adams 1999 Modern and Muller, chosen at New Game and preserved by records, replay and search. No independent rule toggles or in-place reinterpretation of a game. See [decisions](m4/tenjiku/decisions.md). |
 | D-22 | Deferred direction, 2026-11-05 | Larger historical variants (section 6); nothing approved beyond recording the direction. |
-| D-23 | Accepted, 2026-11-29 | Iterative learned evaluation from mShogi's own engines, Chess first (MSH-55), then the other games (MSH-135); NNUE-style evaluation first, no mandatory architecture; equal-thinking-time strength qualifies a generation; no external training teachers. Transfer (MSH-292) and multi-game pretraining (MSH-293) are research, not closure or release prerequisites. See [program](m5/learned-evaluation.md). |
+| D-23 | Accepted, 2026-11-29. Research order revised 2026-12-13 | Chess (MSH-55) established the learning lifecycle and closes after successful qualification and promotion of the 64M evaluator. The main iterative research program (MSH-135) moves to Chu Shogi, then Tenjiku Shogi, with Dai Dai Shogi and larger variants as future research. NNUE-style evaluation is the initial candidate. Equal-time strength qualifies a generation. Training uses mShogi's own engines. See [program](m5/learned-evaluation.md). |
 
 Deferred questions block only the work that depends on them. A routine choice
 within accepted requirements needs no new approval.

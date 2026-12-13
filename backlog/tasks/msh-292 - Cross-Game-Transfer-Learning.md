@@ -1,14 +1,14 @@
 ---
 id: MSH-292
 title: Cross-Game Transfer Learning
-status: Ready
+status: To Do
 assignee: []
 created_date: '2026-11-29T14:02:00Z'
+updated_date: '2026-12-13T15:38:00Z'
 labels:
   - model:large
   - effort:max
-dependencies:
-  - MSH-135
+dependencies: []
 documentation:
   - docs/m5/learned-evaluation.md
 priority: medium
@@ -18,7 +18,7 @@ ordinal: 276000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-The mShogi games share pieces, movement ideas and strategic themes. A model trained for one game could be a useful starting point for another, which could save data and compute. This research establishes whether transfer gives a measurable benefit; a well-supported negative result is valid. The method is not prescribed. This task is not a prerequisite for MSH-55, MSH-135, M5 closure or a product release, and it is separate from MSH-59. The dependency on MSH-135 can be narrowed later to the completed game-specific subtasks that a comparison needs.
+Test whether a model trained for one mShogi game improves the data efficiency or equal-time strength of another game. Retain independent target-game training as the control. This optional study is deferred behind same-game Chu and Tenjiku iteration. Add the direct game prerequisites when a study is scoped.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -30,3 +30,9 @@ The mShogi games share pieces, movement ideas and strategic themes. A model trai
 - [ ] #5 Substantial campaigns run only with an owner-approved proposal (estimated cost, feasibility, expected benefit, stopping criteria).
 - [ ] #6 Each studied pair has a conclusion supported by the evidence, including negative results. Adoption into the product, if justified, gets a separate task.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Optional research, deferred behind same-game Chu and Tenjiku iteration. Once an experiment is selected, record only its direct source and target game prerequisites.
+<!-- SECTION:NOTES:END -->

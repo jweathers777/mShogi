@@ -3,7 +3,7 @@ id: doc-3
 title: Learned-evaluation handoff after MSH-305
 type: guide
 created_date: '2026-12-10T20:37:00Z'
-updated_date: '2026-12-13T11:36:00Z'
+updated_date: '2026-12-13T11:42:00Z'
 ---
 Status on 2026-12-10, `main` at 0e190a1. Written for an agent that continues
 this work without the chat history, for example ChatGPT with repository
@@ -197,3 +197,5 @@ check jobs.
 ## 6. Open questions for John
 
 John, approve a separate US$6 cap for a 384-pair fresh confirmation of 0b519af7 against frozen F1 at 60+0.6? The measured Stage 4 clock rate projects US$4.07 for the matches. Under doc-2 the formal-approval threshold is at least 51.5% on confirmation. Formal qualification and classical regression still require their own decisions. Further scaling and Shogi S2 require separate approval. John prioritizes qualification before iterative training using the newly qualified supplier. F1 stays bundled. Preserve all 2,294 historically unplayed formal families and the five existing identity flags in doc-2 section 3.
+
+The repaired confirmation bank remains provisional. Its 384 families span 5,737 linked path keys. Zero keys matched the archived classical train/held sets, and the original and repaired Stage 1/2/coupling bank roots and linked paths had zero bidirectional hits on the tested representatives. The 64M/128M and scaling-bank audits cover the documented checks. Before the first confirmation game, complete the all-ply audit of all fitted Stage 1/2 branches, earlier supplier histories, linked siblings, both scaling banks, all screened and reserved roles. For an objective disqualification, keep eligible slots and draw the next eligible same-source family in frozen seeded order, re-audit, and keep its index. Hold until 192 human and 192 legal families pass within the cap. The proposed separate US$6 covers US$4.07 measured matches, US$0.50 audit, US$0.15 replacements and US$1.28 margin. Confirmation score at least 51.5% is required to request formal approval. No confirmation spending or play occurred.

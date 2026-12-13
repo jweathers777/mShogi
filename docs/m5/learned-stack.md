@@ -226,8 +226,10 @@ processes on separate physical CPU slots.
 
 - `speed` measures fixed-work node rates on one thread. Chess measures
   classical, F1, A1, A2 and A2 with King buckets. Standard Shogi measures
-  classical, A0, A1 and A2 on nine frozen roots. The architecture probes use
-  random weights;
+  classical, A0, A1 and A2 on nine frozen roots. Chu measures the opening,
+  middlegame, compound and sparse roots. Pass the same exported weights to
+  each platform when comparing machines. A fresh lightweight process measures
+  native peak RSS so the trainer's allocations do not affect it.
 - `generate`: one shard for each task; set `dataset`, `openings` (`key` and
   `sha256` under the store), `first_game`, `games_per_task`, `nodes`,
   `random_plies`, `seed` and `model` (a bundled model ID, or null for

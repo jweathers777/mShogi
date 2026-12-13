@@ -92,7 +92,7 @@ class ChuRecovery(unittest.TestCase):
         cfg = dict(
             name='toy',
             config=dict(width=4, threads=1, batch_size=2, fixed_updates=3, feature_map=chu.PIECE_SQUARE),
-            **refs
+            **refs,
         )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -191,3 +191,21 @@ class ChuReporting(unittest.TestCase):
         runs['half'].pop()
         with self.assertRaisesRegex(ValueError, 'missing'):
             screen_report(runs, families)
+
+    def test_native_rss_distinguishes_small_and_large_processes(self):
+        import json
+        import os
+        import subprocess
+        import sys
+        from tools.learning import probe_rss
+
+        if not hasattr(os, 'wait4'):
+            self.skipTest('the Chu throughput machines use POSIX resource accounting')
+        sizes = []
+        for mib in (0, 32):
+            program = f"buffer = bytearray({mib} * 1024**2)\nfor i in range(0, len(buffer), 4096): buffer[i] = 1\nprint('{{}}')"
+            out = subprocess.check_output(
+                [sys.executable, probe_rss.__file__, sys.executable, '-S', '-c', program]
+            )
+            sizes.append(json.loads(out)['peak_rss_kib'])
+        self.assertGreater(sizes[1] - sizes[0], 16 * 1024)

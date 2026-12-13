@@ -93,18 +93,10 @@ def speed(store, cfg, work, index):
     for repeat in range(cfg['repeats']):
         command = [str(ENGINES / 'learned_speed'), *([f'--{variant}'] if variant != 'chess' else []), str(cfg['nodes'])]
         if variant == 'chu':
-            # A separate process gives each evaluator its own memory high-water mark.
+            launcher = [sys.executable, str(Path(__file__).with_name('probe_rss.py'))]
             for name, path in names.items():
-                with (work / 'speed.json').open('w+') as output:
-                    with subprocess.Popen(command + [path], stdout=output) as child:
-                        _, status, usage = os.wait4(child.pid, 0)
-                        child.returncode = os.waitstatus_to_exitcode(status)
-                        if child.returncode:
-                            raise subprocess.CalledProcessError(child.returncode, child.args)
-                    output.seek(0)
-                    row = json.load(output)
-                peak = usage.ru_maxrss // 1024 if sys.platform == 'darwin' else usage.ru_maxrss
-                rows.append(dict(row, name=name, repeat=repeat, peak_rss_kib=peak))
+                output = subprocess.check_output(launcher + command + [path], text=True)
+                rows.append(dict(json.loads(output), name=name, repeat=repeat))
             continue
         out = subprocess.run(command + list(names.values()), check=True, capture_output=True, text=True).stdout
         for name, line in zip(names, out.splitlines(), strict=True):
@@ -145,7 +137,7 @@ def generate(store, cfg, work, index):
 
 
 def native_parity(data, model_dir, engine):
-    """Check each export in the production Chess shell, above the fallback."""
+    """Compare Python integer export scores with the native evaluator for the selected game."""
     identity = digest(data)
     shape, profile, feature_map, _ = template.decode(data)
     model_dir.mkdir(exist_ok=True)

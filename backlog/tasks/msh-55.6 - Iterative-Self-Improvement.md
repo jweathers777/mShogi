@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T22:30:00Z'
+updated_date: '2026-12-13T22:31:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -511,6 +511,8 @@ msh556-rg1-pairs-1 completed 384/384 pairs. Both executable hashes, runner, time
 Classical regression at 60+0.6, confirmed 64M 0b519af7 vs the frozen classical binary e8b0a16d: W/D/L [497, 183, 88], 384/384 color pairs, 76.63%, stratified paired 95% interval [74.41%, 78.84%], +206.3 Elo (human 77.08%, legal 76.17%). The prespecified upper-bound rule returned measured. The durable reducer gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/clocks/msh556-regression-64m.json (bb45fb1ddeb825df6b3b49b0c081c6383696a56d32eea52e4ebd5ff45402d094) replayed from the saved games. The 16 earlier decisions also replayed. Previous confirmation, the registry generations and 128M lineage remain retrievable. Classical regression used US$4.4816 of US$6; active US$0. The separately approved US$0.75 formal bank audit is next. Handoff on codex/msh-55.6-qualification-prep: verify formal reserve evidence before requesting approval for any formal game.
 
 Build the formal audit worker only. Regression completed and the fixed clear-regression rule permits the approved identity audit. Use the pinned regression base. The last three default Cloud Builds cost under US$0.02 each. The new image must verify the installed audit and the existing frozen runtime. No formal games or registration in this unit. At 2026-12-13T22:30 UTC, individual spend regression US$4.4816/6, formal audit US$0.0000/0.75. Active accrued US$0.0000. Next formal allowance US$0.05, forecast for this unit US$0.64. Cumulative Chess US$69.1974, combined US$71.7388. Handoff on codex/msh-55.6-qualification-prep: verify pinned image and submit only the bank audit.
+
+One Iowa C3-8 at US$0.4214/hour. The prior 128M identity audit on this machine cost US$0.0924. Reuse the complete verified original, extension, Bank A, Bank B and first-iteration supplemental pools and the original March and leaf pool. Extend the packed and historical scans; restore typed observations under historical aliases and inspect linked families and all opening plies in both directions. No search match, training or formal position play. Limit the task to 80 minutes (US$0.562), with room for VM provisioning, deletion and image build under US$0.75. Publish the exact 750 legal, 375 human and 375 book bank only if all three quotas pass. At 2026-12-13T22:31 UTC, individual spend regression US$4.4816/6, formal audit US$0.0102/0.75. Active accrued US$0.0000. Next formal allowance US$0.62, forecast for this unit US$0.63. Cumulative Chess US$69.2076, combined US$71.7490. Handoff on codex/msh-55.6-qualification-prep: verify all original indices, source order, runtime and proposal before requesting approval.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

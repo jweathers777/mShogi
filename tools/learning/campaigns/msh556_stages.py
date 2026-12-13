@@ -430,6 +430,19 @@ def dataset_audit(store, cfg, work, index):
     operations.single(cfg)
     protected = protected_inputs(store, cfg.get('reservation'))
     historical = historical_held_inputs()
+    extra = np.empty(0, dtype='V32')
+    stage3 = np.empty(0, dtype='V32')
+    previous = objects.fetch(store, cfg['nested_prefix']) if 'nested_prefix' in cfg else None
+    if 'additional_protection' in cfg:
+        protection = objects.fetch(store, cfg['additional_protection'])
+        def packed(ref):
+            raw = store.get(ref['key'])
+            if digest(raw) != ref['sha256']:
+                raise ValueError('additional protected input digest mismatch')
+            return np.frombuffer(raw, dtype='V32')
+        extra, stage3 = (packed(protection[name]) for name in ('all_paths', 'stage3_paths'))
+    retrospective = {}
+    prior_path_hits = added_path_removed = stage3_prior_hits = 0
     historical_removed = current_removed = 0
     used, parts, headers, refs = 0, [], [], []
     unit = 'nodes' if 'nodes' in cfg else 'positions'
@@ -449,13 +462,35 @@ def dataset_audit(store, cfg, work, index):
         historical_removed += int(earlier.sum())
         current_removed += int(current.sum())
         overlap = current | earlier
+        extra_removed = 0
+        if len(extra):
+            matches = np.isin(keys, extra) & ~overlap
+            # Preserve the frozen carry. Count retrospective hits separately
+            # and apply the expanded all-ply exclusions to every added row.
+            prior_count = max(0, previous['prefix'] - used)
+            remaining = np.flatnonzero(~overlap)
+            boundary = (int(remaining[prior_count - 1]) + 1
+                        if 0 < prior_count <= len(remaining) else len(records) if prior_count else 0)
+            prior_path_hits += int(matches[:boundary].sum())
+            for i in np.flatnonzero(matches[:boundary]):
+                identity = keys[i].tobytes().hex()
+                retrospective.setdefault(identity, []).append(dict(
+                    index=used + int(np.searchsorted(remaining, i)), line=int(records['line'][i]),
+                    game=int(records['game'][i]), ply=int(records['ply'][i])))
+            if matches[:boundary].any():
+                stage3_prior_hits += int(np.isin(keys[:boundary][matches[:boundary]], stage3).sum())
+            matches[:boundary] = False
+            extra_removed = int(matches.sum())
+            added_path_removed += extra_removed
+            overlap |= matches
         if overlap.any():
             records = records[~overlap]
             header = dict(header, positions=len(records), counts=dict(header['counts']))
             header['counts']['reserved_inputs_removed'] = int(overlap.sum())
             meta = encode(header)
             raw = struct.pack('<8sII', shards.MAGIC, shards.VERSION, len(meta)) + meta + records.tobytes()
-            key = key.replace('datasets/', 'datasets/reservation-filtered-v2/', 1)
+            subdir = 'stage4-filtered' if extra_removed else 'reservation-filtered-v2'
+            key = key.replace('datasets/', f'datasets/{subdir}/', 1)
             assets.put(store, key, raw)
         refs.append(dict(key=key, sha256=digest(raw)))
         total_before += len(overlap)
@@ -482,15 +517,30 @@ def dataset_audit(store, cfg, work, index):
                   prefix=used, source_shards=cfg['shards'][:len(refs)],
                   historical_held_inputs=len(historical), historical_inputs_removed=historical_removed,
                   current_inputs_removed=current_removed, prefix_sha256=digest(records))
-    if 'nested_prefix' in cfg:
-        previous = objects.fetch(store, cfg['nested_prefix'])
+    if previous:
         n = previous['prefix']
-        if (n >= used or refs[:len(previous['shards'])] != previous['shards']
+        if (n >= used or refs[:len(previous['shards']) - 1] != previous['shards'][:-1]
                 or cfg['shards'][:len(previous['source_shards'])] != previous['source_shards']
                 or digest(records[:n]) != previous['prefix_sha256']):
             raise ValueError('the larger corpus does not reproduce the smaller eligible prefix')
         result['nested_prefix'] = dict(manifest=cfg['nested_prefix'], positions=n,
                                        sha256=previous['prefix_sha256'], added=used - n)
+    if len(extra):
+        if stage3_prior_hits:
+            raise ValueError('the 64M carry contains a Stage 3 development path')
+        membership = objects.fetch(store, protection['membership'])
+        keys = set(retrospective)
+        affected = {family: sorted(keys.intersection(path)) for family, path in membership['paths'].items()
+                    if not keys.isdisjoint(path)}
+        role_rows = {name: [dict(row, index=i, keys=affected[row['family']]) for i, row in enumerate(rows)
+                            if row['family'] in affected] for name, rows in membership['roles'].items()}
+        prior_matches = objects.save(store, 'datasets/stage4-retrospective-paths.json.gz', dict(
+            prefix=previous['prefix'], rows=retrospective, roles_affected=role_rows,
+            membership=protection['membership']))
+        result['additional_protection'] = dict(manifest=cfg['additional_protection'],
+            prior_prefix_path_matches=prior_path_hits, prior_stage3_path_matches=stage3_prior_hits,
+            retrospective=prior_matches,
+            additional_rows_removed=added_path_removed)
     if measure_work:
         result['work'] = dict(nodes=nodes, searches=searches, end_game=end_game,
                               budget_unit=unit, budget=cfg[unit], retained_per_search=used / searches)
@@ -654,12 +704,21 @@ def dataset_overlap(store, cfg, work, index):
                              intersections=counts))
 
 
-def register_candidates(store, cfg, work, index):
-    """Register each selected epoch and its corpus before the common screen."""
+def register_model(work, key, data, ancestry, selection, origin):
     from tools.learning import lifecycle
     import mshogi_learning as native
-    operations.single(cfg)
     remote = lifecycle.store()
+    model, export = lifecycle.save_model(work, data, ancestry, selection, remote)
+    record = dict(status='candidate', engine_revision=native.REVISION, parent_generation=msh555.F1,
+                  candidate_generation=None, model=dict(sha256=model, export_id=export),
+                  datasets=ancestry['datasets'], settings=origin, match=None)
+    generation = lifecycle.save_generation(work, record, remote=remote)
+    return dict(key=key, model=model, export=export, generation=generation)
+
+
+def register_candidates(store, cfg, work, index):
+    """Register each selected epoch and its corpus before the common screen."""
+    operations.single(cfg)
     players = {}
     for name, run in cfg['fits'].items():
         settings = objects.fetch(store, run['settings'])
@@ -684,14 +743,9 @@ def register_candidates(store, cfg, work, index):
         data = store.get(key)
         if not selected['model'].endswith(f'-{digest(data)}.nnue'):
             raise ValueError(f'{name} export differs from the selected epoch')
-        model, export = lifecycle.save_model(work, data, ancestry, selection, remote)
         origin = dict(source=STORE, training=run['settings'], stage=cfg['stage'], shape=name,
                       initialize_from=settings['config'].get('initialize_from'))
-        record = dict(status='candidate', engine_revision=native.REVISION, parent_generation=msh555.F1,
-                      candidate_generation=None, model=dict(sha256=model, export_id=export),
-                      datasets=datasets, settings=origin, match=None)
-        generation = lifecycle.save_generation(work, record, remote=remote)
-        players[name] = dict(key=key, model=model, export=export, generation=generation)
+        players[name] = register_model(work, key, data, ancestry, selection, origin)
     return objects.save(store, f"candidates/{cfg['stage']}.json", players)
 
 

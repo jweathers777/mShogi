@@ -71,36 +71,43 @@ def training_path_matches(store, datasets, packed, work):
     return hits, counts
 
 
-def reserve(store, cfg, work, index):
-    """Check all candidate plies against protected identities and the fitted prefixes."""
-    import numpy as np
-    from tools.learning import shards
-    operations.single(cfg)
+def opening_history(store, additional_banks=()):
+    """Link the complete historical opening catalogs and candidate pool."""
     previous, prior, original, formal, formal_keys, candidates, blocked = stages.opening_pool()
     blocked.update(key.hex() for key in stages.historical_held_inputs())
     blocked.update(earlier_study_keys(previous))
     prior_rows = list(formal)
+    held_roles = {'formal': formal}
+
+    def add(name, rows, held=True):
+        prior_rows.extend(rows)
+        if held:
+            held_roles[name] = rows
+
     for name in ('starts', 'qualification', 'development', 'exposed', 'performance'):
-        prior_rows.extend(original[name])
-    # These later bootstrap banks predate the first self-improvement catalog.
-    # Their roots are in the exposure ledger; replay their intermediate plies
-    # too, for the reverse check against new roots and eight-ply prefixes.
+        add('bootstrap/' + name, original[name], held=name != 'starts')
     bootstrap = GCSStore(msh555.STORE)
     for name in ('convergence-v1/fresh-openings-v2.json.gz', 'pv-ranking-v1/verified/bank-b.json.gz'):
-        prior_rows.extend(objects.get(bootstrap, name)['development'])
-    prior_rows.extend(objects.get(bootstrap, 'convergence-v1/move-panel.json'))
+        add(name + '/development', objects.get(bootstrap, name)['development'])
+    add('convergence-v1/move-panel', objects.get(bootstrap, 'convergence-v1/move-panel.json'))
     diagnostic = objects.get(bootstrap, 'pv-ranking-v1/verified/reservation.json')['panel']
-    prior_rows.extend(objects.fetch(bootstrap, diagnostic))
+    add('pv-ranking-v1/panel', objects.fetch(bootstrap, diagnostic))
     first = GCSStore(msh556.STORE)
     earlier = objects.fetch(first, prior['previous'])
-    for ref in [earlier['cohort'], *earlier['banks'].values()]:
-        prior_rows.extend(objects.fetch(first, ref))
+    cohort = objects.fetch(first, earlier['cohort'])
+    add('first/cohort', cohort, held=False)
+    held_roles['first/cohort-validation'] = [r for r in cohort if r['role'] == 'validation']
+    for name, ref in earlier['banks'].items():
+        add('first/' + name, objects.fetch(first, ref))
     for name in msh556_leaves.EXPOSURE:
         if name.startswith('banks/'):
-            prior_rows.extend(objects.get(previous, name))
+            add('leaves/' + name, objects.get(previous, name),
+                held=name not in ('banks/fresh.json.gz', 'banks/retained.json.gz'))
     for reservation in ('reservation.json', 'reservation-v2.json'):
-        for ref in objects.get(store, reservation)['banks'].values():
-            prior_rows.extend(objects.fetch(store, ref))
+        for name, ref in objects.get(store, reservation)['banks'].items():
+            add(reservation + '/' + name, objects.fetch(store, ref), held=name != 'selfplay')
+    for ref in additional_banks:
+        add(ref['key'], objects.fetch(store, ref))
     # Preserve stored identities as well as the current linked family. A new
     # root must also avoid transpositions at intermediate plies of an old line.
     blocked.update(row[k] for row in prior_rows for k in ('family', 'root', 'prefix') if row.get(k))
@@ -108,6 +115,24 @@ def reserve(store, cfg, work, index):
     families.link(prior_rows, candidates)
     blocked.update(row[k] for row in prior_rows for k in ('family', 'root', 'prefix'))
     blocked.update(formal_keys)
+    # Include every pool member linked to an earlier bank, not only the
+    # chosen row. A transposition through a sibling also exposes that family.
+    if additional_banks:
+        prior_families = {r['family'] for r in prior_rows}
+        siblings = [r for r in candidates if r['family'] in prior_families]
+        prior_rows.extend(siblings)
+        blocked.update(r[k] for r in siblings for k in ('family', 'root', 'prefix'))
+    return prior_rows, candidates, blocked, held_roles
+
+
+def reserve(store, cfg, work, index):
+    """Check all candidate plies against protected identities and the fitted prefixes."""
+    import numpy as np
+    from tools.learning import shards
+    operations.single(cfg)
+    name = cfg.get('bank_name', 'stage3')
+    per_source = cfg.get('families_per_source', 128)
+    prior_rows, candidates, blocked, held_roles = opening_history(store, cfg.get('prior_banks', []))
     prior_paths = {generate.input_key(inputs).hex()
                    for _, positions in stages.path_inputs(prior_rows) for inputs in positions}
     exposed = blocked | prior_paths
@@ -145,18 +170,18 @@ def reserve(store, cfg, work, index):
         used_roots.update(roots[family])
         return True
 
-    rows = families.reserve(candidates, excluded, {'stage3': 128}, ('human', 'legal'),
-                            lambda r: objects.rank(stages.SEED, r['id']), eligible)['stage3']
-    assert [r['source'] for r in rows] == ['human', 'legal'] * 128
-    if (len({r['family'] for r in rows}) != 256 or not used_roots.isdisjoint(exposed)
+    rows = families.reserve(candidates, excluded, {name: per_source}, ('human', 'legal'),
+                            lambda r: objects.rank(stages.SEED, r['id']), eligible)[name]
+    assert [r['source'] for r in rows] == ['human', 'legal'] * per_source
+    if (len({r['family'] for r in rows}) != 2 * per_source or not used_roots.isdisjoint(exposed)
             or not used_paths.isdisjoint(blocked | training_keys)):
-        raise ValueError('stage 3 opening identity overlap')
-    bank = objects.save(store, 'banks/stage3.json.gz', rows)
-    return objects.save(store, 'banks/stage3-audit.json', dict(
+        raise ValueError(f'{name} opening identity overlap')
+    bank = objects.save(store, f'banks/{name}.json.gz', rows)
+    return objects.save(store, f'banks/{name}-audit.json', dict(
         bank=bank, datasets=cfg['datasets'], training_audits=counts, prior_path_keys=len(prior_paths),
         prior_identities=len(blocked), prior_stage_catalogs=['reservation.json', 'reservation-v2.json'],
-        formal_catalog_entries=len(formal), historical_and_training_matches=0,
-        selected_families=256, human=128, legal=128, seed=stages.SEED,
+        formal_catalog_entries=len(held_roles['formal']), historical_and_training_matches=0,
+        selected_families=2 * per_source, human=per_source, legal=per_source, seed=stages.SEED,
         selected_plies=sum(len(r['moves']) for r in rows), selected_family_path_identities=len(used_paths),
         selected_family_roots_and_prefixes=len(used_roots)))
 
@@ -166,6 +191,15 @@ def gate_evidence(state):
     if not state['finished']:
         raise ValueError('the stage 3 screen is still in progress')
     carry, scale = (state['tables'][name] for name in ('carry', 'scale'))
+    result = paired_evidence(carry, scale)
+    difference = result['difference_elo']
+    result['meets_stage4_condition'] = (difference is not None and difference >= 15
+                                        and result['gain']['interval'][0] > 0)
+    return result
+
+
+def paired_evidence(carry, scale):
+    """Source-balanced estimates and covariance-aware Elo difference on shared families."""
     gain_rows, common_carry, common_scale = [], [], []
     for a, b in zip(carry, scale, strict=True):
         if (a['family'], a['opening'], a['i'], estimate.source(a)) != (
@@ -200,8 +234,7 @@ def gate_evidence(state):
         half = estimate.Z95 * estimate.stratified(contrasts, sources, balanced=False)['se']
         interval = [delta_elo - half, delta_elo + half]
     return dict(pairs_per_arm=len(carry), common=len(gain_rows), sources=by_source, gain=gain,
-                arms=arms, difference_elo=delta_elo, paired_elo_interval=interval,
-                meets_stage4_condition=(delta_elo is not None and delta_elo >= 15 and gain['interval'][0] > 0))
+                arms=arms, difference_elo=delta_elo, paired_elo_interval=interval)
 
 
 def gate_two(store, cfg, work, index):

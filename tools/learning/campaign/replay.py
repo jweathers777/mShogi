@@ -10,7 +10,8 @@ stored object (`key`, optional `sha256`) and a `kind`:
 - `formal-counts`: an SPRT result that keeps only its pentanomial counts;
 - `screen`: one round of the adaptive screen with its pair rows;
 - `rank`: an equal-time development ranking that keeps its paired
-  differences and node rates.
+  differences and node rates;
+- `fixed-comparison`: a fixed set of paired contrasts from its original blocks.
 
 `python -m tools.learning.campaign.replay CAMPAIGN...` prints one line per
 decision and fails on the first difference. It reads the campaign stores only.
@@ -91,8 +92,15 @@ def screen_round(campaign, entry, stored):
     return derived['leader']
 
 
+def fixed_comparison(campaign, entry, stored):
+    store = GCSStore(campaign.STORE)
+    derived = campaign.fixed_evidence([objects.fetch(store, ref) for ref in stored['blocks']])
+    expect(stored, derived, derived.keys(), entry['key'])
+    return derived['confirmation_candidate']
+
+
 KINDS = {'clock': clock_decision, 'screen': screen_round, 'formal': formal_decision, 'formal-counts': formal_counts,
-         'rank': rank}
+         'rank': rank, 'fixed-comparison': fixed_comparison}
 
 
 def run(campaign):

@@ -157,6 +157,17 @@ checks that the two sets have distinct families and model inputs. Each epoch wri
 records the history, the selected epoch (lowest validation loss), throughput
 and dataset statistics. Loss describes; strength decides.
 
+The [fixed-work Chess comparison](../../tools/learning/campaigns/msh556_stage4.py)
+exports a declared optimizer update within its epoch and retains the end of
+epoch 32. The decay horizon is fixed in optimizer steps. After that horizon
+the final learning rate stays constant. A saved cursor, Adam state and
+seed-derived epoch permutation reproduce the next minibatch on resume.
+The one-epoch memory preflight supplies the first checkpoint of the same
+trajectory. Each epoch and the matched update have a digest-bound checkpoint
+in the campaign store. Use its step reference when resuming an interrupted job.
+The curves record examples seen, including partial last batches, and evaluate
+the exported models on one held-line panel shared by both corpus sizes.
+
 `initialize_from` starts from an export with the same feature map and the
 same or a smaller size. Extra lanes get zero head weights, buckets copy the
 source, and a new bypass starts at zero. A source outside the new model's
@@ -287,6 +298,11 @@ current packed training prefixes, formal identities and prior reserved roots.
 It also checks each candidate root and eight-ply prefix against intermediate
 positions of earlier openings. The corresponding data audit verifies the
 ordered packed bytes of the earlier eligible prefix before the larger fit.
+Stage 4 also reserves all 192 families in `banks/stage4.json.gz`. Future
+opening and training audits must include both scaling banks. Its fixed
+comparison plays three predetermined exports against F1 on the same families
+in three blocks. Replay the final result to reproduce the primary and both
+attribution contrasts from those stored blocks.
 
 ### Play and decide
 
@@ -328,13 +344,14 @@ can be retried only when the review shows that no game began.
 
 ```sh
 uv run --project tools/learning --no-sync python -m tools.learning.campaign.replay \
-  msh555 msh556 msh556_leaves msh556_stages msh556_stage3
+  msh555 msh556 msh556_leaves msh556_stages msh556_stage3 msh556_stage4
 ```
 
 The replay reads durable stored objects only. It re-derives the MSH-55.5
 development rankings and the formal result that qualified F1 (from its
 pentanomial counts), the clocked blocks and formal results of the first
 two MSH-55.6 campaigns, and the score-scale probes and adaptive screen
-rounds of the stages campaign. Clock and screen decisions retain the
-individual pair rows. A difference between the stored and recalculated
+rounds of the stages campaign. It also reproduces the three Stage 4
+contrasts from the same 192 families in the three fixed blocks. The clock
+and screen decisions retain the individual pair rows. A difference between the stored and recalculated
 decision fails the replay. Offline move panels and training losses remain diagnostics.

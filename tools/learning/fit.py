@@ -55,15 +55,30 @@ def held_out(games, modulus):
     return (z ^ (z >> np.uint64(31))) % np.uint64(modulus) == 0
 
 
-def split(records, modulus, unit='game'):
+def split(records, modulus, unit='game', expected_held=None):
     """Training and validation records. Training drops every position that
     also occurs in a validation game, so that repeated games cannot leak."""
-    validation = held_out(records[unit], modulus)
-    train, valid = records[~validation], records[validation]
-    if not len(valid) or not len(train):
+    # Keep packed-board lookups bounded on corpora larger than 100M rows.
+    # A sorted validation key table also preserves the original training order.
+    size = 65536
+    held = np.empty(len(records), dtype=bool)
+    for start in range(0, len(records), size):
+        held[start:start + size] = held_out(records[unit][start:start + size], modulus)
+    valid = records[held]
+    if not len(valid) or len(valid) == len(records):
         raise ValueError('the dataset is too small for a validation split')
-    keep = ~np.isin(shards.keys(train), np.unique(shards.keys(valid)))
-    return train[keep], valid, int((~keep).sum())
+    valid_keys = np.unique(shards.keys(valid))
+    if expected_held is not None and not np.isin(shards.keys(expected_held), valid_keys).all():
+        raise ValueError('common panel contains a board outside the held set')
+    keep = ~held
+    for start in range(0, len(records), size):
+        keys = shards.keys(records[start:start + size])
+        indices = np.searchsorted(valid_keys, keys)
+        hits = valid_keys[np.minimum(indices, len(valid_keys) - 1)] == keys
+        keep[start:start + size] &= ~hits
+    train = records[keep]
+    return train, valid, len(records) - len(train) - len(valid)
+
 
 
 def tensors(records, config):
@@ -136,7 +151,19 @@ def initialize(model, data):
                         / template.BYPASS_SCALE)
 
 
-def fit(raw, out, resume=False):
+def learning_rate(config, completed, horizon):
+    if completed >= horizon:
+        return config['final_learning_rate']
+    decay = math.log(config['final_learning_rate'] / config['learning_rate'])
+    return config['learning_rate'] * math.exp(decay * (completed / horizon))
+
+
+def fit(raw, out, resume=False, *, trajectory=None, checkpoint=None, stop_epoch=None, audited_data=None, held_panel=None):
+    """Optionally export a declared update and the last epoch on a fixed LR horizon.
+
+    A checkpoint callback can persist the atomic model, Adam state and exact
+    cursor. An epoch preflight uses the same trajectory and checkpoint format.
+    """
     started_fit = time.monotonic()
     config = configuration(raw)
     out = Path(out)
@@ -161,7 +188,7 @@ def fit(raw, out, resume=False):
             raise ValueError('training and validation share an input')
         train, dropped = records, 0
     else:
-        train, valid, dropped = split(records, config['validation_modulus'], config['validation_unit'])
+        train, valid, dropped = split(records, config['validation_modulus'], config['validation_unit'], held_panel)
     # Worker paths are temporary. Ordered contents identify the same inputs on resume.
     settings = {k: v for k, v in config.items() if k not in ('shards', 'validation_shards')}
     if settings['initialize_from']:
@@ -185,8 +212,19 @@ def fit(raw, out, resume=False):
     optimizer = torch.optim.Adam(model.parameters(), lr=config['learning_rate'])
     steps_per_epoch = math.ceil(len(train) / config['batch_size'])
     total = steps_per_epoch * config['epochs']
-    decay = math.log(config['final_learning_rate'] / config['learning_rate'])
-    state = dict(epoch=0, history=[])
+    horizon, milestone = total, None
+    if trajectory is not None:
+        horizon, milestone = trajectory['decay_updates'], trajectory['matched_update']
+        if not (horizon > 0 and 0 < milestone < total):
+            raise ValueError('invalid decay horizon or matched update')
+        spec['trajectory'] = dict(trajectory)
+    if stop_epoch is not None and not 1 <= stop_epoch <= config['epochs']:
+        raise ValueError('invalid stopping epoch')
+    if audited_data is not None:
+        if audited_data['positions'] != len(records):
+            raise ValueError('audited dataset size differs')
+        del records
+    state = dict(epoch=0, cursor=0, epoch_seconds=0.0, history=[], matched=None)
     latest = out / 'latest.pt'
     if resume and latest.exists():
         saved = torch.load(latest, weights_only=False)
@@ -197,42 +235,76 @@ def fit(raw, out, resume=False):
         state = saved['state']
     elif latest.exists():
         raise ValueError('output already has a checkpoint; pass --resume')
-    if state['epoch'] == 0:
-        state['history'].append(dict(epoch=0, validation_loss=validate(model, valid, config, device)))
-    while state['epoch'] < config['epochs']:
+
+    def record(label, epoch, updates, examples):
+        model.eval()
+        entry = dict(epoch=epoch, updates=updates, examples_seen=examples,
+                     validation_loss=validate(model, valid, config, device))
+        if updates or trajectory is not None:
+            weights = template.export(model.cpu())
+            model.to(device)
+            name = f'{label}-{digest(weights)}.nnue'
+            (out / name).write_bytes(weights)
+            entry['model'] = name
+        entry['elapsed_seconds'] = previous_elapsed + time.monotonic() - started_fit
+        return entry
+
+    def persist(entry):
+        torch.save(dict(spec=spec, model=model.state_dict(), optimizer=optimizer.state_dict(),
+                        state=state), out / 'latest.tmp')
+        (out / 'latest.tmp').replace(latest)
+        if checkpoint:
+            checkpoint(out, entry)
+
+    previous_elapsed = max(state['history'][-1].get('elapsed_seconds', 0) if state['history'] else 0,
+                           (state['matched'] or {}).get('elapsed_seconds', 0))
+    if not state['history']:
+        initial = record('epoch-000', 0, 0, 0)
+        state['history'].append(initial)
+        if trajectory is not None:
+            persist(initial)
+    while state['epoch'] < (stop_epoch or config['epochs']):
         epoch = state['epoch']
         order = np.random.default_rng([config['seed'], epoch]).permutation(len(train))
-        started, seen = time.monotonic(), 0
+        started = time.monotonic()
         model.train()
-        for step in range(steps_per_epoch):
-            fraction = (epoch * steps_per_epoch + step) / total
+        for step in range(state['cursor'], steps_per_epoch):
+            before = epoch * steps_per_epoch + step
             for group in optimizer.param_groups:
-                group['lr'] = config['learning_rate'] * math.exp(decay * fraction)
+                group['lr'] = learning_rate(config, before, horizon)
             batch = tensors(train[np.sort(order[step * config['batch_size']:
                                                  (step + 1) * config['batch_size']])], config)
             optimizer.zero_grad(set_to_none=True)
             loss(model, batch, config, device).mean().backward()
             optimizer.step()
             model.constrain()
-            seen += len(batch[2])
-        seconds = time.monotonic() - started
-        model.eval()
-        state['epoch'] += 1
-        data = template.export(model.cpu())
-        model.to(device)
-        name = f'epoch-{state["epoch"]:03d}-{digest(data)}.nnue'
-        (out / name).write_bytes(data)
-        state['history'].append(dict(epoch=state['epoch'], model=name, seconds=seconds,
-                                     samples_per_second=seen / seconds,
-                                     validation_loss=validate(model, valid, config, device),
-                                     elapsed_seconds=time.monotonic() - started_fit))
-        torch.save(dict(spec=spec, model=model.state_dict(), optimizer=optimizer.state_dict(),
-                        state=state), out / 'latest.tmp')
-        (out / 'latest.tmp').replace(latest)
-        print(json.dumps(state['history'][-1]), flush=True)
-    best = min(state['history'][1:], key=lambda h: h['validation_loss'])
-    report = dict(spec=spec, history=state['history'], selected=best,
-                  data=shards.statistics(records, headers))
+            if before + 1 == milestone and step + 1 < steps_per_epoch:
+                state['cursor'] = step + 1
+                state['epoch_seconds'] += time.monotonic() - started
+                seen = epoch * len(train) + state['cursor'] * config['batch_size']
+                entry = record(f'update-{milestone:09}', epoch, milestone, seen)
+                state['matched'] = entry
+                persist(entry)
+                print(json.dumps(entry), flush=True)
+                model.train()
+                started = time.monotonic()
+        seconds = state['epoch_seconds'] + time.monotonic() - started
+        state.update(epoch=epoch + 1, cursor=0, epoch_seconds=0.0)
+        updates = state['epoch'] * steps_per_epoch
+        entry = record(f'epoch-{state["epoch"]:03}', state['epoch'], updates,
+                       state['epoch'] * len(train))
+        entry.update(seconds=seconds, samples_per_second=len(train) / seconds)
+        if updates == milestone:
+            state['matched'] = entry
+        state['history'].append(entry)
+        persist(entry)
+        print(json.dumps(entry), flush=True)
+    selected = (state['history'][-1] if trajectory is not None else
+                min(state['history'][1:], key=lambda h: h['validation_loss']))
+    data = audited_data if audited_data is not None else shards.statistics(records, headers)
+    report = dict(spec=spec, history=state['history'], selected=selected, data=data)
+    if trajectory is not None:
+        report.update(matched=state['matched'], complete=state['epoch'] == config['epochs'])
     (out / 'fit.json').write_text(json.dumps(report, indent=1))
     return report
 

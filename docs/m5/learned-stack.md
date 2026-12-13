@@ -1,7 +1,7 @@
 # Generic learned-evaluation stack
 
 One sparse network, one self-play generator and one trainer for every game.
-Chess and Standard Shogi use the stack. Other games add a feature map, a packed record and
+Chess, Standard Shogi and Chu Shogi use the stack. Other games add a feature map, a packed record and
 a generator module. The campaign that uses the stack is in
 [doc-2](../../backlog/docs/learning/doc-2%20-%20Learned-evaluation-campaign-proposal-after-MSH-55.6.md).
 
@@ -81,6 +81,23 @@ Captures, drops, promotions, and their reversals update both perspectives
 and the phase. The initial game selects bucket zero.
 The native USI player accepts a model by its SHA-256. [USI options](../m4/usi.md)
 
+### Chu Shogi feature map
+
+`mshogi.chu.origin-protection-11808.v1` uses one royal bucket. A row is
+`(41 × relative_owner + identity) × 144 + relative_square`. Square zero is
+file 12 on rank 1. Gote rotates the board by 180 degrees. Identities 0–20
+follow the 21 original kinds in the [Chu profile](../m4/chu/profile.md).
+Identities 21–38 follow the same order for promoted originals, skipping King,
+Lion and Free King. Identities 39 and 40 are a protected original Lion and a
+protected promoted Kirin. Each occupied square supplies one row for each
+perspective. The initial board has 92 pieces. With multiple output buckets,
+the head uses board occupancy, including both King and Prince.
+
+The search position installs a verified model at the root. When a complete
+action succeeds, its reversal record identifies the old mover, both captured
+pieces and the previous Lion rights. The evaluator updates the affected
+squares after admission. Unmake applies the reverse updates.
+
 ## Self-play generator
 
 `cargo run --release -p mshogi-search --example selfplay -- OPENINGS.jsonl OUT.shard --games FIRST..END --nodes N [--random-plies R] [--seed S] [--max-plies P] [--threads T] [--model FILE.nnue] [--histories FILE.jsonl]`
@@ -136,6 +153,19 @@ result, score, ply, opening line, and game number in the Chess field widths.
 The worker retains quiet drops as well as quiet board moves. Rules-owned
 game conclusions supply the labels.
 
+Chu generation takes `--game chu` and a JSON-lines catalog of canonical Chu
+records in the `record` field. Generate standard-root, eight-ply histories
+with `selfplay --chu-openings COUNT SEED`. The 160-byte packed record holds
+144 byte-sized board codes, the mover and result as bytes, a signed
+little-endian 32-bit search score, a 16-bit ply, and 32-bit opening and game
+indexes. Empty squares are zero. Occupied squares store
+`1 + 41 × owner + identity` with the identities above. The history sidecar
+keeps the complete canonical record, nodes, completed depth and score for
+each search, including unfinished games. To verify a shard, replay the
+record and compare each retained row's mover-relative input, ply, score and
+native outcome. The producer excludes depth-zero scores, captures on either
+leg, promotion, all-royals threats and unfinished games.
+
 ## Trainer
 
 `python -m tools.learning.fit CONFIG.json OUT_DIR [--resume]`
@@ -146,7 +176,7 @@ feature map, activation, output buckets, bypass, batch size, epochs, Adam
 learning rate with exponential decay to `final_learning_rate`,
 `outcome_weight` (default 0.25), `score_scale` and `device`. The target is
 `(1 − w) × sigmoid(score × k) + w × result`, with
-`k = ln 10 × 0.95 / 400`. The prediction is `sigmoid(output × k × score_scale)`.
+`k = score_log_odds_per_cp`, with default `ln 10 × 0.95 / 400`. The prediction is `sigmoid(output × k × score_scale)`.
 Games whose number hashes (SplitMix64) to zero modulo `validation_modulus`
 (default 64) are held out. Training drops every position that also occurs in
 a validation game, including the same mover-relative input with colors and
@@ -174,6 +204,21 @@ source, and a new bypass starts at zero. A source outside the new model's
 weight limits is rejected. With the same activation, the start gives the
 source's exact scores; a test checks this for F1 in a width-128,
 eight-bucket, bypass model.
+
+A positive `fixed_updates` selects the exact final optimizer update. Each
+epoch begins with a seeded permutation of the training rows. Cycle that order
+to fill its last minibatch, and stop at the specified update, including
+mid-epoch. All compared fits then use the same batch size, examples seen and
+step-based learning-rate horizon.
+
+The [Chu pilot worker](../../tools/learning/campaigns/msh1352.py) uses the
+native [Chu clocked runner](../../crates/mshogi-runner/examples/chu_learned_match.rs).
+One process plays one game with distinct search tables for its two
+participants. Each side charges its measured native search time to the
+shared experiment Fischer-clock policy. Reports identify each verified model,
+record depth and occupancy for every turn, and replay the opening, complete
+actions, clock balances, stop and final outcome. The campaign runs these
+processes on separate physical CPU slots.
 
 ## Google Cloud Batch
 

@@ -64,3 +64,50 @@ pub fn packed_board(local: &LocalPosition) -> [u8; 144] {
     }
     board
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::learned::{
+        Activation, Shape,
+        tests::{digest, encode},
+    };
+
+    #[test]
+    fn loader_rejects_wrong_game_map_shape_and_overflow() {
+        let shape = Shape {
+            inputs: INPUTS,
+            width: 1,
+            activation: Activation::Clipped,
+            royal_buckets: 1,
+            output_buckets: 1,
+            bypass: false,
+            max_active: MAX_ACTIVE,
+        };
+        for (profile, map, active, weight, reason) in [
+            ("another-game", MAP, MAX_ACTIVE, 0, "profile"),
+            (PROFILE_ID, "another-map", MAX_ACTIVE, 0, "map"),
+            (PROFILE_ID, MAP, 91, 0, "dimensions"),
+            (PROFILE_ID, MAP, MAX_ACTIVE, 1000, "overflow"),
+        ] {
+            let bytes = encode(
+                Shape {
+                    max_active: active,
+                    ..shape
+                },
+                profile,
+                map,
+                &vec![weight; INPUTS],
+                &[0],
+                &[],
+                &[1, 1],
+                &[0],
+            );
+            assert!(
+                ChuModel::load(&bytes, &digest(&bytes))
+                    .unwrap_err()
+                    .contains(reason)
+            );
+        }
+    }
+}

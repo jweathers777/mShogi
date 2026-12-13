@@ -77,6 +77,7 @@ impl GamePlayer for Player {
                 Err(root::SearchError::NoBoardActions)
                     if game.status() == GameStatus::NoBoardActions =>
                 {
+                    out.count("searches", 1);
                     out.count("no_board_action_games", 1);
                     break;
                 }

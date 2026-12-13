@@ -1241,6 +1241,14 @@ fn learned_lanes_bypass_and_score_follow_authoritative_legal_walks_and_undo() {
         );
         assert_eq!(board.evaluate(), reference.evaluate());
         assert_eq!(board.protection(), *local.protection());
+        let expected = model::packed_board(local);
+        let rights = board.protection();
+        for at in Square::all() {
+            let code = board
+                .piece(at)
+                .map_or(0, |p| model::cell(p, rights.squares.contains(&at)));
+            assert_eq!(code, expected[at.index()]);
+        }
     };
     // These profile roots cover promoted origins, both royals, full Lions,
     // restricted Lion movement, jumps, and post-capture protection.

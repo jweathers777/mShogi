@@ -65,6 +65,16 @@ def speed(store, cfg, work, index):
                              output_buckets=1, bypass=False), **shapes}
     else:
         names['F1'] = str(MODELS / f'{F1}.nnue')
+    if 'fitted_models' in cfg:
+        shapes = {}
+        for label, ref in cfg['fitted_models'].items():
+            data = store.get(ref['key'])
+            identity = digest(data)
+            if identity != ref['sha256']:
+                raise ValueError(f'fitted model {label} differs from its export')
+            path = work / f'{identity}.nnue'
+            path.write_bytes(data)
+            names[label] = str(path)
     for name, shape in shapes.items():
         model = game.make(**shape)
         with torch.no_grad():
@@ -81,8 +91,22 @@ def speed(store, cfg, work, index):
         names[name] = str(path)
     rows = []
     for repeat in range(cfg['repeats']):
-        out = subprocess.run([str(ENGINES / 'learned_speed'), *([f'--{variant}'] if variant != 'chess' else []), str(cfg['nodes']), *names.values()],
-                             check=True, capture_output=True, text=True).stdout
+        command = [str(ENGINES / 'learned_speed'), *([f'--{variant}'] if variant != 'chess' else []), str(cfg['nodes'])]
+        if variant == 'chu':
+            # A separate process gives each evaluator its own memory high-water mark.
+            for name, path in names.items():
+                with (work / 'speed.json').open('w+') as output:
+                    with subprocess.Popen(command + [path], stdout=output) as child:
+                        _, status, usage = os.wait4(child.pid, 0)
+                        child.returncode = os.waitstatus_to_exitcode(status)
+                        if child.returncode:
+                            raise subprocess.CalledProcessError(child.returncode, child.args)
+                    output.seek(0)
+                    row = json.load(output)
+                peak = usage.ru_maxrss // 1024 if sys.platform == 'darwin' else usage.ru_maxrss
+                rows.append(dict(row, name=name, repeat=repeat, peak_rss_kib=peak))
+            continue
+        out = subprocess.run(command + list(names.values()), check=True, capture_output=True, text=True).stdout
         for name, line in zip(names, out.splitlines(), strict=True):
             rows.append(dict(json.loads(line), name=name, repeat=repeat))
     return dict(cpu=cpu(), threads=1, nodes=cfg['nodes'], rows=rows)

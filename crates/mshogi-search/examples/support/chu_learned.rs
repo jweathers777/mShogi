@@ -155,11 +155,11 @@ pub(super) fn run(args: &[String]) -> Result<(), Error> {
             }
             let incremental_ns = start.elapsed().as_nanos() as f64 / n as f64;
             let refresh_ns = model.as_ref().map(|model| {
+                let mut board = ChuPosition::from_game(game);
                 let start = Instant::now();
                 for &m in moves.iter().cycle().take(n) {
                     assert!(board.make(m));
-                    board.set_model(model);
-                    black_box(board.evaluate());
+                    black_box(board.full_score(model));
                     board.unmake();
                 }
                 start.elapsed().as_nanos() as f64 / n as f64

@@ -899,6 +899,15 @@ impl ChuPosition {
     }
     /// Rebuild both learned perspectives from this board and its active Lion rights.
     pub fn set_model(&mut self, model: &ChuModel) {
+        self.learned = Some(Box::new(self.full_accumulator(model)));
+    }
+
+    /// Evaluate by full extraction, leaving the incremental search state unchanged.
+    pub fn full_score(&self, model: &ChuModel) -> i32 {
+        self.readout(&self.full_accumulator(model))
+    }
+
+    fn full_accumulator(&self, model: &ChuModel) -> Accumulator {
         let mut acc = model.accumulator();
         for (at, &code) in self.board.cells.iter().enumerate() {
             if code != 0 {
@@ -907,7 +916,20 @@ impl ChuPosition {
                 model::change::<true>(&mut acc, cell, at);
             }
         }
-        self.learned = Some(Box::new(acc));
+        acc
+    }
+
+    fn readout(&self, acc: &Accumulator) -> i32 {
+        let count = self
+            .board
+            .occupied
+            .iter()
+            .map(|set| set.count() as usize)
+            .sum();
+        acc.score(
+            self.board.side,
+            count_bucket(count, model::MAX_ACTIVE, acc.model().shape().output_buckets),
+        )
     }
 
     #[cfg(test)]
@@ -1082,16 +1104,7 @@ impl SearchPosition for ChuPosition {
     fn evaluate(&self) -> i32 {
         let s = self.board.side;
         if let Some(acc) = &self.learned {
-            let count = self
-                .board
-                .occupied
-                .iter()
-                .map(|set| set.count() as usize)
-                .sum();
-            return acc.score(
-                s,
-                count_bucket(count, model::MAX_ACTIVE, acc.model().shape().output_buckets),
-            );
+            return self.readout(acc);
         }
         self.board.material[s] - self.board.material[s ^ 1] + self.board.placement[s]
             - self.board.placement[s ^ 1]

@@ -1,4 +1,5 @@
 """Chu board features preserve promoted origins and active Lion protection."""
+
 import numpy as np
 
 from . import template
@@ -9,14 +10,29 @@ ROYAL_BUCKETS = {PIECE_SQUARE: 1}
 INPUTS = 2 * 41 * 144
 MAX_PIECES = 92
 PACKING = 'mshogi.chu.origin-protection-160.v1'
-DTYPE = np.dtype([('board', 'u1', 144), ('side', 'u1'), ('result', 'u1'),
-                  ('score', '<i4'), ('ply', '<u2'), ('line', '<u4'), ('game', '<u4')])
+DTYPE = np.dtype(
+    [
+        ('board', 'u1', 144),
+        ('side', 'u1'),
+        ('result', 'u1'),
+        ('score', '<i4'),
+        ('ply', '<u2'),
+        ('line', '<u4'),
+        ('game', '<u4'),
+    ]
+)
 
 
 def make(width, feature_map=PIECE_SQUARE, **components):
-    return template.Template(inputs=INPUTS, max_active=MAX_PIECES, profile=PROFILE,
-                             feature_map=feature_map, width=width,
-                             royal_buckets=ROYAL_BUCKETS[feature_map], **components)
+    return template.Template(
+        inputs=INPUTS,
+        max_active=MAX_PIECES,
+        profile=PROFILE,
+        feature_map=feature_map,
+        width=width,
+        royal_buckets=ROYAL_BUCKETS[feature_map],
+        **components
+    )
 
 
 def inputs(records, feature_map, output_buckets):
@@ -41,8 +57,8 @@ def keys(records):
     """Exact mover-relative inputs for split protection and duplicate counts."""
     board = records['board'].copy()
     for start in range(0, len(records), 16384):
-        part = board[start:start + 16384]
-        gote = records['side'][start:start + len(part)] == 1
+        part = board[start : start + 16384]
+        gote = records['side'][start : start + len(part)] == 1
         rotated = part[gote, ::-1]
         part[gote] = np.where(rotated == 0, 0, np.where(rotated > 41, rotated - 41, rotated + 41))
     return board.view(np.dtype((np.void, 144))).ravel()

@@ -25,7 +25,7 @@ MAPS = {feature: game for game in (chess_template, shogi_template, chu_template)
 
 LOG_ODDS_PER_CP = math.log(10) * 0.95 / 400
 DEFAULTS = dict(positions=None, seed=1, batch_size=16384, epochs=10, learning_rate=0.001,
-                final_learning_rate=0.0001, outcome_weight=0.25, score_scale=1.0,
+                final_learning_rate=0.0001, outcome_weight=0.25, score_scale=1.0, score_log_odds_per_cp=LOG_ODDS_PER_CP,
                 validation_modulus=64, validation_unit='game', validation_shards=None, threads=None, device='cpu', initialize_from=None,
                 feature_map=chess_template.PIECE_SQUARE, activation='crelu', output_buckets=1,
                 bypass=False, fixed_updates=None)
@@ -42,7 +42,8 @@ def configuration(raw):
         raise ValueError('unknown feature map')
     if not (0 <= config['outcome_weight'] <= 1
             and 0 < config['final_learning_rate'] <= config['learning_rate']
-            and config['epochs'] >= 1 and config['batch_size'] >= 1 and config['score_scale'] > 0):
+            and config['epochs'] >= 1 and config['batch_size'] >= 1 and config['score_scale'] > 0
+            and 0 < config['score_log_odds_per_cp'] < math.inf):
         raise ValueError('invalid optimizer settings')
     if config['fixed_updates'] is not None and not (
             isinstance(config['fixed_updates'], int) and config['fixed_updates'] > 0):
@@ -88,14 +89,14 @@ def tensors(records, config):
     inputs, buckets = shards.inputs(records, config['feature_map'], config['output_buckets'])
     scores = torch.from_numpy(records['score'].astype(np.float32))
     results = torch.from_numpy(records['result'].astype(np.float32) / 2)
-    target = ((1 - config['outcome_weight']) * (scores * LOG_ODDS_PER_CP).sigmoid()
+    target = ((1 - config['outcome_weight']) * (scores * config.get('score_log_odds_per_cp', LOG_ODDS_PER_CP)).sigmoid()
               + config['outcome_weight'] * results)
     return torch.from_numpy(inputs), torch.from_numpy(buckets), target
 
 
 def loss(model, batch, config, device):
     inputs, buckets, target = (t.to(device) for t in batch)
-    predicted = (model(inputs, buckets) * LOG_ODDS_PER_CP * config['score_scale']).sigmoid()
+    predicted = (model(inputs, buckets) * config.get('score_log_odds_per_cp', LOG_ODDS_PER_CP) * config['score_scale']).sigmoid()
     return (predicted - target).square()
 
 

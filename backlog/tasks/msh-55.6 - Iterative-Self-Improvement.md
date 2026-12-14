@@ -5,11 +5,10 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T22:58:00Z'
+updated_date: '2026-12-14T11:47:00Z'
 labels:
   - model:large
   - effort:xhigh
-  - needs-john
 milestone: m-5
 dependencies:
   - MSH-306
@@ -30,7 +29,7 @@ Measure what Chess learns from deeper search, game outcomes and F1 self-play. Qu
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 John approves each substantial generation campaign and the exact digest-bound formal qualification plan before the corresponding run.
+- [x] #1 John approves each substantial generation campaign and the exact digest-bound formal qualification plan before the corresponding run.
 - [x] #2 New training knowledge is generated with the learned engine, and the effect of deeper-search supervision, game outcomes and self-play sources is investigated.
 - [ ] #3 The independently confirmed Chess 64M export 0b519af7 qualifies at equal thinking time against frozen F1 under the approved ordered paired formal test.
 - [x] #4 The confirmed generation is measured against the actual frozen classical executable for regression, with its earlier comparisons and complete model and data lineage retrievable.
@@ -145,6 +144,8 @@ Formal proposal, separate US$22 cap. Freeze candidate 0b519af7 and incumbent F1 
 At the confirmation rate of US$0.01051/pair, 1,500 pairs would cost US$15.77 and take about 9.4 hours on eight Iowa C3-4 VMs, two isolated slots each. Use a 12-hour formal job limit with automatic retries disabled. Keep the existing per-game 500-ply/600-second runner limits. Twelve hours at full allocation costs about US$20.23, leaving US$0.75 for the audit and US$1.02 for build, startup and margin. Some earlier development batches ran at rates that would exceed 12 hours at the maximum. If time or budget ends before a boundary or the maximum, preserve the ordered prefix as unfinished and obtain approval before spending above the cap. The two requested caps total US$28. Starting cumulative spend is US$64.72 Chess and US$67.26 combined. At both caps, totals would be US$92.72 Chess and US$95.26 combined. This proposal starts no jobs. After qualification, prepare a separately costed supplier-iteration experiment. Further scaling and Shogi S2 require separate approval.
 
 John approved the classical regression up to US$6 and the formal opening audit up to US$0.75 within the proposed US$22 formal cap. Start with the regression. Report its result and the exact digest-bound formal plan for separate approval before formal games or promotion. John will close Chess after successful qualification and promotion and defer future Chess training, scaling, data generation and iteration. Preserve all assets.
+
+Run only the owner-approved ordered SPRT through the pinned worker, reproduce its first deciding prefix and record every overshoot and cost. On H1, register the generation, promote its verified artifact through the default paths, retain F1 and classical selections, verify packaging and inform the independent lifecycle review. Close the Chess campaign after integration. Hold at H0 or an unfinished result.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -524,6 +525,8 @@ The formal audit examined 2,289 entries after preserving the 906 played and five
 John: approve the exact formal proposal gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/formal/proposed-64m-plan.json SHA-256 07a5882dc3ee60e2d313131b6a431e9e43566d82a09b0a081b2db2140c9b4be8 and up to US$21.8970 more under the US$22 formal cap? Use registered candidate 10c5edd09bbfc2cf4f1a4a60c823670c7a2135f5618bd579e80a8dc2d2a491ca / 0b519af7 vs F1 36c869f30eae4658a6a36894f7ecb75c66726e28d79a2d1d67d716d50889efbb / b392c294, with the original format-1 a2124a2b and bundled format-2 integer weights byte-identical. Worker us-central1-docker.pkg.dev/mshogi/mshogi-experiments/stack@sha256:ea1f7587d8fb5c2e09a9d26d0b8150c1e792815436dd60608c2dbfbd0233288b; identity scan us-central1-docker.pkg.dev/mshogi/mshogi-experiments/stack@sha256:3425dc9fc0eff6b1b0c9de985432cf6457ddf50311565a4272ba5f1e43672691; native 031fd6ab, runner 80f07173, Hash 64 MiB. Equal-time 60+0.6, reversed colors, 500 plies/600 seconds; ordered pentanomial SPRT H0=0/H1=+10, alpha=beta=.05, first check 30 scored pairs, cutoffs ±2.944439, 1,500 maximum. In-flight overshoot outside the deciding prefix. H1 registers the qualified generation, otherwise hold. Eight Iowa C3-4s, two isolated slots each, 43,200 seconds per task, zero retries, maximum 96 task VM-hours. At full allocation expect US$15.77 and 9.35 h for 1,500 pairs, plus lifecycle overhead; staggered starts can increase calendar duration. 96 task VM-hours cost US$20.23. The plan holds the bound settings, cloud, Batch specification and both digest-verified generation identities.
 
 Regression US$4.4816/6, formal audit US$0.1030/0.75; cumulative Chess US$69.3005, combined US$71.8419, active US$0. Run-by-run commands, machines, results, costs and source data: gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/reports/qualification-prep-run-ledger.md and gs://mshogi-experiments-216675633801/runs/MSH-55.6/stages-v1/reports/qualification-prep-run-ledger.md. 69 local learning tests; 17 stored decisions replayed; Backlog and changed-path checks passed. CI https://github.com/jweathers777/mShogi/actions/runs/49174950480, https://github.com/jweathers777/mShogi/actions/runs/49174950424. All three learning platforms passed, and the changed-path selector skipped product suites. The 64M and both 128M models, all 34 Stage 4 checkpoints and the nested corpus remain retrievable. F1 stays bundled. Formal and promotion are still open. After successful qualification and promotion, close Chess and preserve the assets; defer further Chess training, scaling, data generation and iteration.
+
+John approved the exact 64M-vs-F1 formal proposal SHA-256 07a5882dc3ee60e2d313131b6a431e9e43566d82a09b0a081b2db2140c9b4be8. Hard US$22 total includes US$0.1030386256 already spent on the formal audit. US$21.8969613744 remains. Only H1 authorizes registration, promotion of 0b519af7 to the default Chess evaluator, integration checks and campaign closure. Preserve F1, classical and all registered assets. Further Chess training, scaling, data generation and iteration are deferred. Formal job feasibility: 1,500 pairs at US$0.01051/pair gives US$15.77 and 9.35 hours at full allocation. Eight Iowa C3-4s, two isolated slots per VM, 43,200 seconds per task, zero retries and 96 task VM hours give US$20.2272 plus lifecycle, with US$1.6698 remaining for overhead. Reversed-color 60+0.6, 500 plies and 600 seconds as verified in both prior fixed series. Baseline Chess US$69.3005, combined US$71.8419. Active US$0. Handoff on codex/msh-55.6-formal-promotion: re-read exact bound objects, record approval, submit the unchanged Batch specification once and wait for its terminal event.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

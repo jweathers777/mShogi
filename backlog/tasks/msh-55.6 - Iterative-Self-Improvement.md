@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-14T11:47:00Z'
+updated_date: '2026-12-14T11:49:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -527,6 +527,8 @@ John: approve the exact formal proposal gs://mshogi-experiments-216675633801/lea
 Regression US$4.4816/6, formal audit US$0.1030/0.75; cumulative Chess US$69.3005, combined US$71.8419, active US$0. Run-by-run commands, machines, results, costs and source data: gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/reports/qualification-prep-run-ledger.md and gs://mshogi-experiments-216675633801/runs/MSH-55.6/stages-v1/reports/qualification-prep-run-ledger.md. 69 local learning tests; 17 stored decisions replayed; Backlog and changed-path checks passed. CI https://github.com/jweathers777/mShogi/actions/runs/49174950480, https://github.com/jweathers777/mShogi/actions/runs/49174950424. All three learning platforms passed, and the changed-path selector skipped product suites. The 64M and both 128M models, all 34 Stage 4 checkpoints and the nested corpus remain retrievable. F1 stays bundled. Formal and promotion are still open. After successful qualification and promotion, close Chess and preserve the assets; defer further Chess training, scaling, data generation and iteration.
 
 John approved the exact 64M-vs-F1 formal proposal SHA-256 07a5882dc3ee60e2d313131b6a431e9e43566d82a09b0a081b2db2140c9b4be8. Hard US$22 total includes US$0.1030386256 already spent on the formal audit. US$21.8969613744 remains. Only H1 authorizes registration, promotion of 0b519af7 to the default Chess evaluator, integration checks and campaign closure. Preserve F1, classical and all registered assets. Further Chess training, scaling, data generation and iteration are deferred. Formal job feasibility: 1,500 pairs at US$0.01051/pair gives US$15.77 and 9.35 hours at full allocation. Eight Iowa C3-4s, two isolated slots per VM, 43,200 seconds per task, zero retries and 96 task VM hours give US$20.2272 plus lifecycle, with US$1.6698 remaining for overhead. Reversed-color 60+0.6, 500 plies and 600 seconds as verified in both prior fixed series. Baseline Chess US$69.3005, combined US$71.8419. Active US$0. Handoff on codex/msh-55.6-formal-promotion: re-read exact bound objects, record approval, submit the unchanged Batch specification once and wait for its terminal event.
+
+Verified John's exact plan 07a5882d and persisted the byte-identical formal/owner-approved-64m-plan.json in the stages learning store. Checked all 1,500 original indices/order (435b48a8), immutable bank 98291ce1, positive confirmation and classical regression, frozen models and Linux runner, bound settings 86e8837b, and generated Batch specification against all four proposed objects. US$0.1030386256 incurred, US$0 active, US$21.8969613744 remaining. Next unit at confirmation rate US$15.77 / 9.35 hours at full allocation, max 96 task VM hours US$20.2272 plus lifecycle. Start msh556-64m-formal-v1 on eight Iowa C3-4s, two isolated slots; use the stored stopping rule and terminal Pub/Sub wait. Handoff on codex/msh-55.6-formal-promotion: verify first ordered boundary, technical evidence, overshoot, registration and spend.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

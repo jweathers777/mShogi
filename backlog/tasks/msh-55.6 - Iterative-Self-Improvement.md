@@ -1,11 +1,11 @@
 ---
 id: MSH-55.6
 title: Iterative Self-Improvement
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-14T12:40:00Z'
+updated_date: '2026-12-14T12:47:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -35,7 +35,7 @@ Measure what Chess learns from deeper search, game outcomes and F1 self-play. Qu
 - [x] #4 The confirmed generation is measured against the actual frozen classical executable for regression, with its earlier comparisons and complete model and data lineage retrievable.
 - [x] #5 The iteration procedure (generate, train, qualify, promote, stop) is documented so that a later session can repeat it, with its stopping criteria.
 - [x] #6 Reuse of earlier datasets and checkpoints and the cost of each generation are recorded.
-- [ ] #7 After successful formal qualification, promote the qualified generation and close the Chess campaign. Preserve its assets and document the deferral of further Chess training, scaling, data generation and iteration.
+- [x] #7 After successful formal qualification, promote the qualified generation and close the Chess campaign. Preserve its assets and document the deferral of further Chess training, scaling, data generation and iteration.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -541,6 +541,8 @@ Formal H1 at first ordered prefix 46, matched pentanomial [0, 2, 13, 18, 13], W/
 All 128 native reports matched the frozen configuration, candidate-oriented scores and original indices. The formal reducer registered generation 5dce870f; eighteen in-flight overshoot pairs did not enter the decision. There were no partial, flagged or unscored pairs. All eight VMs and ancillary cloud resources were removed. Final lifecycle estimate US$0.72053067 games, US$0.82356930 including the prior audit, 3.41969944 VM-hours, US$0 active. The 18th formal replay and generation retrieval are documented. Handoff on codex/msh-55.6-formal-promotion: complete engineering checks, fresh review and integration.
 
 Complete pre-integration verification on codex/msh-55.6-formal-promotion. The product and tooling code at b6b397a passed the shared checks (1,237 Rust/host, 10 existing ignored, 578 frontend, 178 desktop-script tests), Backlog doctor and diff checks. The new 64M evaluation avoided 127/146 exposed blunders and matched 78 reference choices at the established 1-second limit. Linux, macOS and Windows process checks https://github.com/jweathers777/mShogi/actions/runs/49284555494 and learning suites https://github.com/jweathers777/mShogi/actions/runs/49284550677 passed; macOS extracted package https://github.com/jweathers777/mShogi/actions/runs/49284550060 checked both model files and all three choices. All 146 blunder diagnostics reported the confirmed model SHA. An independent reviewer checked real default/F1/classical paths, the native teacher fix and qualified registry. All 30 registered outcomes replayed, including all 18 in the final stages campaign. Verified three registry exports, 34 Stage 4 weight/Adam checkpoints (68 files) and presence of all 1,096 packed shard objects. All 64 formal pairs have a durable native-report digest index, formal/64m-game-lineage.json. US$0 active; no further Chess experiments authorized. Next: integrate the promotion and record closure, merged CI and final ledger.
+
+Integrated promotion at b593e1f9239f5e8f36f20d540af96f11b770d52a. Merged checks https://github.com/jweathers777/mShogi/actions/runs/49288516685, https://github.com/jweathers777/mShogi/actions/runs/49288516704. Exact formal command and audited cost, checks, replay, raw evidence and clean resource inventory: gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/reports/64m-formal-run-ledger.md. Formal US$0.82356930/22 including prior audit, games US$0.72053067; cumulative Chess US$70.0210, combined US$72.5624, active US$0, next approved Chess spend US$0. Preserve all assets. Chess self-play, new data, training, scaling and generation experiments are deferred. MSH-55.7 independently completes the infrastructure review.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -559,4 +561,6 @@ Chess Stage 4 verified exactly 128M eligible rows with the unchanged 64M prefix 
 Independent confirmation passed. Across 384 new color-swapped opening pairs against F1, 64M export 0b519af7 scored 427 wins, 248 draws and 93 losses, 71.74% (equal-source 95% interval 69.62–73.86%), +161.9 Elo (144.0–180.5). The pre-play identity audit replaced 10 ineligible families at their original indices and retained 192 human and 192 legal openings. All 768 games scored. Confirmation used US$4.1366 of US$6 incremental. Cumulative Chess US$64.7158, combined US$67.2572. F1 remains bundled. John's next decision is separate formal qualification (proposed US$22) and classical regression (proposed US$6). A qualified supplier would start the subsequent iteration.
 
 Classical regression and the formal opening audit finished. 64M 0b519af7 scored 76.63% against the frozen classical executable over 384 pairs, with no clear regression. Rechecked all 384 prior confirmation families and all 1,500 proposed formal families. Four historical identity hits were forced intermediate plies; no repair games are due. The digest-bound proposal 07a5882dc3ee60e2d313131b6a431e9e43566d82a09b0a081b2db2140c9b4be8 awaits John. Regression US$4.4816; formal audit US$0.1030; active US$0. F1 remains bundled. John's updated direction supersedes the earlier supplier-iteration priority: close Chess after successful qualification and promotion, preserve all assets and defer further Chess experiments.
+
+The 64M evaluator 0b519af7 qualified against F1 at 60+0.6 on 46 ordered pairs, W/D/L 48/38/6, 72.83%, estimated +171.3 Elo (95% +118.8 to +232.2), first H1 LLR 3.01081. Eighteen overshoot pairs were excluded, with no incomplete or flagged games. Classical regression already passed on 384 pairs. The product now uses the qualified model in new Chess engines, shell, UCI and desktop games. F1 and classical remain selectable. The Chess learning campaign is closed. Qualified generation 5dce870fd4bc5e61c241d4e0006d2d87a12b3e158432b69477d4bf9434487731, result gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/formal/result.json, final ledger gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/reports/64m-formal-run-ledger.md. MSH-55.7 handles independent lifecycle review.
 <!-- SECTION:FINAL_SUMMARY:END -->

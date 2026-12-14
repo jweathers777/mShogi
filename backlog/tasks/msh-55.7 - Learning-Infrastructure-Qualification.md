@@ -1,10 +1,11 @@
 ---
 id: MSH-55.7
 title: Learning Infrastructure Qualification
-status: Ready
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-13T15:36:00Z'
+updated_date: '2026-12-14T12:47:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -35,6 +36,12 @@ Independently verify and close out the Chess learning lifecycle for MSH-55 after
 - [ ] #6 Suitability for the other games is assessed, with the shared and Chess-specific parts listed as inputs for MSH-135.
 - [ ] #7 Material findings are fixed or tracked in new tasks, and the verdict is recorded in this task.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Verify the durable Chess dataset and training reproduction, native behavior, first formal boundary and promoted product. Record evidence, resolved findings and the shared and game-specific inputs for MSH-135.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 

@@ -31,9 +31,9 @@ games. Training uses mShogi search and rules-adjudicated game outcomes.
    deferred. Preserve the data, checkpoints, exports, lineage and tooling.
    Use Chess for a specific methods question when its cost or experimental
    controls give it a clear advantage over a larger variant.
-2. **Chu Shogi.** Run the approved pilot on its own budget and prerequisites.
-   Use pilot measurements to propose qualification of a first learned engine
-   and then repeated generations using qualified Chu engines as suppliers.
+2. **Chu Shogi.** The first pilot retained the classical baseline. Use the
+   pilot measurements to design a separately approved follow-up. Qualify a
+   first learned engine before it supplies data for repeated generations.
    Measure each candidate against its predecessor at equal time and against
    frozen classical for regression. Use fresh opening families for each
    qualification. Record learned strategic patterns and reproducible

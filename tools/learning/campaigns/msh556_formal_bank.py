@@ -17,6 +17,8 @@ AUDIT = 'banks/qualification-64m-verified-audit.json'
 PROPOSED_PLAN = 'formal/proposed-64m-plan.json'
 APPROVED_PLAN = 'formal/owner-approved-64m-plan.json'
 SERIES = 'msh556-64m-formal'
+DECISIONS = [dict(kind='formal', key='formal/result.json',
+                  sha256='245451e2dcacafb2d3091ea36e651deab74c039f6a4b88239faab2e3b2a798e4')]
 FEASIBILITY = dict(
     key='reports/confirmation-qualification-feasibility.json',
     sha256='cf9570e83bc4ee74a0ea7987de0912a415fe67165512a0fce2af4131e993cac3',

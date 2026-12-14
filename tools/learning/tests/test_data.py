@@ -76,7 +76,7 @@ class DatasetTests(unittest.TestCase):
         classical, = native.judge_classical_roots(roots)
         qualified, = native.judge_roots(roots, data, model)
         self.assertEqual((classical['score'], qualified['score']), (52, 35))
-        settings = dict(play_nodes=4000, play_depth=1, teacher_nodes=4000, teacher_depth=1,
+        settings = dict(play_nodes=4000, play_depth=1, teacher_nodes=8000, teacher_depth=1,
                         table_mb=1, max_plies=1)
         game, = native.generate_games([{}], [1], settings)
         self.assertEqual(game['moves'], [classical['action']])

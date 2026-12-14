@@ -70,9 +70,11 @@ For a standalone console, point `MSHOGI_MODEL_DIR` at the
 [bundled models directory](../../desktop/src-tauri/models/), or copy the
 digest-named file beside the console as described above.
 
-Retrieve the 64M model and its training provenance from the format-2 registry.
+Retrieve the qualified 64M generation record and its format-2 model export.
+The generation record identifies the candidate, parent F1 and formal match.
 
 ```sh
+python -m tools.learning.cli fetch-generation 5dce870fd4bc5e61c241d4e0006d2d87a12b3e158432b69477d4bf9434487731 --root ./chess-assets
 python -m tools.learning.cli fetch-model 0b519af78e92491197dca8bbbafe3564620a4de2604e5421f25c9d2114cf2b49 \
   5fa125a4b4d33c13f0ea03c296bf6bf3f20b43b5c06f2f8250f1153f56d8c3db --root ./chess-assets
 ```

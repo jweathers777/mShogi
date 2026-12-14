@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-14T12:17:00Z'
+updated_date: '2026-12-14T12:18:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -31,7 +31,7 @@ Measure what Chess learns from deeper search, game outcomes and F1 self-play. Qu
 <!-- AC:BEGIN -->
 - [x] #1 John approves each substantial generation campaign and the exact digest-bound formal qualification plan before the corresponding run.
 - [x] #2 New training knowledge is generated with the learned engine, and the effect of deeper-search supervision, game outcomes and self-play sources is investigated.
-- [ ] #3 The independently confirmed Chess 64M export 0b519af7 qualifies at equal thinking time against frozen F1 under the approved ordered paired formal test.
+- [x] #3 The independently confirmed Chess 64M export 0b519af7 qualifies at equal thinking time against frozen F1 under the approved ordered paired formal test.
 - [x] #4 The confirmed generation is measured against the actual frozen classical executable for regression, with its earlier comparisons and complete model and data lineage retrievable.
 - [x] #5 The iteration procedure (generate, train, qualify, promote, stop) is documented so that a later session can repeat it, with its stopping criteria.
 - [x] #6 Reuse of earlier datasets and checkpoints and the cost of each generation are recorded.
@@ -537,6 +537,8 @@ Independently recomputed the first formal boundary from the 46 ordered rows: H1,
 Independent review identified classical-label research paths that inherited the engine default. Removed the implicit evaluator default, explicitly selected the promoted model in product constructors, and pinned bootstrap, classical judgments and teacher queries to classical. Checked chess_pv, speed and self-play selectors. The regression test distinguishes the native teacher and generator from the promoted evaluator. The retrieval guide distinguishes F1 JSONL and the 64M packed manifest. Handoff on codex/msh-55.6-formal-promotion: run native and product checks, package and platform checks, final replay and cleanup.
 
 Formal H1 at first ordered prefix 46, matched pentanomial [0, 2, 13, 18, 13], W/D/L [48, 38, 6], LLR 3.01081 vs ±2.944439, score 72.83%, Elo +171.3. Independent readback verified all 64 completed original indices, native result digests, frozen players and unequal in-flight overshoot: 18 completed outside the decision, 0 partial. 0 flags and 0 unscored. Exact result gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/formal/result.json and replay gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/formal/64m-independent-replay.json. Registered generation 5dce870fd4bc5e61c241d4e0006d2d87a12b3e158432b69477d4bf9434487731. Iowa C3-4 run estimated US$0.7205, formal total US$0.8236 of 22. Handoff on codex/msh-55.6-formal-promotion: follow the authorized result and hand off the integrated evidence.
+
+All 128 native reports matched the frozen configuration, candidate-oriented scores and original indices. The formal reducer registered generation 5dce870f; eighteen in-flight overshoot pairs did not enter the decision. There were no partial, flagged or unscored pairs. All eight VMs and ancillary cloud resources were removed. Final lifecycle estimate US$0.72053067 games, US$0.82356930 including the prior audit, 3.41969944 VM-hours, US$0 active. The 18th formal replay and generation retrieval are documented. Handoff on codex/msh-55.6-formal-promotion: complete engineering checks, fresh review and integration.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

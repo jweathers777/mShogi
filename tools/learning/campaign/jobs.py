@@ -69,7 +69,7 @@ def wait(store, name):
     return receipt
 
 
-def submit(program, name, values, cloud):
+def submit(program, name, values, cloud, *, labels=None):
     store = gcp.GCSStore(program.STORE)
     key = f'jobs/{name}'
     cfg = dict(values, job=name, store=program.STORE, evidence=program.EVIDENCE,
@@ -79,14 +79,26 @@ def submit(program, name, values, cloud):
     uri = f'{program.STORE}/{key}/settings.json'
     command = ['-m', program.__spec__.name, '--manifest', uri, '--sha256', digest(raw)]
     spec = gcp.batch_config(uri, cfg['image'], cloud, cfg['tasks'], command)
+    spec['labels'].update(labels or {})
     assets.put(store, key + '/settings.json', raw)
     objects.save(store, key + '/cloud.json', cloud)
     objects.save(store, key + '/batch.json', spec)
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / 'batch.json'
-        path.write_bytes(encode(spec))
-        subprocess.run(['gcloud', 'batch', 'jobs', 'submit', name, '--project', cloud['project'],
-                        '--location', cloud['region'], '--config', str(path)], check=True)
+    if store.exists(key + '/completion.json'):
+        return objects.get(store, key + '/completion.json')
+    # Commit intent before the side effect. A lost submit response must never
+    # create a second paid job. Recovery attaches to the exact recorded job;
+    # an absent job after an intent needs explicit reconciliation.
+    if store.put(key + '/submission.json', encode(dict(sha256=digest(encode(spec))))):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'batch.json'
+            path.write_bytes(encode(spec))
+            subprocess.run(['gcloud', 'batch', 'jobs', 'submit', name, '--project', cloud['project'],
+                            '--location', cloud['region'], '--config', str(path)], check=True)
+    observed = gcp.status_job(name, cloud['project'], cloud['region'])
+    expected = spec['taskGroups'][0]['taskSpec']['runnables']
+    if (observed['taskGroups'][0]['taskSpec']['runnables'] != expected or
+            any(observed.get('labels', {}).get(k) != v for k, v in (labels or {}).items())):
+        raise ValueError('Existing Batch job does not match the recorded submission')
     return wait(store, name)
 
 
@@ -119,14 +131,40 @@ def main(program, argv=None):
     launch.add_argument('--cloud', type=Path, required=True)
     monitor = actions.add_parser('wait', help='reconnect to a submitted job')
     monitor.add_argument('--job', required=True)
+    sequence = actions.add_parser('sequence', help='run an approved sequence to its next decision')
+    sequence.add_argument('--plan', type=Path, required=True)
+    sequence.add_argument('--reconciled-controller', help='old controller token, only after confirming it has stopped')
     extra = getattr(program, 'commands', None)
     if extra:
         extra(actions)
     args = parser.parse_args(argv)
+    # Agent-launched cloud commands return only after durable callback registration.
+    # The supervised child executes this same entry point without wrapping twice.
+    owner = os.environ.get('CODEX_THREAD_ID') or os.environ.get('CODEX_SESSION_ID')
+    if args.action in ('submit', 'wait', 'sequence') and owner and not os.environ.get('CODEX_COMPUTATION_ID'):
+        launcher = Path.home() / '.local/bin/codex-computation'
+        if not launcher.is_file():
+            parser.error('Install the shared Codex computation launcher before starting cloud work')
+        name = decode(args.plan.read_bytes())['name'] if args.action == 'sequence' else args.job
+        prefix = 'sequences' if args.action == 'sequence' else 'jobs'
+        checkpoint = program.STORE + '/' + prefix + '/' + name
+        command = [str(launcher), 'launch', '--id', 'cloud-' + digest(checkpoint.encode())[:24],
+                   '--thread', owner, '--checkpoint', checkpoint,
+                   '--', sys.executable, '-m', program.__spec__.name,
+                   *(sys.argv[1:] if argv is None else argv)]
+        subprocess.run(command, check=True)
+        return
     if args.action is None:
         if not (args.manifest and args.sha256):
             parser.error('a worker needs --manifest and --sha256')
         print(encode(work(program, args.manifest, args.sha256)).decode(), flush=True)
+        return
+    if args.action == 'sequence':
+        from . import sequence
+        result = sequence.run(program, decode(args.plan.read_bytes()), args.reconciled_controller)
+        print(encode(result).decode(), flush=True)
+        if result['outcome'] == 'failure':
+            sys.exit(1)
         return
     if args.action == 'submit':
         result = submit(program, args.job, decode(args.settings.read_bytes()),

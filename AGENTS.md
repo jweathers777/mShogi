@@ -115,6 +115,17 @@ while a required check is unresolved.
 
 ## Heavy compute and run data
 
+- Launch unattended computations through `~/.local/bin/codex-computation` and
+  confirm its callback is armed before ending the turn. Read the shared guide at
+  `~/.local/share/codex-operator/README.md`. This applies to workers and coordinators.
+- When only computation remains, end the turn. Deterministic software handles
+  monitoring, approved transitions, retrieval, validation, budget checks and
+  cleanup. Route one completion callback to the originating decision owner.
+  Do not renew model waits or run recurring model status checks.
+- Keep the shared launcher and its tests as maintained operator source. Cleanup
+  of experiments or documentation must preserve it. Verify actual idle-chat
+  resumption after a client upgrade or launcher migration.
+
 - John's Mac is not for heavy compute. A job that uses many cores for more than
   a few minutes runs on Google Cloud Batch through `tools/experiments/gcp.py`,
   with one machine type per comparison. Check that the VMs are deleted after.

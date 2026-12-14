@@ -286,6 +286,7 @@ in [`tools/learning/campaign/`](../../tools/learning/campaign/):
 | --- | --- |
 | `objects` | Digest-bound JSON objects: `save` returns a key and SHA-256, `fetch` checks it |
 | `jobs` | Settings under `STORE/jobs/NAME/`, Batch submission, the UID-filtered Pub/Sub terminal event, the worker that checks the campaign identity and writes `EVIDENCE/jobs/NAME/task-NNNNN.json` |
+| `sequence` | Fixed approved stages, conservative budget reservations, result retrieval, continuation conditions, owned cleanup and durable handoff |
 | `families` | Opening identities (`root`, `prefix`, linked `family`), seeded legal starts, the depth-4 balance screen, the exposure ledger and source-balanced reservation |
 | `matches` | Paired color-swapped games with the native runner, one game per physical CPU, with replay and technical reviews |
 | `estimate` | Pair strength, source-stratified score, paired differences and the ordered SPRT |
@@ -294,6 +295,75 @@ in [`tools/learning/campaign/`](../../tools/learning/campaign/):
 | `formal` | The ordered formal SPRT, its stop observer and the H1 promotion |
 | `operations` | `clock`, `screen` and `formal` operations, each with its `-result` step |
 | `replay` | Re-derive stored decisions |
+
+### Unattended execution
+
+In a Codex chat, `submit`, `wait` and `sequence` automatically register the
+command with `~/.local/bin/codex-computation` before returning. A missing
+installation stops launch. The child executes the whole command, then sends one
+callback to the originating chat. End the turn after the launcher reports
+`armed: true`. A coordinator waiting for this worker also ends its turn. The
+shared source, global instructions, installation and client-upgrade smoke live
+in the dotfiles repository under `codex-operator/`; the installed guide is
+`~/.local/share/codex-operator/README.md`. Do not remove that capability when
+retiring a campaign. Other local commands use the same launcher explicitly.
+
+For a fixed list of already approved stages, use:
+
+```sh
+python -m tools.learning.campaigns.NAME sequence --plan runs/TASK/sequence.json
+```
+
+The JSON plan has `name` (a unique Batch-style ID), `task`, `branch`, `approval`
+(the campaign module's approval), `cap_usd`, `spent_usd`, `active_usd` (other
+committed work), and `stages`. Each stage supplies:
+
+| Field | Value |
+| --- | --- |
+| `job` | A new, unique Batch job name |
+| `settings` | The existing submit settings, including operation, tasks and pinned image |
+| `cloud` | The existing cloud configuration, including reviewed `vm_hourly_usd` |
+| `reserve_usd` | A conservative total stage allowance, including storage and other costs |
+| `review_after` | Whether this stage ends at a model decision |
+| `continue_if` | Optional list of `{ "key": "decision.json", "equals": { "outcome": "pass" } }` conditions in the campaign store |
+
+Use the existing `-result` operations to perform scientific validation and
+derive decisions. The sequence retrieves all task result objects and applies
+the frozen continuation conditions. A failed condition ends at review; it does
+not choose another candidate. The plan's stopping and selection rules must
+already have approval. The controller does not infer a campaign from prose.
+
+Before each dispatch it compares prior spending, active commitments and the
+full next reservation with the cap. A reservation must cover at least all task
+attempts at their cloud time limit plus ten minutes per attempt for startup and
+cleanup. The full reservation stays charged after completion; elapsed runtime
+does not silently release funds for more work. This is a conservative estimate,
+not an exact bill or a hard provider billing limit. Batch enforces task time and
+retry limits even if the Mac is offline. Provisioning delays, disk retention and
+failed cleanup can exceed estimates; an unknown cleanup retains the active
+reservation and stops further dispatch. No local script can guarantee a hard
+GCP billing ceiling through a provider or host outage.
+
+The controller stores its plan and progress under `STORE/sequences/NAME/`.
+It records submission intent before the API call, reuses exact settings and
+job identity on recovery, and never resubmits an uncertain request. Pub/Sub
+duplicates are handled by the existing UID-filtered subscriber. Results remain
+in the campaign evidence store. Cleanup uses the existing owned-job deletion
+and verifies absence of jobs, VMs and disks. Each invocation writes one handoff
+with the outcome, evidence references, cost reservations and next stage.
+
+After interruption, first inspect the shared operator outcome and the sequence
+handoff. Confirm the old local controller has stopped and reconcile any
+uncertain Batch submission. A missing job after a submission intent is not
+permission to submit it again. If a cloud controller claim remains, inspect
+`STORE/sequences/NAME/controller.json` and use
+`sequence --plan PLAN --reconciled-controller TOKEN` only after confirming that
+owner has stopped. Launch the recovery command through `codex-computation` with
+a **new** callback ID; normal launch deliberately rejects the old ID. Matching
+completed stages are reused, unfinished submitted jobs are reattached, and
+already verified cleanup is retained. A budget increase or changed plan needs
+a newly approved sequence containing only the remaining stages and the prior
+costs. Do not edit the old immutable plan or reuse its paid job names.
 
 The Standard Shogi pilot uses the `msh1351` campaign, the shared adaptive
 screen, and the native clocked USI runner. The campaign stores its banks,

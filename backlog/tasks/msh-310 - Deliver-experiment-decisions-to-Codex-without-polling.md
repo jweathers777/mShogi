@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-12-14T12:08:00Z'
-updated_date: '2026-12-14T13:24:00Z'
+updated_date: '2026-12-14T13:39:00Z'
 labels:
   - experiments
   - tooling
@@ -33,9 +33,23 @@ Restore the MSH-161 exit-to-chat notifier and its four tests from the MSH-211 pr
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 One maintained copy of the recovered helper and tests serves local Codex projects. Its normal launcher queues a fixed decision prompt and checkpoint reference to the specified owner on success or failure, records the separate computation and delivery outcomes, and preserves an explicit manual resume path.
-- [ ] #2 The four original fake-CLI tests pass. Tests cover a quiet computation with zero model calls and no prompts before the decision, duplicate launch or redelivery, restart and uncertain delivery, including a zero CLI exit with a failed resume warning. Recovery avoids blind retries or duplicate analysis.
-- [ ] #3 An opt-in current-version smoke in a disposable idle desktop chat observes the launching turn end and exactly one new turn consume the callback. Document the tested local daemon or server, loaded-session behavior, authorized permissions, busy or offline handling and the manual fallback. The test never targets active research.
-- [ ] #4 Supply proposed global instructions for both coordinator and worker and a project handoff example. A full workflow check distinguishes deterministic waits from model requests during the quiet period. Document how to repeat the check after client upgrades. Apply project process changes only after John approves them.
-- [ ] #5 John approved implementation on 14 December. Install durable global and mShogi instructions, integrate normal launch paths, and verify zero model requests during unattended local and Pub/Sub work and routine transitions. A newly created chat must discover the mechanism and actually resume once at the decision boundary. Cover interruption, restart, duplicate and uncertain delivery, unavailable chats, cleanup protection and a documented upgrade smoke test.
+- [ ] #1 The recovered notifier and original four tests are maintained in dotfiles as shared operator source. The installed service, tests and instructions survive worktree cleanup and task retirement.
+- [ ] #2 Durable global Codex instructions apply to coordinators and workers across projects: arm a unique owned callback and checkpoint, end the turn, keep monitoring and approved transitions in software, and acknowledge the completion callback.
+- [ ] #3 The shared launcher supports local success, failure and interruption, and supervises cloud commands that wait on Pub/Sub. It records computation and delivery outcomes separately and never claims queue acceptance proves a resumed turn.
+- [ ] #4 Regression coverage establishes zero model requests through unattended work and routine transitions, followed by one addressed continuation request. Cover duplicate launch, restart, signals, cleanup errors, unavailable chats, uncertain delivery, failed resume warnings and acknowledgement races.
+- [ ] #5 A newly created chat with no historical context discovers the installed global mechanism, ends its launch turn, and automatically resumes in the same idle chat to consume and acknowledge its result. Record actual turn evidence on the installed client.
+- [ ] #6 Uncertain or unavailable delivery retains all results, sends no repeated model prompts, and has a non-model alert plus an explicit reconciliation path. Document the lack of a queue idempotency key and the limits of automatic recovery.
+- [ ] #7 Durable installation, cleanup protection and CI preserve the capability. A simple documented client-upgrade smoke verifies actual idle-chat resumption before an old installation is removed.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Maintain the recovered notifier in shared dotfiles; install durable global instructions and service; integrate campaign entry points and approved sequences; verify fake-CLI regressions, fresh-chat resumption and platform CI; integrate and preserve the operator capability.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Fresh projectless chat 01a274bc-29d0-76a3-8991-5eca98bdcd8a discovered the global instructions without prior discussion. Launch turn 01a274bc-29fe-7b83-a95c-fdeb92cd17ff ended before completion; exactly one callback turn 01a274bd-80d3-74d3-8884-f5a0ddb4c181 verified 42 and acknowledged delivery. CLI 0.174.0-alpha.17. A second smoke tests the permanent installation. Operator review defects fixed; 19 local tests pass.
+<!-- SECTION:NOTES:END -->

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-12-14T12:08:00Z'
-updated_date: '2026-12-14T13:24:00Z'
+updated_date: '2026-12-14T13:41:00Z'
 labels:
   - experiments
   - tooling
@@ -33,9 +33,22 @@ Reuse the shared Batch subscriber, campaign job records and validators to run an
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A future campaign can run a preapproved sequence through its normal entry point with zero model calls during a quiet interval and a routine transition. It uses the current Pub/Sub wait, result retrieval and validation paths and emits one actionable handoff at a designated review, unexpected failure, budget boundary or final analysis.
-- [ ] #2 The existing campaign records identify approval, task and branch, exact job and stage, verified evidence or assets, spend and next authorized action. Recovery after a host outage, duplicate event or interruption around submission or result storage reconciles prior work without another paid submission or lost evidence.
-- [ ] #3 Dispatch accounts for spent funds, conservative active commitments and the next unit. The approved spending cap, stopping rule and selection rule hold through a controller outage. Failed validation or a budget stop preserves partial evidence and records verified cleanup or outstanding resources.
-- [ ] #4 A deterministic test covers a quiet period spanning multiple former coordinator wait intervals, approved stage completion, failure, a cap stop and recovery. The guide explains the campaign entry point, host-offline behavior and explicit resume action. A test double can receive the handoff independently of any Codex installation.
-- [ ] #5 John approved implementation on 14 December. Install durable global and mShogi instructions, integrate normal launch paths, and verify zero model requests during unattended local and Pub/Sub work and routine transitions. A newly created chat must discover the mechanism and actually resume once at the decision boundary. Cover interruption, restart, duplicate and uncertain delivery, unavailable chats, cleanup protection and a documented upgrade smoke test.
+- [ ] #1 Normal campaign submit, wait and fixed-sequence commands automatically arm the shared callback for the originating chat; one owner receives the decision after zero model requests during unattended work and routine transitions.
+- [ ] #2 An approved immutable sequence reuses existing Pub/Sub monitoring, result retrieval and scientific validators, and stops at review, unexpected failure, budget boundary or final analysis. Failure is a nonzero process outcome.
+- [ ] #3 Durable records identify approval, task, branch, exact settings and jobs, evidence, costs and next action. Submission intent, controller claims and explicit reconciliation prevent duplicate paid dispatch after restart or uncertain submission.
+- [ ] #4 Dispatch includes spent funds, other active commitments and the next conservative reservation. Cloud task and retry limits remain enforced without the Mac. Failed validation or cleanup preserves evidence and outstanding commitments; the guide states the limits of estimated cloud costs.
+- [ ] #5 Deterministic regression tests cover quiet work, routine transitions, Pub/Sub duplicate events, failed stages, cap stops, recovery and conflicting prior settings. Relevant platform CI passes without operating active experiments.
+- [ ] #6 mShogi AGENTS.md requires the shared mechanism for coordinators and workers. The campaign guide documents launch, interruption recovery, cleanup and durable operator-source protection.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Maintain the recovered notifier in shared dotfiles; install durable global instructions and service; integrate campaign entry points and approved sequences; verify fake-CLI regressions, fresh-chat resumption and platform CI; integrate and preserve the operator capability.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented the normal-command callback routing and immutable fixed-sequence controller. Reused the existing Pub/Sub subscriber, scientific result operations and owned resource cleanup. Review fixes cover stored-completion identity and nonzero failure exit. 56 focused controller, Pub/Sub and cleanup tests pass. No cloud job was started or modified. Remaining: platform CI, final smoke evidence, integration. Branch codex/msh-309-310-completion.
+<!-- SECTION:NOTES:END -->

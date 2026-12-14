@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-14T12:18:00Z'
+updated_date: '2026-12-14T12:40:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -539,6 +539,8 @@ Independent review identified classical-label research paths that inherited the 
 Formal H1 at first ordered prefix 46, matched pentanomial [0, 2, 13, 18, 13], W/D/L [48, 38, 6], LLR 3.01081 vs ±2.944439, score 72.83%, Elo +171.3. Independent readback verified all 64 completed original indices, native result digests, frozen players and unequal in-flight overshoot: 18 completed outside the decision, 0 partial. 0 flags and 0 unscored. Exact result gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/formal/result.json and replay gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/formal/64m-independent-replay.json. Registered generation 5dce870fd4bc5e61c241d4e0006d2d87a12b3e158432b69477d4bf9434487731. Iowa C3-4 run estimated US$0.7205, formal total US$0.8236 of 22. Handoff on codex/msh-55.6-formal-promotion: follow the authorized result and hand off the integrated evidence.
 
 All 128 native reports matched the frozen configuration, candidate-oriented scores and original indices. The formal reducer registered generation 5dce870f; eighteen in-flight overshoot pairs did not enter the decision. There were no partial, flagged or unscored pairs. All eight VMs and ancillary cloud resources were removed. Final lifecycle estimate US$0.72053067 games, US$0.82356930 including the prior audit, 3.41969944 VM-hours, US$0 active. The 18th formal replay and generation retrieval are documented. Handoff on codex/msh-55.6-formal-promotion: complete engineering checks, fresh review and integration.
+
+Complete pre-integration verification on codex/msh-55.6-formal-promotion. The product and tooling code at b6b397a passed the shared checks (1,237 Rust/host, 10 existing ignored, 578 frontend, 178 desktop-script tests), Backlog doctor and diff checks. The new 64M evaluation avoided 127/146 exposed blunders and matched 78 reference choices at the established 1-second limit. Linux, macOS and Windows process checks https://github.com/jweathers777/mShogi/actions/runs/49284555494 and learning suites https://github.com/jweathers777/mShogi/actions/runs/49284550677 passed; macOS extracted package https://github.com/jweathers777/mShogi/actions/runs/49284550060 checked both model files and all three choices. All 146 blunder diagnostics reported the confirmed model SHA. An independent reviewer checked real default/F1/classical paths, the native teacher fix and qualified registry. All 30 registered outcomes replayed, including all 18 in the final stages campaign. Verified three registry exports, 34 Stage 4 weight/Adam checkpoints (68 files) and presence of all 1,096 packed shard objects. All 64 formal pairs have a durable native-report digest index, formal/64m-game-lineage.json. US$0 active; no further Chess experiments authorized. Next: integrate the promotion and record closure, merged CI and final ledger.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

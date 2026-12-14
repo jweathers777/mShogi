@@ -74,7 +74,7 @@ pub fn run() -> ExitCode {
     }
     let mut adapter = Adapter {
         selection_failed: false,
-        evaluator: Default::default(),
+        evaluator: mshogi_search::chess_model::Evaluator::promoted(),
         game: AdjudicatedGame::new(ClaimPolicy::ExplicitOnly),
         policy: ClaimPolicy::ExplicitOnly,
         version: 0,

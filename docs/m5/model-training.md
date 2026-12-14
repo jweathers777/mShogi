@@ -82,7 +82,11 @@ The first qualified generation is `36c869f30eae4658a6a36894f7ecb75c66726e28d79a2
 its match, model export and datasets. For a `baseline` generation, it also
 retrieves the frozen engine. F1's frozen classical predecessor is
 `33cf3c461b847826f3b4b0eb22d36f503b0f2677680c6ab253bb9ef4e28b4dfe`.
-Use `fetch DATASET_ID --root DIR` to retrieve a dataset from its manifest.
+Use `fetch DATASET_ID --root DIR` for F1's JSONL datasets. The 64M export
+uses a packed dataset. Its export record gives the `training.corpus` manifest
+under `sources/self-improvement-556-stages-v1/datasets/f1-1250-v2/audit-64000000.json`
+in the Chess registry. Retrieve that manifest and its referenced packed shards.
+[Packed corpus format](learned-stack.md)
 
 To retrieve F1's historical format-1 bytes, copy the immutable object and
 verify the complete file against its SHA-256. For current engines, select

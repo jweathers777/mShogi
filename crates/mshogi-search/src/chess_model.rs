@@ -51,12 +51,11 @@ pub enum Evaluator {
     /// Use the model above the five-piece classical endgame boundary.
     Learned(Arc<Model>),
 }
-impl Default for Evaluator {
-    fn default() -> Self {
+impl Evaluator {
+    /// Evaluator for a new product Chess game or search session.
+    pub fn promoted() -> Self {
         Self::Learned(Arc::clone(&DEFAULT_MODEL))
     }
-}
-impl Evaluator {
     /// Effective identity in configuration and observations.
     pub fn identity(&self) -> &str {
         match self {

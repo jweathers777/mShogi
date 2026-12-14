@@ -14,7 +14,9 @@ use std::io::{self, BufRead};
 type Error = Box<dyn std::error::Error>;
 
 fn search(game: &AdjudicatedGame, depth: u16, nodes: u64) -> Result<SearchResult, Error> {
-    Ok(ChessEngine::new(4)
+    let mut engine = ChessEngine::new(4);
+    engine.set_evaluator(Evaluator::Classical);
+    Ok(engine
         .search(
             game,
             SearchLimits {

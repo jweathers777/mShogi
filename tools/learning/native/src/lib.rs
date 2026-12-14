@@ -1,6 +1,7 @@
 //! Batch training interface. The product has no dependency on this module.
 mod chess;
 
+use mshogi_search::chess_model::Evaluator;
 use pyo3::{exceptions::PyValueError, prelude::*};
 use pythonize::{depythonize, pythonize};
 
@@ -41,7 +42,7 @@ fn generate_games<'py>(
                 .iter()
                 .zip(seeds)
                 .map(|(opening, seed)| {
-                    chess::play(opening, seed, &settings, &Default::default(), false)
+                    chess::play(opening, seed, &settings, &Evaluator::Classical, false)
                 })
                 .collect::<chess::Result<Vec<_>>>()
         })
@@ -95,7 +96,7 @@ fn judge_classical_roots<'py>(
     py: Python<'py>,
     requests: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    judge_with(py, requests, Default::default())
+    judge_with(py, requests, Evaluator::Classical)
 }
 
 fn judge_with<'py>(

@@ -215,7 +215,7 @@ impl SearchCoordinator {
             limits,
             time,
             allow_draw_claims,
-            Default::default(),
+            crate::chess_model::Evaluator::promoted(),
         )
     }
     /// Submit with the verified evaluator captured in this worker request.

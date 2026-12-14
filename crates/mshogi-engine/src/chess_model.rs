@@ -70,7 +70,7 @@ impl ChessModelId {
     /// Verify a Chess export from its selected resource.
     pub fn load_from(self, path: &Path) -> Result<Evaluator, String> {
         if self == Self::promoted() && !path.try_exists().map_err(|e| e.to_string())? {
-            return Ok(Evaluator::default());
+            return Ok(Evaluator::promoted());
         }
         Ok(Evaluator::Learned(Arc::new(chess_model::load(
             &read_export(path)?,

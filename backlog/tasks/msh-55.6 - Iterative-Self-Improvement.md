@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-14T12:15:00Z'
+updated_date: '2026-12-14T12:16:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -533,6 +533,8 @@ Verified John's exact plan 07a5882d and persisted the byte-identical formal/owne
 Model retrieval checkpoint on codex/msh-55.6-formal-promotion. Read the candidate generation, downloaded its format-2 export, compared its 98,789 bytes with the Stage 3 epoch-31 fit, and verified the historical F1 format-1 object by full SHA-256. Corrected the separate generation, dataset and historical model retrieval paths in the user guide. Local controller, no new Batch job. Formal workers continue on the exact approved configuration. Next: verify the terminal ordered stop and disposition before any default change.
 
 Independently recomputed the first formal boundary from the 46 ordered rows: H1, W/D/L 48/38/6, pentanomial [0,2,13,18,13], LLR +3.01081 vs +2.94444, 72.83%, estimated +171.3 Elo [118.8, 232.2]. Implemented the authorized default for native engine and new shell, UCI and desktop Chess sessions, preserving explicit F1 and classical selections and F1 weights. Added direct shell, protocol, document and extracted-package coverage and corrected retrieval documentation. Handoff on codex/msh-55.6-formal-promotion: qualify the complete terminal evidence, test, review with MSH-55.7, integrate and close.
+
+Independent review identified classical-label research paths that inherited the engine default. Removed the implicit evaluator default, explicitly selected the promoted model in product constructors, and pinned bootstrap, classical judgments and teacher queries to classical. Checked chess_pv, speed and self-play selectors. The regression test distinguishes the native teacher and generator from the promoted evaluator. The retrieval guide distinguishes F1 JSONL and the 64M packed manifest. Handoff on codex/msh-55.6-formal-promotion: run native and product checks, package and platform checks, final replay and cleanup.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

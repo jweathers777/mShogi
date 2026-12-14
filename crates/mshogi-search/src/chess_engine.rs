@@ -68,7 +68,7 @@ impl ChessEngine {
     /// Make an engine with a table of about `megabytes`.
     pub fn new(megabytes: usize) -> Self {
         Self {
-            evaluator: Default::default(),
+            evaluator: crate::chess_model::Evaluator::promoted(),
             searcher: Searcher::new(megabytes.clamp(1, MAX_TABLE_MEGABYTES)),
         }
     }

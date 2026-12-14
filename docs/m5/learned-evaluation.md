@@ -31,16 +31,23 @@ games. Training uses mShogi search and rules-adjudicated game outcomes.
    deferred. Preserve the data, checkpoints, exports, lineage and tooling.
    Use Chess for a specific methods question when its cost or experimental
    controls give it a clear advantage over a larger variant.
-2. **Chu Shogi.** The first pilot retained the classical baseline. Use the
-   pilot measurements to design a separately approved follow-up. Qualify a
-   first learned engine before it supplies data for repeated generations.
+2. **Chu Shogi.** Keep classical as the default. The next research step is
+   MSH-135.5. Diagnose early move errors with the saved models and games.
+   On the existing corpus, isolate width, readout, target and optimizer
+   effects and measure the cost in search depth. Test promising repairs
+   against classical at 60+0.6. Use measured coverage and learning curves
+   to size any later data request. The
+   [costed study](../../backlog/docs/learning/doc-6%20-%20Chu-Shogi-evaluation-diagnosis-and-architecture-proposal.md)
+   awaits approval. Qualify a first learned engine before it supplies data
+   for repeated generations.
    Measure each candidate against its predecessor at equal time and against
    frozen classical for regression. Use fresh opening families for each
    qualification. Record learned strategic patterns and reproducible
    positions for later assessment alongside playing strength.
-3. **Tenjiku Shogi.** Use the Chu pilot and subsequent results to scope a
-   separately approved Tenjiku pilot. Identify the rules profile and measure
-   data, training and comparison costs before proposing repeated generations.
+3. **Tenjiku Shogi.** Use the Chu measurements to scope a separately approved
+   pilot for a named Tenjiku profile. Measure how fire effects and multiple
+   captures change the active features, update cost and training coverage.
+   Select Tenjiku's architecture and training schedule from its own evidence.
 4. **Dai Dai Shogi and larger variants.** Treat these as long-term research
    targets. The selected rules profile, playable baseline and product scope
    require separate decisions. See [the larger-variant roadmap](../design.md#6-future-direction-larger-historical-shogi-variants).
@@ -58,6 +65,13 @@ Each substantial experimental campaign and formal test needs its own approval.
 - The learning process is shared across games. Feature representations,
   network architectures, training objectives and native inference can be
   game-specific where justified.
+- Compare width alone at matched optimizer work, then measure each feasible
+  width after adequate training. Test bypass, activation and phase heads
+  separately. Across games, record input identities, active and changed
+  features, examples per rare feature, optimizer work to convergence, native
+  search cost and equal-time strength against the game's classical baseline.
+  Use these measurements to test scaling hypotheses for Dai Dai and larger
+  variants once their rules and playable baselines are established.
 - Shared infrastructure stays simple. Its abstractions come from actual
   requirements of Chess and then of the other games, not from prediction.
 - The [generic learned-evaluation stack](learned-stack.md) holds the shared
@@ -209,8 +223,9 @@ omits. Preserve these partitions when combining generations.
 | MSH-55.7 | Learning Infrastructure Qualification: independent review | MSH-55.6 |
 | MSH-135 | Six-Game Learned Evaluation: Chu first, then Tenjiku in the current research program | MSH-306 |
 | MSH-135.2 | Chu Shogi Learned-Evaluation Pilot | MSH-52, MSH-306 |
-| MSH-135.3 | Chu Shogi Generational Self-Improvement | MSH-135.2 |
-| MSH-135.4 | Tenjiku Shogi Learned-Evaluation Pilot | MSH-135.2, MSH-53 |
+| MSH-135.5 | Chu Shogi Learned Evaluation Diagnosis and Architecture Study (proposed) | MSH-135.2 |
+| MSH-135.3 | Chu Shogi Generational Self-Improvement | MSH-135.5 and a formally qualified Chu supplier |
+| MSH-135.4 | Tenjiku Shogi Learned-Evaluation Pilot | MSH-135.5, MSH-53 |
 | MSH-292 | Cross-Game Transfer Learning (research) | Direct game prerequisites when scoped |
 | MSH-293 | Multi-Game Pretraining (research) | Direct game prerequisites when scoped |
 

@@ -4,7 +4,7 @@ title: Six-Game Learned Evaluation
 status: To Do
 assignee: []
 created_date: '2026-11-08T13:07:00Z'
-updated_date: '2026-12-13T15:36:00Z'
+updated_date: '2026-12-14T14:30:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -21,7 +21,7 @@ ordinal: 137000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Extend the shared learned-evaluation lifecycle to the other supported mShogi games. The primary research program is repeated self-improvement in Chu Shogi, followed by Tenjiku Shogi. Each game uses its own rules, classical baseline and evidence. Later larger-variant research has its own scope and approval. The approved Chu pilot runs independently of the final Chess campaign.
+Extend the shared learned-evaluation lifecycle to the other supported games. Prioritize a qualified Chu evaluator and repeated self-improvement, followed by Tenjiku. Select representation, capacity and training parameters per game. Use equal-time qualification and independently scoped research on future larger variants to pursue ultimately superhuman play.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -51,4 +51,6 @@ John prioritizes MSH-135.2 (Chu Shogi Learned-Evaluation Pilot) ahead of Tori Sh
 John approved MSH-135.2 and its US$30 Chu-only cap on 2026-12-13. The pilot can proceed alongside Chess qualification.
 
 John shifted primary research to Chu, then Tenjiku, then prospective Dai Dai and larger variants. MSH-135 depends directly on the delivered shared stack (MSH-306), and game-specific tasks own their actual prerequisites. Existing approved pilots retain their scope and budgets. Standard Shogi S2 remains separately approved work.
+
+MSH-135.2 closed at US$7.87 with three all-loss fits. John requested a diagnostic and controlled architecture proposal using existing assets ahead of new data. MSH-135.5 and doc-6 record that study, an expected US$4.50–15 and a proposed incremental US$20 cap. Paid work awaits approval. Classical Chu remains the default.
 <!-- SECTION:NOTES:END -->

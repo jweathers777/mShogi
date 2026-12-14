@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-12-14T12:08:00Z'
-updated_date: '2026-12-14T13:39:00Z'
+updated_date: '2026-12-14T13:53:00Z'
 labels:
   - experiments
   - tooling
@@ -33,13 +33,13 @@ Restore the MSH-161 exit-to-chat notifier and its four tests from the MSH-211 pr
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The recovered notifier and original four tests are maintained in dotfiles as shared operator source. The installed service, tests and instructions survive worktree cleanup and task retirement.
-- [ ] #2 Durable global Codex instructions apply to coordinators and workers across projects: arm a unique owned callback and checkpoint, end the turn, keep monitoring and approved transitions in software, and acknowledge the completion callback.
-- [ ] #3 The shared launcher supports local success, failure and interruption, and supervises cloud commands that wait on Pub/Sub. It records computation and delivery outcomes separately and never claims queue acceptance proves a resumed turn.
-- [ ] #4 Regression coverage establishes zero model requests through unattended work and routine transitions, followed by one addressed continuation request. Cover duplicate launch, restart, signals, cleanup errors, unavailable chats, uncertain delivery, failed resume warnings and acknowledgement races.
-- [ ] #5 A newly created chat with no historical context discovers the installed global mechanism, ends its launch turn, and automatically resumes in the same idle chat to consume and acknowledge its result. Record actual turn evidence on the installed client.
-- [ ] #6 Uncertain or unavailable delivery retains all results, sends no repeated model prompts, and has a non-model alert plus an explicit reconciliation path. Document the lack of a queue idempotency key and the limits of automatic recovery.
-- [ ] #7 Durable installation, cleanup protection and CI preserve the capability. A simple documented client-upgrade smoke verifies actual idle-chat resumption before an old installation is removed.
+- [x] #1 The recovered notifier and original four tests are maintained in dotfiles as shared operator source. The installed service, tests and instructions survive worktree cleanup and task retirement.
+- [x] #2 Durable global Codex instructions apply to coordinators and workers across projects: arm a unique owned callback and checkpoint, end the turn, keep monitoring and approved transitions in software, and acknowledge the completion callback.
+- [x] #3 The shared launcher supports local success, failure and interruption, and supervises cloud commands that wait on Pub/Sub. It records computation and delivery outcomes separately and never claims queue acceptance proves a resumed turn.
+- [x] #4 Regression coverage establishes zero model requests through unattended work and routine transitions, followed by one addressed continuation request. Cover duplicate launch, restart, signals, cleanup errors, unavailable chats, uncertain delivery, failed resume warnings and acknowledgement races.
+- [x] #5 A newly created chat with no historical context discovers the installed global mechanism, ends its launch turn, and automatically resumes in the same idle chat to consume and acknowledge its result. Record actual turn evidence on the installed client.
+- [x] #6 Uncertain or unavailable delivery retains all results, sends no repeated model prompts, and has a non-model alert plus an explicit reconciliation path. Document the lack of a queue idempotency key and the limits of automatic recovery.
+- [x] #7 Durable installation, cleanup protection and CI preserve the capability. A simple documented client-upgrade smoke verifies actual idle-chat resumption before an old installation is removed.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -52,4 +52,6 @@ Maintain the recovered notifier in shared dotfiles; install durable global instr
 
 <!-- SECTION:NOTES:BEGIN -->
 Fresh projectless chat 01a274bc-29d0-76a3-8991-5eca98bdcd8a discovered the global instructions without prior discussion. Launch turn 01a274bc-29fe-7b83-a95c-fdeb92cd17ff ended before completion; exactly one callback turn 01a274bd-80d3-74d3-8884-f5a0ddb4c181 verified 42 and acknowledged delivery. CLI 0.174.0-alpha.17. A second smoke tests the permanent installation. Operator review defects fixed; 19 local tests pass.
+
+Permanent installation passed fresh-chat smoke 01a274c7-9b6e-7e02-9245-8e8b3b5300e1: launch turn 01a274c7-9ba1-7972-8e68-86a83831b935 ended; exactly one callback turn 01a274c8-f281-7852-b92c-23902358bc22 consumed 42 and acknowledged. Operator CI passed Linux/macOS: https://github.com/jweathers777/dotfiles/actions/runs/49299824685 . Source 86d41d6 is integrated and pushed to dotfiles neovim; installed files match it. The real platform-CI wait also resumed this originating chat once after 547 seconds of deterministic monitoring; delivery acknowledged. No periodic model prompts were used.
 <!-- SECTION:NOTES:END -->

@@ -68,6 +68,20 @@ class DatasetTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'checksum'):
                 assets.checked_manifest(b'{}', dataset_id)
 
+    def test_classical_teacher_uses_its_own_search_after_product_promotion(self):
+        import mshogi_learning as native
+        model = '0b519af78e92491197dca8bbbafe3564620a4de2604e5421f25c9d2114cf2b49'
+        data = (Path(__file__).resolve().parents[3] / 'desktop/src-tauri/models' / (model + '.nnue')).read_bytes()
+        roots = [({}, 1, 4000)]
+        classical, = native.judge_classical_roots(roots)
+        qualified, = native.judge_roots(roots, data, model)
+        self.assertEqual((classical['score'], qualified['score']), (52, 35))
+        settings = dict(play_nodes=4000, play_depth=1, teacher_nodes=8000, teacher_depth=1,
+                        table_mb=1, max_plies=1)
+        game, = native.generate_games([{}], [1], settings)
+        self.assertEqual(game['moves'], [classical['action']])
+        self.assertNotEqual(game['moves'], [qualified['action']])
+
     def test_native_rules_scores_and_complete_iteration(self):
         import mshogi_learning as native
         inputs = native.encode_roots([{'fen':'7k/8/2n5/8/8/8/1P6/K7 b - - 0 1'}])

@@ -149,6 +149,11 @@ fn chess_document_preserves_the_model_and_other_games_reject_it() {
     );
     let record = AdjudicatedGame::new(ClaimPolicy::ExplicitOnly).record();
     let doc = ValidatedGameDocument::<Chess>::new(ChessRecord::new(&record), Color::White).unwrap();
+    let promoted = Some(mshogi_engine::ChessModelId::promoted());
+    assert_eq!(doc.settings().chess_model, promoted);
+    let reopened = ValidatedGameDocument::<Chess>::decode(doc.bytes(), &mut || false).unwrap();
+    assert_eq!(reopened.settings().chess_model, promoted);
+    assert!(standard().settings().chess_model.is_none());
     let selected = doc
         .with_settings(GameSettings {
             chess_model: id,

@@ -1,5 +1,10 @@
-# Bundled Chess evaluator
+# Bundled Chess evaluators
 
-The desktop ships the first qualified Chess evaluator, generation F1, as `b392c294f3829c2a636484d7d9526e1c3ae99e256d7a41af317ec72e4fced8dc.nnue`. This is the exact re-encoding of F1's original export `a2124a2b8b00873d2a3916ed66f20d626d32d6221c744fcdb1880271b39a756b` in format version 2, with identical scores. The filename before `.nnue` is the SHA-256 of the entire exported model. Enter those 64 characters in the Chess evaluator field to select it. Clear the field to use the default classical evaluator.
+| Selection | SHA-256 |
+| --- | --- |
+| Qualified 64M model, default for new games | `0b519af78e92491197dca8bbbafe3564620a4de2604e5421f25c9d2114cf2b49` |
+| F1, first qualified generation | `b392c294f3829c2a636484d7d9526e1c3ae99e256d7a41af317ec72e4fced8dc` |
+
+Each filename is the complete SHA-256 followed by `.nnue`. The Rust engine embeds the 64M export for standalone use. The desktop supplies both files. Enter a digest in the Chess evaluator field or clear it for classical evaluation. F1 uses the exact format-2 re-encoding of its historical format-1 export with identical integer scores.
 
 [Model selection and retrieval](../../../docs/m5/model-training.md#use-a-model-in-the-engine)

@@ -53,7 +53,7 @@ Settings have the same shape in every game: `play_mode` (`human_engine` or
 `two_humans`), `orientation` (the game side at the bottom) and
 `analysis_defaults` (`depth`, `nodes`), which Analyze updates. Display
 preferences cannot change ownership during a game. Chess settings also accept
-`chess_model`, the SHA-256 of the installed evaluator. An absent model uses
+`chess_model`, the SHA-256 of the selected evaluator. New Chess documents store the qualified 64M model digest. An absent model uses
 classical evaluation. Apply verifies a changed model before updating the
 document and retires work from the previous evaluator.
 

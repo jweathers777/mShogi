@@ -178,7 +178,8 @@ impl<G: GameAdapter> ValidatedGameDocument<G> {
             record,
             human,
             settings: GameSettings {
-                chess_model: None,
+                chess_model: (G::KIND == mshogi_core::game::GameKind::Chess)
+                    .then(mshogi_engine::ChessModelId::promoted),
                 play_mode,
                 orientation: human,
                 analysis_defaults: G::ANALYSIS_DEFAULTS,

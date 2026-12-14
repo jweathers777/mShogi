@@ -60,7 +60,9 @@ const START: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 fn handshake_readiness_and_live_stop_keep_stdout_protocol_only() {
     let mut engine = Engine::new(&["uci"]);
     engine.raw("  ignored-token  uci\r\n");
-    assert!(engine.line().starts_with("id name mShogi "));
+    let name = engine.line();
+    assert!(name.starts_with("id name mShogi "));
+    assert!(name.ends_with(mshogi_search::chess_model::DEFAULT_MODEL_SHA256));
     assert_eq!(engine.line(), "id author John Weathers");
     assert_eq!(
         engine.line(),
@@ -72,7 +74,10 @@ fn handshake_readiness_and_live_stop_keep_stdout_protocol_only() {
     );
     assert_eq!(
         engine.line(),
-        "option name ChessEvaluator type string default classical"
+        format!(
+            "option name ChessEvaluator type string default {}",
+            mshogi_search::chess_model::DEFAULT_MODEL_SHA256
+        )
     );
     assert_eq!(engine.line(), "uciok");
     engine.raw("ucinewgame\nisready\nposition startpos\ngo infinite\nisready\n");
@@ -92,13 +97,30 @@ fn handshake_readiness_and_live_stop_keep_stdout_protocol_only() {
     engine.raw("stop\n");
     let (best, info) = engine.best();
     legal(START, &best);
-    assert_eq!(info.len(), 1, "one final bounded info line");
+    assert_eq!(info.len(), 2);
+    assert!(info[0].starts_with("info depth "));
+    assert_eq!(
+        info[1],
+        format!(
+            "info string ChessEvaluator {}",
+            mshogi_search::chess_model::DEFAULT_MODEL_SHA256
+        )
+    );
     let errors = engine.finish_chess();
     assert!(errors.is_empty() || errors.contains("no completed iteration"));
 }
 #[test]
 fn deterministic_depth_and_node_limits_return_legal_bestmoves() {
     let mut engine = Engine::new(&["uci"]);
+    // The pinned centipawn expectation below belongs to the classical evaluator.
+    engine.send("setoption name ChessEvaluator value classical");
+    assert_eq!(
+        engine.line(),
+        format!(
+            "info string ChessEvaluator {}",
+            mshogi_search::chess_eval::EVALUATOR_ID
+        )
+    );
     engine.raw("position fen 7k/8/5KQ1/8/8/8/8/8 w - - 0 1\ngo depth 1\n");
     let (best, info) = engine.best();
     assert_eq!(best, "g6g7");

@@ -280,6 +280,7 @@ fn each_returned_move_is_a_legal_action() {
 fn switching_models_discards_search_state_in_both_directions() {
     let game = AdjudicatedGame::new(ClaimPolicy::ExplicitOnly);
     let mut kept = ChessEngine::new(1);
+    kept.set_evaluator(crate::chess_model::Evaluator::Classical);
     let classical = run(&mut kept, &game, depth(3));
     let model = crate::chess_model::tests::fixture();
     kept.set_evaluator(model.clone());
@@ -289,6 +290,6 @@ fn switching_models_discards_search_state_in_both_directions() {
         run(&mut kept, &game, depth(3)),
         run(&mut fresh, &game, depth(3))
     );
-    kept.set_evaluator(Default::default());
+    kept.set_evaluator(crate::chess_model::Evaluator::Classical);
     assert_eq!(run(&mut kept, &game, depth(3)), classical);
 }

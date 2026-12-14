@@ -6,6 +6,7 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import queue
 import subprocess
@@ -31,6 +32,16 @@ for marker in (b'MSHOGI_DESKTOP_FIXTURE', b'MSHOGI_VERIFICATION_ENGINE', b'Nativ
                b'mshogi.synthetic.strider16.v1', b'mshogi-verification-window-size',
                b'Verification window size', b'MSHOGI_R6_REAL_ENGINE', b'MSHOGI_R6_DELAY_MS', b'xiangqi-capacity', b'xiangqi-warning', b'xiangqi-control-capacity', b'shogi-control-capacity', b'tenjiku-adams-standard', b'tenjiku-muller-standard'):
     assert marker not in host_bytes, f'verification marker entered a normal host: {marker!r}'
+promoted = '0b519af78e92491197dca8bbbafe3564620a4de2604e5421f25c9d2114cf2b49'
+f1 = 'b392c294f3829c2a636484d7d9526e1c3ae99e256d7a41af317ec72e4fced8dc'
+model_paths = {}
+for identity in (promoted, f1):
+    matches = [path for path in files if path.name == identity + '.nnue']
+    assert len(matches) == 1 and hashlib.sha256(matches[0].read_bytes()).hexdigest() == identity, matches
+    model_paths[identity] = matches[0]
+assert model_paths[promoted].parent == model_paths[f1].parent
+# The desktop passes this extracted resource directory to the bundled sidecar.
+model_env = dict(os.environ, MSHOGI_MODEL_DIR=str(model_paths[f1].parent.resolve()))
 engine = engines[0].resolve()
 version = subprocess.run([str(engine), '--version'], check=True, capture_output=True, text=True, timeout=10)
 child = subprocess.Popen([str(engine), 'uci'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -57,6 +68,9 @@ try:
             assert line.split()[1] in initial_chess_actions, line
             break
     assert 'uciok' in observations and 'readyok' in observations
+    assert any(line.startswith('id name mShogi ') and line.endswith(promoted) for line in observations)
+    assert f'option name ChessEvaluator type string default {promoted}' in observations
+    assert f'info string ChessEvaluator {promoted}' in observations
     child.stdin.write('quit\n')
     child.stdin.flush()
     assert child.wait(timeout=10) == 0
@@ -77,6 +91,7 @@ context = {
             'events': [],
         },
     },
+    'chess_model': promoted,
     'limits': {'depth': 1, 'nodes': 1000},
 }
 request = {'protocol': 7, 'context': context}
@@ -84,7 +99,7 @@ def query(request, game_kind="chess"):
     # Bytes avoid platform text-mode newline conversion in the request digest.
     encoded = json.dumps(request).encode('utf-8')
     process = subprocess.run([str(engine), 'internal-search'],
-        input=encoded + b'\n', check=True, capture_output=True, timeout=15)
+        input=encoded + b'\n', check=True, capture_output=True, timeout=15, env=model_env)
     reply = json.loads(process.stdout)
     assert reply['protocol'] == request['protocol']
     assert reply['request_digest'] == list(hashlib.sha256(encoded).digest())
@@ -111,6 +126,16 @@ def check_chess_choice(value):
     assert telemetry['principal_variation'][0] == {'kind': 'move', 'action': value['action']}, value
     assert telemetry['status'] == 'complete', value
 check_chess_choice(result)
+assert result['telemetry']['chess_model'] == promoted
+alternatives = []
+for model in (f1, None):
+    alternate = copy.deepcopy(request)
+    alternate['context']['chess_model'] = model
+    observed = query(alternate)
+    value = observed['observation']['result']['result']
+    check_chess_choice(value)
+    assert value['telemetry'].get('chess_model') == model
+    alternatives.append(observed)
 # A purpose-specific query exercises read-only move analysis as well.
 target = {'selection_id': 1, 'event_index': 0, 'board_ply': 0, 'session_version': 1,
           'label': 'Package verification: standard start',
@@ -157,6 +182,7 @@ report = {
     'uci_observations': observations,
     'internal_response': response,
     'analysis_response': analysis_response,
+    'chess_alternatives': alternatives,
     'tenjiku_responses': tenjiku_responses,
     'files': [str(path.relative_to(args.package_root)) for path in files],
     'scope': 'Package inventory and actual UCI, engine-turn and move-analysis queries. Both Tenjiku whole profiles additionally execute real diagram engine-turn and read-only analysis queries. Host acceptance and installed UI interaction are separate evidence.',

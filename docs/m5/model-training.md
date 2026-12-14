@@ -53,15 +53,16 @@ leaves that observation pending.
 
 ## Use a model in the engine
 
-Use the full lowercase SHA-256 from the model manifest as the selection.
-Place the verified export in `models/<sha256>.nnue` beside the console
-executable, or set `MSHOGI_MODEL_DIR` to the directory that holds the
-digest-named files. The engine verifies the file against the selected
-digest and format before searching. A missing or invalid model produces an
-error. The classical evaluator is the default.
+New Chess engines, shell and UCI sessions, and desktop Chess games use the
+qualified 64M export `0b519af78e92491197dca8bbbafe3564620a4de2604e5421f25c9d2114cf2b49`.
+The engine embeds and verifies these exact weights for standalone use. Each new
+desktop document saves the digest for play and analysis.
 
-The desktop includes the first qualified Chess evaluator. Select it with the
-full model ID `b392c294f3829c2a636484d7d9526e1c3ae99e256d7a41af317ec72e4fced8dc`.
+To select another verified export, place `models/<sha256>.nnue` beside the
+console executable, or set `MSHOGI_MODEL_DIR` to its directory. The engine
+checks the complete file digest and format. An explicitly installed file with
+a wrong digest produces an error. The desktop also includes F1. Select it with
+`b392c294f3829c2a636484d7d9526e1c3ae99e256d7a41af317ec72e4fced8dc`.
 This file is the exact format-version-2 re-encoding of F1's original export
 `a2124a2b8b00873d2a3916ed66f20d626d32d6221c744fcdb1880271b39a756b`; its scores
 are identical.
@@ -69,15 +70,39 @@ For a standalone console, point `MSHOGI_MODEL_DIR` at the
 [bundled models directory](../../desktop/src-tauri/models/), or copy the
 digest-named file beside the console as described above.
 
+Retrieve the qualified 64M generation record and its format-2 model export.
+The generation record identifies the candidate, parent F1 and formal match.
+
+```sh
+python -m tools.learning.cli fetch-generation 5dce870fd4bc5e61c241d4e0006d2d87a12b3e158432b69477d4bf9434487731 --root ./chess-assets
+python -m tools.learning.cli fetch-model 0b519af78e92491197dca8bbbafe3564620a4de2604e5421f25c9d2114cf2b49 \
+  5fa125a4b4d33c13f0ea03c296bf6bf3f20b43b5c06f2f8250f1153f56d8c3db --root ./chess-assets
+```
+
 The first qualified generation is `36c869f30eae4658a6a36894f7ecb75c66726e28d79a2d1d67d716d50889efbb`.
-Use `fetch-generation` with that ID to retrieve its match, model export
-and datasets. Its frozen classical predecessor is
+`fetch-generation ID --root DIR` retrieves the generation manifest, which names
+its match, model export and datasets. For a `baseline` generation, it also
+retrieves the frozen engine. F1's frozen classical predecessor is
 `33cf3c461b847826f3b4b0eb22d36f503b0f2677680c6ab253bb9ef4e28b4dfe`.
-Use these two immutable generations as regression opponents for later Chess
-learning campaigns.
+Use `fetch DATASET_ID --root DIR` for F1's JSONL datasets. The 64M export
+uses a packed dataset. Its export record gives the `training.corpus` manifest
+under `sources/self-improvement-556-stages-v1/datasets/f1-1250-v2/audit-64000000.json`
+in the Chess registry. Retrieve that manifest and its referenced packed shards.
+[Packed corpus format](learned-stack.md)
+
+To retrieve F1's historical format-1 bytes, copy the immutable object and
+verify the complete file against its SHA-256. For current engines, select
+the bundled format-2 copy above.
+
+```sh
+f1=a2124a2b8b00873d2a3916ed66f20d626d32d6221c744fcdb1880271b39a756b
+registry=gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1
+gcloud storage cp "$registry/models/$f1/model.nnue" "$f1.nnue"
+printf '%s  %s\n' "$f1" "$f1.nnue" | shasum -a 256 -c -
+```
 
 - In the Chess shell, use `evaluator <sha256>`, then `eval` or
-  `search <depth> <nodes>`. Use `evaluator classical` to switch back.
+  `search <depth> <nodes>`. Use `evaluator classical` to select the frozen classical evaluation.
 - In UCI, use `setoption name ChessEvaluator value <sha256>`.
   The engine reports the active identity and clears model-dependent analysis
   when it changes. [UCI adapter](../uci.md)
@@ -112,7 +137,7 @@ each file's SHA-256 and length. Identical retries reuse the existing bytes.
   `datasets` (the dataset IDs) and `config` with `parent_generation`.
   `selection` records how the export was chosen. The same model bytes can
   have several exports.
-- `fetch-model MODEL_SHA EXPORT_ID` saves the model at
+- `fetch-model MODEL_SHA EXPORT_ID` verifies a format-2 export, saves the model at
   `DIR/models/MODEL_SHA/model.nnue` and prints the export record.
 - `record-generation --record RECORD.json [--engine PATH]` preserves an engine
   build and its role. `fetch-generation ID` retrieves it.

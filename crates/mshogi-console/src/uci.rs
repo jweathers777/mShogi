@@ -74,7 +74,7 @@ pub fn run() -> ExitCode {
     }
     let mut adapter = Adapter {
         selection_failed: false,
-        evaluator: Default::default(),
+        evaluator: mshogi_search::chess_model::Evaluator::promoted(),
         game: AdjudicatedGame::new(ClaimPolicy::ExplicitOnly),
         policy: ClaimPolicy::ExplicitOnly,
         version: 0,
@@ -168,7 +168,8 @@ impl Adapter {
                 )?;
                 writeln!(
                     out,
-                    "option name ChessEvaluator type string default classical"
+                    "option name ChessEvaluator type string default {}",
+                    mshogi_search::chess_model::DEFAULT_MODEL_SHA256
                 )?;
                 writeln!(out, "uciok")?;
                 out.flush()?;

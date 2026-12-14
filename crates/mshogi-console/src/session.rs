@@ -63,7 +63,7 @@ pub struct Session {
 impl Session {
     pub fn new() -> Self {
         Self {
-            evaluator: Default::default(),
+            evaluator: mshogi_search::chess_model::Evaluator::promoted(),
             game: Game::new(ClaimPolicy::ExplicitOnly),
         }
     }

@@ -139,6 +139,7 @@ class LaunchTests(unittest.TestCase):
     def test_normal_submit_arms_callback_before_any_cloud_call(self):
         program = SimpleNamespace(STORE='gs://bucket/campaign', __spec__=SimpleNamespace(name='test.campaign'))
         with patch.dict(os.environ, {'CODEX_THREAD_ID': 'owner'}, clear=True), \
+                patch.object(Path, 'home', return_value=Path.cwd()), \
                 patch.object(Path, 'is_file', return_value=True), \
                 patch.object(jobs.subprocess, 'run') as command, patch.object(jobs, 'submit') as submit:
             jobs.main(program, ['submit', '--job', 'test-job', '--settings', 'unused', '--cloud', 'unused'])

@@ -38,7 +38,9 @@ games. Training uses mShogi search and rules-adjudicated game outcomes.
    against classical at 60+0.6. Use measured coverage and learning curves
    to size any later data request. The
    [costed study](../../backlog/docs/learning/doc-6%20-%20Chu-Shogi-evaluation-diagnosis-and-architecture-proposal.md)
-   awaits approval. Qualify a first learned engine before it supplies data
+   has a separate US$20 cap approved by John on 2026-12-14. Corpus expansion,
+   learned self-play and formal qualification each need a separate decision.
+   Qualify a first learned engine before it supplies data
    for repeated generations.
    Measure each candidate against its predecessor at equal time and against
    frozen classical for regression. Use fresh opening families for each
@@ -223,7 +225,7 @@ omits. Preserve these partitions when combining generations.
 | MSH-55.7 | Learning Infrastructure Qualification: independent review | MSH-55.6 |
 | MSH-135 | Six-Game Learned Evaluation: Chu first, then Tenjiku in the current research program | MSH-306 |
 | MSH-135.2 | Chu Shogi Learned-Evaluation Pilot | MSH-52, MSH-306 |
-| MSH-135.5 | Chu Shogi Learned Evaluation Diagnosis and Architecture Study (proposed) | MSH-135.2 |
+| MSH-135.5 | Chu Shogi Learned Evaluation Diagnosis and Architecture Study | MSH-135.2 |
 | MSH-135.3 | Chu Shogi Generational Self-Improvement | MSH-135.5 and a formally qualified Chu supplier |
 | MSH-135.4 | Tenjiku Shogi Learned-Evaluation Pilot | MSH-135.5, MSH-53 |
 | MSH-292 | Cross-Game Transfer Learning (research) | Direct game prerequisites when scoped |

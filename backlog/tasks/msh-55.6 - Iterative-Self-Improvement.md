@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-14T12:16:00Z'
+updated_date: '2026-12-14T12:17:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -535,6 +535,8 @@ Model retrieval checkpoint on codex/msh-55.6-formal-promotion. Read the candidat
 Independently recomputed the first formal boundary from the 46 ordered rows: H1, W/D/L 48/38/6, pentanomial [0,2,13,18,13], LLR +3.01081 vs +2.94444, 72.83%, estimated +171.3 Elo [118.8, 232.2]. Implemented the authorized default for native engine and new shell, UCI and desktop Chess sessions, preserving explicit F1 and classical selections and F1 weights. Added direct shell, protocol, document and extracted-package coverage and corrected retrieval documentation. Handoff on codex/msh-55.6-formal-promotion: qualify the complete terminal evidence, test, review with MSH-55.7, integrate and close.
 
 Independent review identified classical-label research paths that inherited the engine default. Removed the implicit evaluator default, explicitly selected the promoted model in product constructors, and pinned bootstrap, classical judgments and teacher queries to classical. Checked chess_pv, speed and self-play selectors. The regression test distinguishes the native teacher and generator from the promoted evaluator. The retrieval guide distinguishes F1 JSONL and the 64M packed manifest. Handoff on codex/msh-55.6-formal-promotion: run native and product checks, package and platform checks, final replay and cleanup.
+
+Formal H1 at first ordered prefix 46, matched pentanomial [0, 2, 13, 18, 13], W/D/L [48, 38, 6], LLR 3.01081 vs ±2.944439, score 72.83%, Elo +171.3. Independent readback verified all 64 completed original indices, native result digests, frozen players and unequal in-flight overshoot: 18 completed outside the decision, 0 partial. 0 flags and 0 unscored. Exact result gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/formal/result.json and replay gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1/sources/self-improvement-556-stages-v1/formal/64m-independent-replay.json. Registered generation 5dce870fd4bc5e61c241d4e0006d2d87a12b3e158432b69477d4bf9434487731. Iowa C3-4 run estimated US$0.7205, formal total US$0.8236 of 22. Handoff on codex/msh-55.6-formal-promotion: follow the authorized result and hand off the integrated evidence.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

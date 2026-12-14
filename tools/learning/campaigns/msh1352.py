@@ -529,7 +529,7 @@ def label_probe(store, cfg, work, index):
     return objects.save(store, f"calibration/{cfg['job']}-{index:02}.json", result)
 
 
-def screen(store, cfg, work, index):
+def screen(store, cfg, work, index, *, evidence_uri=EVIDENCE):
     reservation = objects.fetch(store, cfg['reservation'])
     raw = store.get(reservation['openings']['key'])
     if digest(raw) != reservation['openings']['sha256']:
@@ -547,7 +547,7 @@ def screen(store, cfg, work, index):
         raise ValueError('Chu screen requires two physical CPU slots')
     first = cfg['first'] + index * 8
     binary = stack.ENGINES / 'chu_learned_match'
-    evidence = jobs.gcp.GCSStore(EVIDENCE)
+    evidence = jobs.gcp.GCSStore(evidence_uri)
 
     def slot(slot_index):
         results = []

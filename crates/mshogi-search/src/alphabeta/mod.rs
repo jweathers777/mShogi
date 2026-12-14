@@ -14,6 +14,31 @@ pub mod mate;
 pub mod table;
 pub mod timing;
 
+#[cfg(feature = "search-study")]
+pub mod study;
+
+// These expressions compile to constants in product builds.
+macro_rules! study_enabled {
+    ($run:expr, $field:ident) => {{
+        #[cfg(feature = "search-study")]
+        {
+            $run.s.study.$field
+        }
+        #[cfg(not(feature = "search-study"))]
+        {
+            true
+        }
+    }};
+}
+macro_rules! study_count {
+    ($run:expr, $field:ident) => {
+        #[cfg(feature = "search-study")]
+        {
+            $run.s.counts.$field += 1;
+        }
+    };
+}
+
 use history::{ContinuationHistory, History};
 use mate::{MateLimits, MateResult, MateTable};
 use std::time::{Duration, Instant};
@@ -257,6 +282,10 @@ pub struct Searcher<P: SearchPosition> {
     slots: Vec<usize>,
     reductions: Vec<[i32; 64]>,
     selectivity: Selectivity,
+    #[cfg(feature = "search-study")]
+    study: study::Settings,
+    #[cfg(feature = "search-study")]
+    counts: study::Counts,
     static_evals: Vec<Option<i32>>,
     excluded: Vec<Option<P::Move>>,
     mate: MateTable,
@@ -296,6 +325,10 @@ impl<P: SearchPosition> Searcher<P> {
             slots: vec![NO_SLOT; MAX_PLY + 2],
             reductions,
             selectivity: Selectivity::default(),
+            #[cfg(feature = "search-study")]
+            study: study::Settings::default(),
+            #[cfg(feature = "search-study")]
+            counts: study::Counts::default(),
             static_evals: vec![None; MAX_PLY + 2],
             excluded: vec![None; MAX_PLY + 2],
             mate: MateTable::new(if P::MATE_SEARCH { 18 } else { 0 }),
@@ -423,6 +456,16 @@ struct Run<'a, P: SearchPosition> {
 }
 
 impl<P: SearchPosition> Run<'_, P> {
+    #[inline]
+    fn static_score(&self) -> i32 {
+        let score = self.pos.evaluate();
+        #[cfg(feature = "search-study")]
+        if self.s.study.scale != 1.0 {
+            return self.s.study.scaled(score);
+        }
+        score
+    }
+
     fn iterate(&mut self) -> Outcome<P::Move> {
         let mut outcome = Outcome {
             best: None,
@@ -444,6 +487,14 @@ impl<P: SearchPosition> Run<'_, P> {
             };
             return outcome;
         }
+        #[cfg(feature = "search-study")]
+        if self.limits.depth == 0 {
+            let score = self.quiesce(0, 0, -INF, INF, true);
+            outcome.score = (!self.abort).then_some(score);
+            outcome.nodes = self.nodes;
+            outcome.status = self.status;
+            return outcome;
+        }
         // A proven mate is kept; the iterative deepening still runs and is
         // preferred when it finds a mate that is no longer (df-pn proofs are
         // not shortest).
@@ -457,11 +508,12 @@ impl<P: SearchPosition> Run<'_, P> {
         for depth in 1..=i32::from(self.limits.depth.max(1)).min(MAX_PLY as i32 - 1) {
             let previous = outcome.score.unwrap_or(0);
             let mut delta = margin::<P>(30);
-            let (mut alpha, mut beta) = if depth >= 4 && previous.abs() < MATE_BOUND {
-                (previous - delta, previous + delta)
-            } else {
-                (-INF, INF)
-            };
+            let (mut alpha, mut beta) =
+                if study_enabled!(self, aspiration) && depth >= 4 && previous.abs() < MATE_BOUND {
+                    (previous - delta, previous + delta)
+                } else {
+                    (-INF, INF)
+                };
             let score = loop {
                 self.root_move = None;
                 let score = self.search(depth, 0, alpha, beta, true, false);
@@ -476,6 +528,7 @@ impl<P: SearchPosition> Run<'_, P> {
                 } else {
                     break score;
                 }
+                study_count!(self, aspiration_retries);
                 delta = delta.saturating_mul(2);
                 if delta > margin::<P>(2_000) {
                     alpha = -INF;
@@ -824,7 +877,7 @@ impl<P: SearchPosition> Run<'_, P> {
                 return score;
             }
             if ply >= MAX_PLY - 1 {
-                return if in_check { 0 } else { self.pos.evaluate() };
+                return if in_check { 0 } else { self.static_score() };
             }
             alpha = alpha.max(-MATE_SCORE + ply as i32);
             beta = beta.min(MATE_SCORE - ply as i32 - 1);
@@ -873,7 +926,7 @@ impl<P: SearchPosition> Run<'_, P> {
         } else {
             Some(
                 hit.and_then(|h| h.eval)
-                    .unwrap_or_else(|| self.pos.evaluate()),
+                    .unwrap_or_else(|| self.static_score()),
             )
         };
         let policy = self.s.selectivity;
@@ -907,6 +960,7 @@ impl<P: SearchPosition> Run<'_, P> {
             {
                 let score = self.quiesce(ply, 0, alpha - 1, alpha, false);
                 if self.abort || score < alpha {
+                    study_count!(self, razoring);
                     return score;
                 }
                 self.s.pv[ply].clear();
@@ -990,7 +1044,8 @@ impl<P: SearchPosition> Run<'_, P> {
                 self.s.pv[ply].clear();
             }
         }
-        let futile = !pv
+        let futile = study_enabled!(self, futility)
+            && !pv
             && depth <= 3
             && alpha.abs() < MATE_BOUND
             && eval.is_some_and(|e| e + futility::<P>(depth) <= alpha);
@@ -1034,6 +1089,7 @@ impl<P: SearchPosition> Run<'_, P> {
                 continue;
             }
             if futile && count > 1 && !tactical && !gives_check {
+                study_count!(self, futility);
                 self.pos.unmake();
                 // The pruned move is assumed to reach at most this value, so a
                 // stored upper bound must not be below it.
@@ -1169,13 +1225,14 @@ impl<P: SearchPosition> Run<'_, P> {
         if !self.visit(ply) {
             return 0;
         }
+        study_count!(self, qnodes);
         self.s.pv[ply].clear();
         if let Some(score) = self.pos.rule_score() {
             return score;
         }
         let in_check = self.pos.in_check();
         if ply >= MAX_PLY - 1 || qdepth >= P::QUIESCENCE_PLIES {
-            return if in_check { 0 } else { self.pos.evaluate() };
+            return if in_check { 0 } else { self.static_score() };
         }
         // Negative depths distinguish remaining bounded tactical work. A
         // near-horizon entry cannot stand in for a fresh quiescence search.
@@ -1216,7 +1273,7 @@ impl<P: SearchPosition> Run<'_, P> {
         } else {
             Some(
                 hit.and_then(|h| h.eval)
-                    .unwrap_or_else(|| self.pos.evaluate()),
+                    .unwrap_or_else(|| self.static_score()),
             )
         };
         let mut best = if claimable { 0 } else { -INF };
@@ -1224,6 +1281,7 @@ impl<P: SearchPosition> Run<'_, P> {
             best = best.max(eval);
         }
         if best >= beta {
+            study_count!(self, stand_pat);
             return best;
         }
         alpha = alpha.max(best);
@@ -1246,9 +1304,11 @@ impl<P: SearchPosition> Run<'_, P> {
             let check_stage = pick.stage == 9;
             if let Some(eval) = eval
                 && !check_stage
+                && study_enabled!(self, delta)
             {
                 let reach = eval + self.pos.tactical_gain(m) + margin::<P>(200);
                 if reach <= alpha {
+                    study_count!(self, delta);
                     best = best.max(reach);
                     continue;
                 }

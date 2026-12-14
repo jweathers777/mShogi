@@ -1,7 +1,6 @@
 """MSH-135.5 study of frozen Chu losses and controlled training on pilot data."""
 
 import json
-from datetime import datetime
 from pathlib import Path
 import subprocess
 import sys
@@ -46,22 +45,54 @@ def widths(store, cfg, work, index):
     return msh1355_width.width_fit(store, cfg, work, index)
 
 
+def controls_operation(name):
+    def execute(store, cfg, work, index):
+        from . import msh1355_controls
+
+        return getattr(msh1355_controls, name)(store, cfg, work, index)
+
+    return execute
+
+
 OPERATIONS = dict(audit=audit, losses=losses, widths=widths)
+OPERATIONS.update(
+    {
+        name: controls_operation(name)
+        for name in ('prepare', 'training', 'selection', 'replication', 'confirm', 'screen')
+    }
+)
 
 
-def build(revision, work):
-    """Overlay research scripts on the original digest. All native executables stay frozen."""
+def build(revision, work, controls=False):
+    """Keep the original native engines and compile only the optional instrumented judge."""
     tag = PILOT_IMAGE.split('@')[0] + ':msh1355-' + revision[:12]
-    files = [
-        'tools/learning/campaigns/' + name + '.py'
-        for name in ('msh1355', 'msh1355_audit', 'msh1355_losses', 'msh1355_width')
-    ]
-    files += ['docs/m4/chu/fixtures.json']
-    for path in files:
-        dest = work / path
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(subprocess.check_output(['git', 'show', revision + ':' + path]))
-    (work / 'Dockerfile').write_text('FROM ' + PILOT_IMAGE + '\nCOPY tools/ tools/\nCOPY docs/ docs/\n')
+    if controls:
+        with tempfile.TemporaryFile() as archive:
+            subprocess.run(['git', 'archive', revision], stdout=archive, check=True)
+            archive.seek(0)
+            subprocess.run(['tar', '-x', '-C', str(work)], stdin=archive, check=True)
+        docker = (work / 'tools/learning/Dockerfile.stack').read_text().splitlines()
+        compiler = next(s for s in docker if s.startswith('FROM rust:'))
+        dockerfile = (
+            compiler + '\nWORKDIR /src\nCOPY . .\n'
+            'RUN cargo build --release --locked -p mshogi-search --features search-study --example chu_study\n'
+            'FROM '
+            + PILOT_IMAGE
+            + '\nCOPY --from=build /src/target/release/examples/chu_study /opt/engines/\n'
+            'COPY tools/learning/campaigns/ tools/learning/campaigns/\nCOPY tools/learning/probe_rss.py tools/learning/probe_rss.py\nCOPY docs/m4/chu/fixtures.json docs/m4/chu/fixtures.json\n'
+        )
+    else:
+        files = [
+            'tools/learning/campaigns/' + name + '.py'
+            for name in ('msh1355', 'msh1355_audit', 'msh1355_losses', 'msh1355_width')
+        ]
+        files += ['docs/m4/chu/fixtures.json']
+        for path in files:
+            dest = work / path
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(subprocess.check_output(['git', 'show', revision + ':' + path]))
+        dockerfile = 'FROM ' + PILOT_IMAGE + '\nCOPY tools/ tools/\nCOPY docs/ docs/\n'
+    (work / 'Dockerfile').write_text(dockerfile)
     result = json.loads(
         subprocess.check_output(
             [
@@ -76,7 +107,7 @@ def build(revision, work):
                 '--region',
                 'us-central1',
                 '--timeout',
-                '600s',
+                '1800s' if controls else '600s',
                 '--format=json',
                 '--suppress-logs',
             ]
@@ -122,20 +153,25 @@ def plan(image, cloud, name):
     )
 
 
-def run(revision):
+def run(revision, controls=False):
     from tools.learning.campaign import sequence
 
     store = gcp.GCSStore(STORE)
-    name = 'msh1355-diagnosis-widths-v1'
+    from . import msh1355_controls as later
+
+    name = later.NAME if controls else 'msh1355-diagnosis-widths-v1'
+    charged = later.prior_cost(store) if controls else 0
+    if controls and charged + later.NEW_SHARED_USD > CAP:
+        raise ValueError('build and storage would exceed the approved cap')
     image_key = 'builds/' + revision + '.json'
     if store.exists(image_key):
         release = objects.get(store, image_key)
     else:
         with tempfile.TemporaryDirectory() as tmp:
-            release = build(revision, Path(tmp))
+            release = build(revision, Path(tmp), controls)
         objects.save(store, image_key, release)
     cloud = objects.get(gcp.GCSStore(PILOT), 'jobs/msh1352-fit-full/cloud.json')
-    config = plan(release['image'], cloud, name)
+    config = later.plan(release['image'], cloud, charged) if controls else plan(release['image'], cloud, name)
     started = time.monotonic()
     report = sequence.run(sys.modules[__name__], config)
     evidence = gcp.GCSStore(EVIDENCE)
@@ -152,32 +188,33 @@ def run(revision):
             raise ValueError('cleanup not verified')
         job = receipt.get('owned_job')
         if job:
-            begin = datetime.fromisoformat(job['createTime'].replace('Z', '+00:00')).timestamp()
-            hours = (receipt['at_epoch'] - begin) * stage['settings']['tasks'] / 3600
+            hours = sequence.receipt_hours(receipt, stage['settings']['tasks'])
             charges.append(dict(job=stage['job'], vm_hours_upper=hours, usd_upper=hours * 0.211))
     summary = dict(
         report,
         release=release,
         wall_seconds=time.monotonic() - started,
         conservative_charges=charges,
-        usd_upper_with_shared_allowance=0.75 + sum(s['usd_upper'] for s in charges),
+        usd_upper_with_shared_allowance=config['spent_usd'] + sum(s['usd_upper'] for s in charges),
     )
+    if controls and report['outcome'] == 'complete':
+        summary['screen'] = later.screen_report(store, evidence)
     objects.save(store, 'sequences/' + name + '/controller-summary-' + revision + '.json', summary)
     local = Path('runs/MSH-135.5') / name
     local.mkdir(parents=True, exist_ok=True)
     (local / 'outcome.json').write_bytes(encode(summary))
     print(json.dumps(summary, indent=2), flush=True)
-    if report['outcome'] != 'complete':
+    if report['outcome'] != 'complete' and not (controls and report['outcome'] == 'review'):
         raise RuntimeError('Study stopped: ' + report['outcome'])
 
 
 if __name__ == '__main__':
-    if len(sys.argv) == 3 and sys.argv[1] == 'study':
+    if len(sys.argv) == 3 and sys.argv[1] in ('study', 'controls'):
         revision = subprocess.check_output(
             ['git', 'rev-parse', '--verify', sys.argv[2] + '^{commit}'], text=True
         ).strip()
         if subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() != revision:
             raise ValueError('Controller must run from the named commit')
-        run(revision)
+        run(revision, controls=sys.argv[1] == 'controls')
     else:
         jobs.main(sys.modules[__name__])

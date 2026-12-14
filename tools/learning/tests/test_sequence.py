@@ -81,6 +81,16 @@ class SequenceTests(unittest.TestCase):
         self.assertEqual(self.submissions, ['stage-one'])
         self.assertEqual(result['next_job'], 'stage-two')
 
+    def test_verified_cost_is_charged_before_the_next_stage(self):
+        self.plan.update(cap_usd=1.5, charge_from_cleanup=True)
+        receipt = dict(verified_absent=True, remaining_vms=[], remaining_jobs=[], remaining_disks=[],
+                       at_epoch=1800, owned_job={'createTime': '1970-01-01T00:00:00Z'})
+        with patch.object(sequence, 'clean', return_value=receipt):
+            result = sequence.run(self.program, self.plan)
+        self.assertEqual(result['outcome'], 'complete')
+        self.assertEqual(result['spent_usd'], 1)
+        self.assertEqual(result['completed'][0]['charged_usd'], 0.5)
+
     def test_review_and_failed_continuation_condition_stop(self):
         objects.save(self.store, 'decision.json', dict(outcome='stop'))
         self.plan['stages'][0]['continue_if'] = [dict(key='decision.json', equals=dict(outcome='pass'))]

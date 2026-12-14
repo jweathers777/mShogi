@@ -6,6 +6,7 @@ There is deliberately no Codex call here: the shared operator supervises this
 whole command, including routine transitions and resource cleanup.
 """
 
+from datetime import datetime
 import math
 import os
 from pathlib import Path
@@ -25,6 +26,14 @@ def money(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
         raise ValueError('Costs must be finite nonnegative USD amounts')
     return value
+
+
+def receipt_hours(receipt, tasks):
+    """Bound VM time from job creation through verified job, VM and disk removal."""
+    if not receipt['verified_absent'] or any(receipt['remaining_' + k] for k in ('jobs', 'vms', 'disks')):
+        raise ValueError('Compute charge needs verified resource removal')
+    start = datetime.fromisoformat(receipt['owned_job']['createTime'].replace('Z', '+00:00')).timestamp()
+    return money((receipt['at_epoch'] - start) * tasks / 3600)
 
 
 def validate(program, plan):
@@ -145,9 +154,12 @@ def execute(program, plan, store, evidence, base):
                 finally:
                     # Preserve results first; clean only the job labelled by this plan.
                     # An uncertain submission is never treated as proven absence.
-                    clean(store, key, stage, owner, completion)
+                    receipt = clean(store, key, stage, owner, completion)
+                if plan.get('charge_from_cleanup'):
+                    hours = receipt_hours(receipt, stage['settings']['tasks'])
+                    result.update(vm_hours_upper=hours, charged_usd=hours * stage['cloud']['vm_hourly_usd'])
                 objects.save(store, key + '/result.json', result)
-            spent += result['reserve_usd']
+            spent += result.get('charged_usd', result['reserve_usd'])
             report.update(spent_usd=spent, active_usd=plan['active_usd'])
             report['completed'].append(result)
             if not result['continue_approved'] or stage['review_after']:

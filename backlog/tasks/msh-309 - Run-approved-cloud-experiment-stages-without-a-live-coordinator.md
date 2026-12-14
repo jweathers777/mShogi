@@ -4,6 +4,7 @@ title: Run approved cloud experiment stages without a live coordinator
 status: To Do
 assignee: []
 created_date: '2026-12-14T12:08:00Z'
+updated_date: '2026-12-14T12:38:00Z'
 labels:
   - experiments
   - tooling
@@ -14,6 +15,7 @@ references:
   - tools/experiments/gcp.py
   - tools/learning/campaign/jobs.py
   - tools/strength/anchor_cloud.py
+  - tools/learning/campaign/operations.py
 documentation:
   - >-
     backlog/docs/experiments/doc-5 -
@@ -25,13 +27,13 @@ ordinal: 297000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Chess and Chu already use UID-filtered Pub/Sub waits and durable result objects. Campaign supervision and routine stage transitions still depend on a live model session or per-run scratch scripts. Give future campaigns a restartable, deterministic path from the existing approved plan through evidence, budget accounting and cleanup.
+Reuse the shared Batch subscriber, campaign job records and validators to run an approved sequence while the coordinator and worker are idle. MSH-161 already demonstrated event-driven wait, retrieval and validation. The remaining mShogi work is to connect current learning stages to durable restart, authorization, budget and cleanup decisions. The cross-project exit-to-chat helper belongs to MSH-310.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An offline replay or fixture exercises submission, an idle interval, completion, result retrieval, routine validation and a preapproved next stage with zero model calls. The same path records a decision or final-analysis handoff at a designated boundary.
-- [ ] #2 Durable campaign state identifies the approval, task and branch, exact job and stage, verified evidence or assets, spend and next authorized action. After a host outage, duplicate event or interruption around submission or result storage, the controller reconciles existing work and resumes without another paid submission or lost evidence.
-- [ ] #3 Before dispatch, software checks spent funds, the conservative cost of active work and the next unit against the approved cap. It preserves the approved stopping and selection rules, stops safely when necessary, and protects the cap through a controller outage.
-- [ ] #4 Tests cover a failed job, unexpected validation failure, exhausted budget and delayed cleanup. The handoff records partial evidence and verified cleanup or outstanding resources. A guide explains unattended operation, host-offline behavior and recovery for a new campaign.
+- [ ] #1 A future campaign can run a preapproved sequence through its normal entry point with zero model calls during a quiet interval and a routine transition. It uses the current Pub/Sub wait, result retrieval and validation paths and emits one actionable handoff at a designated review, unexpected failure, budget boundary or final analysis.
+- [ ] #2 The existing campaign records identify approval, task and branch, exact job and stage, verified evidence or assets, spend and next authorized action. Recovery after a host outage, duplicate event or interruption around submission or result storage reconciles prior work without another paid submission or lost evidence.
+- [ ] #3 Dispatch accounts for spent funds, conservative active commitments and the next unit. The approved spending cap, stopping rule and selection rule hold through a controller outage. Failed validation or a budget stop preserves partial evidence and records verified cleanup or outstanding resources.
+- [ ] #4 A deterministic test covers a quiet period spanning multiple former coordinator wait intervals, approved stage completion, failure, a cap stop and recovery. The guide explains the campaign entry point, host-offline behavior and explicit resume action. A test double can receive the handoff independently of any Codex installation.
 <!-- AC:END -->

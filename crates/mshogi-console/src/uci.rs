@@ -168,7 +168,8 @@ impl Adapter {
                 )?;
                 writeln!(
                     out,
-                    "option name ChessEvaluator type string default classical"
+                    "option name ChessEvaluator type string default {}",
+                    mshogi_search::chess_model::DEFAULT_MODEL_SHA256
                 )?;
                 writeln!(out, "uciok")?;
                 out.flush()?;

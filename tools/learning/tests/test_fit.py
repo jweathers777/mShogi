@@ -97,7 +97,8 @@ class FitTests(unittest.TestCase):
             self.assertEqual(left['param_groups'][0]['lr'], fit.DEFAULTS['final_learning_rate'])
 
     def test_initialization_refuses_starts_that_change_the_scores(self):
-        f1 = next((ROOT / 'desktop/src-tauri/models').glob('*.nnue')).read_bytes()
+        vectors = json.loads((FIXTURE / 'f1-vectors.json').read_text())
+        f1 = (ROOT / f'desktop/src-tauri/models/{vectors["model_sha256"]}.nnue').read_bytes()
         for target in (ct.make(128, ct.KING_MIRROR_4), ct.make(32)):
             with self.assertRaises(ValueError):
                 fit.initialize(target, f1)

@@ -45,6 +45,13 @@ impl From<ChessModelId> for String {
     }
 }
 impl ChessModelId {
+    /// Model identity for newly created Chess games.
+    pub fn promoted() -> Self {
+        chess_model::DEFAULT_MODEL_SHA256
+            .parse()
+            .expect("built-in model digest")
+    }
+
     /// Directory for an engine executable outside a desktop bundle.
     pub(crate) fn directory(executable: &Path) -> PathBuf {
         std::env::var_os("MSHOGI_MODEL_DIR")
@@ -62,6 +69,9 @@ impl ChessModelId {
     }
     /// Verify a Chess export from its selected resource.
     pub fn load_from(self, path: &Path) -> Result<Evaluator, String> {
+        if self == Self::promoted() && !path.try_exists().map_err(|e| e.to_string())? {
+            return Ok(Evaluator::default());
+        }
         Ok(Evaluator::Learned(Arc::new(chess_model::load(
             &read_export(path)?,
             &self.to_string(),

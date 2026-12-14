@@ -25,10 +25,10 @@ games. Training uses mShogi search and rules-adjudicated game outcomes.
 
 ## Research order
 
-1. **Chess.** Complete regression, formal qualification and promotion of the
-   confirmed 64M evaluator. Close the current campaign after successful
-   promotion. Defer more Chess self-play, training, generation experiments and
-   scaling. Preserve the data, checkpoints, exports, lineage and tooling.
+1. **Chess.** The 64M evaluator passed classical regression and formally qualified
+   against F1. It is the product default. The current campaign is closed.
+   Further Chess self-play, training, generation experiments and scaling are
+   deferred. Preserve the data, checkpoints, exports, lineage and tooling.
    Use Chess for a specific methods question when its cost or experimental
    controls give it a clear advantage over a larger variant.
 2. **Chu Shogi.** Run the approved pilot on its own budget and prerequisites.
@@ -217,10 +217,10 @@ omits. Preserve these partitions when combining generations.
 MSH-55 is an M5 closure obligation (MSH-56). MSH-135, MSH-292 and MSH-293 are
 not M5 closure or release prerequisites. Policy/value search (MSH-59) is a
 separate optional path. Each MSH-135 task uses its own game prerequisites.
-The shared stack is available while Chess qualification and closeout proceed.
+The shared stack and the Chess research assets remain available.
 
 F1 qualified in MSH-55.5. MSH-55.6 records the later campaign decisions,
-including the confirmed 64M candidate and its qualification status. The
+including formal qualification of its 64M successor. The
 Backlog handoff records the limits of the evidence and the locations of the
 research assets and reusable code.
 

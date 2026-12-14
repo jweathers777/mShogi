@@ -53,21 +53,29 @@ leaves that observation pending.
 
 ## Use a model in the engine
 
-Use the full lowercase SHA-256 from the model manifest as the selection.
-Place the verified export in `models/<sha256>.nnue` beside the console
-executable, or set `MSHOGI_MODEL_DIR` to the directory that holds the
-digest-named files. The engine verifies the file against the selected
-digest and format before searching. A missing or invalid model produces an
-error. The classical evaluator is the default.
+New Chess engines, shell and UCI sessions, and desktop Chess games use the
+qualified 64M export `0b519af78e92491197dca8bbbafe3564620a4de2604e5421f25c9d2114cf2b49`.
+The engine embeds and verifies these exact weights for standalone use. Each new
+desktop document saves the digest for play and analysis.
 
-The desktop includes the first qualified Chess evaluator. Select it with the
-full model ID `b392c294f3829c2a636484d7d9526e1c3ae99e256d7a41af317ec72e4fced8dc`.
+To select another verified export, place `models/<sha256>.nnue` beside the
+console executable, or set `MSHOGI_MODEL_DIR` to its directory. The engine
+checks the complete file digest and format. An explicitly installed file with
+a wrong digest produces an error. The desktop also includes F1. Select it with
+`b392c294f3829c2a636484d7d9526e1c3ae99e256d7a41af317ec72e4fced8dc`.
 This file is the exact format-version-2 re-encoding of F1's original export
 `a2124a2b8b00873d2a3916ed66f20d626d32d6221c744fcdb1880271b39a756b`; its scores
 are identical.
 For a standalone console, point `MSHOGI_MODEL_DIR` at the
 [bundled models directory](../../desktop/src-tauri/models/), or copy the
 digest-named file beside the console as described above.
+
+Retrieve the 64M model and its training provenance from the format-2 registry.
+
+```sh
+python -m tools.learning.cli fetch-model 0b519af78e92491197dca8bbbafe3564620a4de2604e5421f25c9d2114cf2b49 \
+  5fa125a4b4d33c13f0ea03c296bf6bf3f20b43b5c06f2f8250f1153f56d8c3db --root ./chess-assets
+```
 
 The first qualified generation is `36c869f30eae4658a6a36894f7ecb75c66726e28d79a2d1d67d716d50889efbb`.
 `fetch-generation ID --root DIR` retrieves the generation manifest, which names
@@ -88,7 +96,7 @@ printf '%s  %s\n' "$f1" "$f1.nnue" | shasum -a 256 -c -
 ```
 
 - In the Chess shell, use `evaluator <sha256>`, then `eval` or
-  `search <depth> <nodes>`. Use `evaluator classical` to switch back.
+  `search <depth> <nodes>`. Use `evaluator classical` to select the frozen classical evaluation.
 - In UCI, use `setoption name ChessEvaluator value <sha256>`.
   The engine reports the active identity and clears model-dependent analysis
   when it changes. [UCI adapter](../uci.md)

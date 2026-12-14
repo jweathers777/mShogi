@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-11-29T14:01:00Z'
-updated_date: '2026-12-14T11:57:00Z'
+updated_date: '2026-12-14T12:15:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -531,6 +531,8 @@ John approved the exact 64M-vs-F1 formal proposal SHA-256 07a5882dc3ee60e2d31313
 Verified John's exact plan 07a5882d and persisted the byte-identical formal/owner-approved-64m-plan.json in the stages learning store. Checked all 1,500 original indices/order (435b48a8), immutable bank 98291ce1, positive confirmation and classical regression, frozen models and Linux runner, bound settings 86e8837b, and generated Batch specification against all four proposed objects. US$0.1030386256 incurred, US$0 active, US$21.8969613744 remaining. Next unit at confirmation rate US$15.77 / 9.35 hours at full allocation, max 96 task VM hours US$20.2272 plus lifecycle. Start msh556-64m-formal-v1 on eight Iowa C3-4s, two isolated slots; use the stored stopping rule and terminal Pub/Sub wait. Handoff on codex/msh-55.6-formal-promotion: verify first ordered boundary, technical evidence, overshoot, registration and spend.
 
 Model retrieval checkpoint on codex/msh-55.6-formal-promotion. Read the candidate generation, downloaded its format-2 export, compared its 98,789 bytes with the Stage 3 epoch-31 fit, and verified the historical F1 format-1 object by full SHA-256. Corrected the separate generation, dataset and historical model retrieval paths in the user guide. Local controller, no new Batch job. Formal workers continue on the exact approved configuration. Next: verify the terminal ordered stop and disposition before any default change.
+
+Independently recomputed the first formal boundary from the 46 ordered rows: H1, W/D/L 48/38/6, pentanomial [0,2,13,18,13], LLR +3.01081 vs +2.94444, 72.83%, estimated +171.3 Elo [118.8, 232.2]. Implemented the authorized default for native engine and new shell, UCI and desktop Chess sessions, preserving explicit F1 and classical selections and F1 weights. Added direct shell, protocol, document and extracted-package coverage and corrected retrieval documentation. Handoff on codex/msh-55.6-formal-promotion: qualify the complete terminal evidence, test, review with MSH-55.7, integrate and close.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

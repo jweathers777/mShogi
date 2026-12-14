@@ -5,7 +5,7 @@ use crate::chess_eval;
 use crate::chess_features::{self, Layout};
 use crate::learned::{self, Accumulator};
 use mshogi_core::CHESS_MATCH_PROFILE_ID;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 pub use crate::learned::Model;
 
@@ -33,14 +33,28 @@ pub fn load(bytes: &[u8], expected: &str) -> Result<Model, String> {
     Ok(model)
 }
 
+/// SHA-256 of the qualified 64M export used by new Chess engines.
+pub const DEFAULT_MODEL_SHA256: &str =
+    "0b519af78e92491197dca8bbbafe3564620a4de2604e5421f25c9d2114cf2b49";
+static DEFAULT_MODEL: LazyLock<Arc<Model>> = LazyLock::new(|| {
+    let bytes = include_bytes!(
+        "../../../desktop/src-tauri/models/0b519af78e92491197dca8bbbafe3564620a4de2604e5421f25c9d2114cf2b49.nnue"
+    );
+    Arc::new(load(bytes, DEFAULT_MODEL_SHA256).expect("verified built-in Chess model"))
+});
+
 /// Selected classical or verified learned evaluator.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub enum Evaluator {
     /// Classical Texel evaluator, including the specialized endgames.
-    #[default]
     Classical,
     /// Use the model above the five-piece classical endgame boundary.
     Learned(Arc<Model>),
+}
+impl Default for Evaluator {
+    fn default() -> Self {
+        Self::Learned(Arc::clone(&DEFAULT_MODEL))
+    }
 }
 impl Evaluator {
     /// Effective identity in configuration and observations.

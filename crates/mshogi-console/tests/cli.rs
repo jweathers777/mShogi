@@ -95,6 +95,30 @@ fn text(bytes: Vec<u8>) -> String {
 }
 
 #[test]
+fn new_chess_shell_matches_the_qualified_export() {
+    let id = mshogi_search::chess_model::DEFAULT_MODEL_SHA256;
+    let commands = format!(
+        "eval\nsearch 1 4000\nevaluator classical\nevaluator {id}\neval\nsearch 1 4000\nquit\n"
+    );
+    let output = shell(commands.as_bytes());
+    success(&output);
+    let stdout = text(output.stdout);
+    let evaluations: Vec<_> = stdout
+        .lines()
+        .filter(|line| line.starts_with("eval "))
+        .collect();
+    // Python's independent integer reference on the standard opening position.
+    assert_eq!(evaluations, vec![format!("eval 17 cp evaluator {id}"); 2]);
+    let searches: Vec<_> = stdout
+        .lines()
+        .filter(|line| line.starts_with("search evaluator "))
+        .collect();
+    assert_eq!(searches.len(), 2);
+    assert_eq!(searches[0], searches[1]);
+    assert!(searches[0].starts_with(&format!("search evaluator {id} depth 1 ")));
+}
+
+#[test]
 fn shell_runs_the_full_diagnostic_workflow() {
     let input = "\
 # load, inspect, move, undo, classify and count

@@ -70,11 +70,22 @@ For a standalone console, point `MSHOGI_MODEL_DIR` at the
 digest-named file beside the console as described above.
 
 The first qualified generation is `36c869f30eae4658a6a36894f7ecb75c66726e28d79a2d1d67d716d50889efbb`.
-Use `fetch-generation` with that ID to retrieve its match, model export
-and datasets. Its frozen classical predecessor is
+`fetch-generation ID --root DIR` retrieves the generation manifest, which names
+its match, model export and datasets. For a `baseline` generation, it also
+retrieves the frozen engine. F1's frozen classical predecessor is
 `33cf3c461b847826f3b4b0eb22d36f503b0f2677680c6ab253bb9ef4e28b4dfe`.
-Use these two immutable generations as regression opponents for later Chess
-learning campaigns.
+Use `fetch DATASET_ID --root DIR` to retrieve a dataset from its manifest.
+
+To retrieve F1's historical format-1 bytes, copy the immutable object and
+verify the complete file against its SHA-256. For current engines, select
+the bundled format-2 copy above.
+
+```sh
+f1=a2124a2b8b00873d2a3916ed66f20d626d32d6221c744fcdb1880271b39a756b
+registry=gs://mshogi-experiments-216675633801/learning/chess/mshogi.chess.match.v1
+gcloud storage cp "$registry/models/$f1/model.nnue" "$f1.nnue"
+printf '%s  %s\n' "$f1" "$f1.nnue" | shasum -a 256 -c -
+```
 
 - In the Chess shell, use `evaluator <sha256>`, then `eval` or
   `search <depth> <nodes>`. Use `evaluator classical` to switch back.
@@ -112,7 +123,7 @@ each file's SHA-256 and length. Identical retries reuse the existing bytes.
   `datasets` (the dataset IDs) and `config` with `parent_generation`.
   `selection` records how the export was chosen. The same model bytes can
   have several exports.
-- `fetch-model MODEL_SHA EXPORT_ID` saves the model at
+- `fetch-model MODEL_SHA EXPORT_ID` verifies a format-2 export, saves the model at
   `DIR/models/MODEL_SHA/model.nnue` and prints the export record.
 - `record-generation --record RECORD.json [--engine PATH]` preserves an engine
   build and its role. `fetch-generation ID` retrieves it.

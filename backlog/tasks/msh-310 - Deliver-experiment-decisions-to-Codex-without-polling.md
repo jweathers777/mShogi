@@ -4,16 +4,18 @@ title: Deliver experiment decisions to Codex without polling
 status: To Do
 assignee: []
 created_date: '2026-12-14T12:08:00Z'
+updated_date: '2026-12-14T12:39:00Z'
 labels:
   - experiments
   - tooling
   - model:medium
   - effort:high
-dependencies:
-  - MSH-309
+dependencies: []
 references:
   - https://learn.chatgpt.com/docs/non-interactive-mode
   - https://learn.chatgpt.com/docs/app-server
+  - https://learn.chatgpt.com/docs/cli/reference#codex-queue
+  - backlog/tasks/msh-211 - Git-History-Cleanup.md
 documentation:
   - >-
     backlog/docs/experiments/doc-5 -
@@ -25,13 +27,13 @@ ordinal: 298000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-The Chu worker completed, but its idle parent reported the result only after John returned. The Chess parent repeatedly invoked a model to renew timed waits. Deliver the campaign handoff from MSH-309 to its named owner at a decision, failure, budget boundary or final analysis.
+Restore the MSH-161 exit-to-chat notifier and its four tests from the MSH-211 pre-rewrite backup. The original source is at d84af1a6 under docs/m5/evidence/msh161. It delivered 36 completion prompts to the study chat. The installed CLI still supports codex queue. Keep one reusable helper for local Codex projects, with the campaign checkpoint and authorized owner supplied by the caller. A dummy command can qualify it independently of MSH-309.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The operator can identify a pending handoff, receive a one-time notice and explicitly resume from its evidence. A permitted automatic path explicitly requests a turn for a known session with a fixed prompt and checkpoint reference. The operator can use the manual path when automatic delivery is unavailable.
-- [ ] #2 A disposable-session test establishes which supported CLI, SDK or app-server route reaches the intended owner in this environment, including authentication, workspace, permissions and whether the desktop chat displays the turn. No active research chat is used for testing.
-- [ ] #3 A simulated quiet job and routine transitions cause zero model requests from either coordinator or worker. A unique decision boundary produces one analysis request in the delivery test, including duplicate events. Busy or unavailable targets, restart and uncertain delivery preserve the handoff for recovery without blind retries.
-- [ ] #4 Document the tested version, command, ownership and fallback, and how to verify the number of model requests separately from deterministic monitoring. The workflow requires no recurring model prompt.
+- [ ] #1 One maintained copy of the recovered helper and tests serves local Codex projects. Its normal launcher queues a fixed decision prompt and checkpoint reference to the specified owner on success or failure, records the separate computation and delivery outcomes, and preserves an explicit manual resume path.
+- [ ] #2 The four original fake-CLI tests pass. Tests cover a quiet computation with zero model calls and no prompts before the decision, duplicate launch or redelivery, restart and uncertain delivery, including a zero CLI exit with a failed resume warning. Recovery avoids blind retries or duplicate analysis.
+- [ ] #3 An opt-in current-version smoke in a disposable idle desktop chat observes the launching turn end and exactly one new turn consume the callback. Document the tested local daemon or server, loaded-session behavior, authorized permissions, busy or offline handling and the manual fallback. The test never targets active research.
+- [ ] #4 Supply proposed global instructions for both coordinator and worker and a project handoff example. A full workflow check distinguishes deterministic waits from model requests during the quiet period. Document how to repeat the check after client upgrades. Apply project process changes only after John approves them.
 <!-- AC:END -->

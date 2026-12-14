@@ -1,11 +1,11 @@
 ---
 id: MSH-310
 title: Deliver experiment decisions to Codex without polling
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-14T12:08:00Z'
-updated_date: '2026-12-14T13:53:00Z'
+updated_date: '2026-12-14T13:58:00Z'
 labels:
   - experiments
   - tooling
@@ -17,6 +17,7 @@ references:
   - https://learn.chatgpt.com/docs/app-server
   - https://learn.chatgpt.com/docs/cli/reference#codex-queue
   - backlog/tasks/msh-211 - Git-History-Cleanup.md
+  - https://github.com/jweathers777/dotfiles/tree/neovim/codex-operator
 documentation:
   - >-
     backlog/docs/experiments/doc-5 -
@@ -55,3 +56,9 @@ Fresh projectless chat 01a274bc-29d0-76a3-8991-5eca98bdcd8a discovered the globa
 
 Permanent installation passed fresh-chat smoke 01a274c7-9b6e-7e02-9245-8e8b3b5300e1: launch turn 01a274c7-9ba1-7972-8e68-86a83831b935 ended; exactly one callback turn 01a274c8-f281-7852-b92c-23902358bc22 consumed 42 and acknowledged. Operator CI passed Linux/macOS: https://github.com/jweathers777/dotfiles/actions/runs/49299824685 . Source 86d41d6 is integrated and pushed to dotfiles neovim; installed files match it. The real platform-CI wait also resumed this originating chat once after 547 seconds of deterministic monitoring; delivery acknowledged. No periodic model prompts were used.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Restored the recovered notifier as maintained shared operator source, integrated on dotfiles neovim at 86d41d6, and installed permanent tooling plus global instructions. All 19 tests and Linux/macOS CI passed. Two fresh chats and both real CI waits resumed their originating idle chats exactly once and acknowledged delivery. Source/runtime survived feature-worktree cleanup. Uncertain delivery keeps results and requires reconciliation rather than blind duplicate prompts; the shared guide includes the upgrade smoke. Verification evidence: gs://mshogi-experiments-216675633801/runs/MSH-310/completion-callbacks/.
+<!-- SECTION:FINAL_SUMMARY:END -->

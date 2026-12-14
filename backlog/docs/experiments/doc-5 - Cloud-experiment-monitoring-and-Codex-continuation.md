@@ -3,9 +3,11 @@ id: doc-5
 title: Cloud experiment monitoring and Codex continuation
 type: other
 created_date: '2026-12-14T12:08:00Z'
-updated_date: '2026-12-14T12:38:00Z'
+updated_date: '2026-12-14T13:58:00Z'
 ---
 ## Finding
+
+Implementation update: John subsequently approved MSH-309 and MSH-310. Both are now implemented and verified; see the outcome at the end. The investigation below records the state before restoration.
 
 Investigated on 14 December 2026 using read-only evidence from the two Codex Desktop chats, their workers, the repository at ed4f0d6, and the formal Chess controller scripts. The recorded desktop runtime and the installed CLI both identify version 0.174.0-alpha.17. The Batch subscriber and the filesystem watcher can wait without any model inference. The cost arose when the Codex agent loop returned from bounded waits and asked the model what to do next. The historical investigation recovered the project's one-shot `codex queue` callback. This is the first choice for restoration.
 
@@ -100,4 +102,13 @@ The installed CLI 0.174.0-alpha.17 still accepts `codex queue --thread <UUID> --
 | Replay a terminal event, interrupt around submission or delivery, and simulate CLI acceptance with a failed resume warning | No duplicate paid work or blind duplicate prompts. The handoff distinguishes pending delivery from observed consumption. Reconnect or manual recovery finds the original evidence. |
 | After a CLI or desktop upgrade, run an opt-in smoke test in a disposable idle chat | The initial turn ends. A dummy computation queues one prompt. The target records one new turn and an acknowledgment. Keep this out of timed automation and routine CI. |
 
-The historical tests and the current 18 Pub/Sub notification tests passed. The campaign-wide quiet-interval test and current-version desktop smoke test above are proposed work. The proposed instructions have not been installed.
+At the end of the investigation, the historical tests and 18 Pub/Sub notification tests passed. The additional tests and instruction installation were then proposed work.
+
+
+## Implementation outcome
+
+John authorized restoration, shared installation and global/project instruction changes on 14 December. The maintained source is now [dotfiles/codex-operator](https://github.com/jweathers777/dotfiles/tree/neovim/codex-operator), commit 86d41d6. A macOS user service supervises durable commands independently of a model turn. Its permanent installed copy and global instructions survive worktree removal. Local work uses `codex-computation`; mShogi campaign submit, wait and sequence commands attach it automatically. Fixed approved stages reuse the existing subscriber, validators and owned resource cleanup. [Campaign launch and recovery guide](../../../docs/m5/learned-stack.md#unattended-execution).
+
+The 19 shared operator tests pass, including the four recovered tests. Operator [Linux/macOS CI](https://github.com/jweathers777/dotfiles/actions/runs/49299824685) and mShogi [Linux/macOS/Windows CI](https://github.com/jweathers777/mShogi/actions/runs/49302029758) passed. There are 56 focused campaign, Pub/Sub and cleanup checks. Two fresh projectless chats discovered the global mechanism, ended their initial turns, then each consumed and acknowledged exactly one callback. The permanent-installation chat is `01a274c7-9b6e-7e02-9245-8e8b3b5300e1`; its launch and callback turns are recorded in MSH-310. The implementation chat also resumed from its two real CI waits, without intervening model polling. Evidence is under `gs://mshogi-experiments-216675633801/runs/MSH-310/completion-callbacks/`.
+
+The default is one addressed delivery attempt. The CLI has no queue idempotency key, so ambiguous delivery is retained with one non-model notification and an explicit reconciliation path, never a blind retry. Actual acknowledgement is distinct from queue acceptance. A deleted or unavailable chat cannot be guaranteed to resume. The Mac must be awake and logged in for local execution and delivery. Cloud task/retry limits continue remotely, but provisioning and failed cleanup mean conservative cost reservations are not an absolute provider billing cap. These limits and the repeatable client-upgrade smoke are documented in the shared guide. No active experiment was started, stopped or changed by this work.

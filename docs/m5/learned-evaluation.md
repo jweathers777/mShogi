@@ -31,17 +31,15 @@ games. Training uses mShogi search and rules-adjudicated game outcomes.
    deferred. Preserve the data, checkpoints, exports, lineage and tooling.
    Use Chess for a specific methods question when its cost or experimental
    controls give it a clear advantage over a larger variant.
-2. **Chu Shogi.** Keep classical as the default. The next research step is
-   MSH-135.5. Diagnose early move errors with the saved models and games.
-   On the existing corpus, isolate width, readout, target and optimizer
-   effects and measure the cost in search depth. Test promising repairs
-   against classical at 60+0.6. Use measured coverage and learning curves
-   to size any later data request. The
-   [costed study](../../backlog/docs/learning/doc-6%20-%20Chu-Shogi-evaluation-diagnosis-and-architecture-proposal.md)
-   has a separate US$20 cap approved by John on 2026-12-14. Corpus expansion,
-   learned self-play and formal qualification each need a separate decision.
-   Qualify a first learned engine before it supplies data
-   for repeated generations.
+2. **Chu Shogi.** Keep classical as the default. MSH-135.5 closed the
+   preliminary screen. At equal training work, a width-1,024 model improved
+   held-family move choices in two seeds. At 60+0.6 it won one game and
+   lost 31 against classical. Width 64 also recovered much of its score
+   range when the head learned faster. MSH-135.6 proposes a diagnosis of
+   early disagreements in the saved game histories. Corpus expansion, learned
+   self-play and formal qualification each need a separate decision. Qualify
+   the first learned supplier before it produces another generation.
+   [Study measurements](../../backlog/docs/learning/doc-7%20-%20Chu-learned-evaluation-study-results.md)
    Measure each candidate against its predecessor at equal time and against
    frozen classical for regression. Use fresh opening families for each
    qualification. Record learned strategic patterns and reproducible
@@ -78,6 +76,31 @@ Each substantial experimental campaign and formal test needs its own approval.
   requirements of Chess and then of the other games, not from prediction.
 - The [generic learned-evaluation stack](learned-stack.md) holds the shared
   network, self-play generator and trainer.
+
+### Transfer to larger boards
+
+The measurements below use each game's own feature map and classical engine.
+The Chess entry is a qualified generation. The Shogi and Chu scores come
+from development screens on independent opening families.
+
+| Game | Board, rows per perspective, maximum active | Measured training and search result |
+|---|---|---|
+| Chess | 64 squares, 768 piece-square rows, 32 active | Width 64 on the 64M corpus reached 76.63% against classical across 384 color pairs. Its selected checkpoint had 1,908,701 updates. |
+| Standard Shogi | 81 squares, 2,344 board and hand rows, 40 active | Width 64 on the 1M and 2M prefixes scored 32.03% and 49.22% on 64 common families. The supplier covered 33,024 families. A0 and classical searched about 963k and 954k nodes/s in the C3 speed panel. |
+| Chu | 144 squares, 11,808 origin and rights rows, 92 active | Widths 64–1,024 on 2,885 shallow families. At 15,625 updates the first activation component accounted for 96.8% of variance at 64 and 15.6% at 1,024. Of the 11,808 rows, 3,748 had no exposure in the training fold. The width-1,024 finalist won 1/32 games on 16 fresh families. |
+| Tenjiku | 256 squares | Measure identities, rights, active rows and changed rows per action under the chosen Adams or Muller profile. Stratify Fire Demon burns, multi-captures and promotions. Compare refresh and make/eval/undo at equal clock before selecting width. |
+| Dai Dai and larger | Dai Dai has 289 squares | Select rules and validate a playable classical baseline first. Map the actual identities and effects before estimating coverage, memory or training cost. |
+
+Chu's wider dense tables increased opening refresh cost from 1.90 to
+10.17 microseconds between widths 64 and 1,024. Static accuracy also varied
+by occupancy. In Tenjiku, measure exposure per row and phase, changed rows
+per action, lane covariance, teacher disagreement and held-family moves
+against optimizer work and search depth. Compare shared movement or
+factorized square features to an unfactored control if rare identities or
+cache cost limits that profile. Use each game's own equal-time match to
+judge strength. [Chess results](../../backlog/tasks/msh-55.6%20-%20Iterative-Self-Improvement.md)
+· [Standard Shogi results](../../backlog/tasks/msh-135.1%20-%20Standard-Shogi-Learned-Evaluation-Pilot.md)
+· [Chu results](../../backlog/docs/learning/doc-7%20-%20Chu-learned-evaluation-study-results.md)
 
 ## First Chess evaluator
 

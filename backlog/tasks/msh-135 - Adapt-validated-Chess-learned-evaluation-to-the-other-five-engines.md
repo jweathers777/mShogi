@@ -4,7 +4,7 @@ title: Six-Game Learned Evaluation
 status: To Do
 assignee: []
 created_date: '2026-11-08T13:07:00Z'
-updated_date: '2026-12-14T14:30:00Z'
+updated_date: '2026-12-15T04:06:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -53,4 +53,6 @@ John approved MSH-135.2 and its US$30 Chu-only cap on 2026-12-13. The pilot can 
 John shifted primary research to Chu, then Tenjiku, then prospective Dai Dai and larger variants. MSH-135 depends directly on the delivered shared stack (MSH-306), and game-specific tasks own their actual prerequisites. Existing approved pilots retain their scope and budgets. Standard Shogi S2 remains separately approved work.
 
 MSH-135.2 closed at US$7.87 with three all-loss fits. John requested a diagnostic and controlled architecture proposal using existing assets ahead of new data. MSH-135.5 and doc-6 record that study, an expected US$4.50–15 and a proposed incremental US$20 cap. Paid work awaits approval. Classical Chu remains the default.
+
+The approved MSH-135.5 study has closed its playing screen. Plain width 1,024 beat the matched width-64 control on held-family moves in both seeds, then scored 1/32 against classical at 60+0.6. A0 scored 0/32. The study charged US$8.105394 of US$20, including shared allowances. Hold larger expenditure. MSH-135.6 proposes diagnosis on existing traces. MSH-135.4 carries measurements into a separately authorized Tenjiku pilot. Dai Dai and larger games need named rules, independent fixtures and a playable baseline before training estimates. See doc-7.
 <!-- SECTION:NOTES:END -->

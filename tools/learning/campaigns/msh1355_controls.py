@@ -431,7 +431,10 @@ def screen_report(store, evidence):
                 wdl[label][{0: 'losses', 0.5: 'draws', 1: 'wins', None: 'unscored'}[s]] += 1
                 seconds[label] += r['seconds']
                 for k, v in r['depth_by_side_phase'].items():
-                    depth[label][k] = depth[label].get(k, 0) + v
+                    side, phase, completed = k.split('/')
+                    actor = 'entrant' if int(side) == swap else 'classical'
+                    key = f'{actor}/{phase}/{completed}'
+                    depth[label][key] = depth[label].get(key, 0) + v
             pairs.append(pair)
         scores[label] = pairs
 

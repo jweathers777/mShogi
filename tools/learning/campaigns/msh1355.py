@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 
 from tools.experiments import gcp
 from tools.experiments.core import encode
@@ -153,6 +154,18 @@ def plan(image, cloud, name):
     )
 
 
+def deliver_summary(name, summary, controls):
+    local = Path('runs/MSH-135.5') / name
+    local.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=local) as folder:
+        path = Path(folder) / 'outcome.json'
+        path.write_bytes(encode(summary))
+        path.replace(local / path.name)
+    print(json.dumps(summary, indent=2), flush=True)
+    if summary['outcome'] != 'complete' and not (controls and summary['outcome'] == 'review'):
+        raise RuntimeError('Study stopped: ' + summary['outcome'])
+
+
 def run(revision, controls=False):
     from tools.learning.campaign import sequence
 
@@ -160,6 +173,12 @@ def run(revision, controls=False):
     from . import msh1355_controls as later
 
     name = later.NAME if controls else 'msh1355-diagnosis-widths-v1'
+    base = 'sequences/' + name
+    summary_key = base + '/controller-summary-' + revision + '.json'
+    if store.exists(summary_key):
+        # A previous invocation may have published the immutable result before
+        # writing its local handoff. Restoring it does not dispatch any work.
+        return deliver_summary(name, objects.get(store, summary_key), controls)
     charged = later.prior_cost(store) if controls else 0
     if controls and charged + later.NEW_SHARED_USD > CAP:
         raise ValueError('build and storage would exceed the approved cap')
@@ -184,12 +203,8 @@ def run(revision, controls=False):
         if not store.exists(key):
             continue
         receipt = objects.get(store, key)
-        if not receipt['verified_absent']:
-            raise ValueError('cleanup not verified')
-        job = receipt.get('owned_job')
-        if job:
-            hours = sequence.receipt_hours(receipt, stage['settings']['tasks'])
-            charges.append(dict(job=stage['job'], vm_hours_upper=hours, usd_upper=hours * 0.211))
+        charge = sequence.receipt_charge(receipt, stage)
+        charges.append(dict(job=stage['job'], vm_hours_upper=charge['vm_hours_upper'], usd_upper=charge['charged_usd']))
     summary = dict(
         report,
         release=release,
@@ -199,13 +214,12 @@ def run(revision, controls=False):
     )
     if controls and report['outcome'] == 'complete':
         summary['screen'] = later.screen_report(store, evidence)
-    objects.save(store, 'sequences/' + name + '/controller-summary-' + revision + '.json', summary)
-    local = Path('runs/MSH-135.5') / name
-    local.mkdir(parents=True, exist_ok=True)
-    (local / 'outcome.json').write_bytes(encode(summary))
-    print(json.dumps(summary, indent=2), flush=True)
-    if report['outcome'] != 'complete' and not (controls and report['outcome'] == 'review'):
-        raise RuntimeError('Study stopped: ' + report['outcome'])
+    if report['outcome'] == 'complete' or (controls and report['outcome'] == 'review'):
+        if not store.put(summary_key, encode(summary)):
+            summary = objects.get(store, summary_key)
+    else:
+        objects.save(store, base + '/handoffs/summary-' + uuid.uuid4().hex + '.json', summary)
+    deliver_summary(name, summary, controls)
 
 
 if __name__ == '__main__':

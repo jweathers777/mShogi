@@ -28,12 +28,16 @@ def money(value):
     return value
 
 
-def receipt_hours(receipt, tasks):
-    """Bound VM time from job creation through verified job, VM and disk removal."""
+def receipt_charge(receipt, stage):
+    """Bound cost through verified deletion, retaining the reservation if creation time is unavailable."""
     if not receipt['verified_absent'] or any(receipt['remaining_' + k] for k in ('jobs', 'vms', 'disks')):
         raise ValueError('Compute charge needs verified resource removal')
-    start = datetime.fromisoformat(receipt['owned_job']['createTime'].replace('Z', '+00:00')).timestamp()
-    return money((receipt['at_epoch'] - start) * tasks / 3600)
+    created = (receipt.get('owned_job') or {}).get('createTime')
+    if not created:
+        return dict(vm_hours_upper=None, charged_usd=stage['reserve_usd'])
+    start = datetime.fromisoformat(created.replace('Z', '+00:00')).timestamp()
+    hours = money((receipt['at_epoch'] - start) * stage['settings']['tasks'] / 3600)
+    return dict(vm_hours_upper=hours, charged_usd=hours * stage['cloud']['vm_hourly_usd'])
 
 
 def validate(program, plan):
@@ -156,8 +160,7 @@ def execute(program, plan, store, evidence, base):
                     # An uncertain submission is never treated as proven absence.
                     receipt = clean(store, key, stage, owner, completion)
                 if plan.get('charge_from_cleanup'):
-                    hours = receipt_hours(receipt, stage['settings']['tasks'])
-                    result.update(vm_hours_upper=hours, charged_usd=hours * stage['cloud']['vm_hourly_usd'])
+                    result.update(receipt_charge(receipt, stage))
                 objects.save(store, key + '/result.json', result)
             spent += result.get('charged_usd', result['reserve_usd'])
             report.update(spent_usd=spent, active_usd=plan['active_usd'])

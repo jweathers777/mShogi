@@ -131,9 +131,10 @@ class ChuControls(unittest.TestCase):
                             swapped=bool(swap),
                             score=score,
                             seconds=1,
-                            depth_by_side_phase={},
+                            depth_by_side_phase={f'{swap}/3/7': 2, f'{1-swap}/3/8': 1},
                         ),
                     )
         summary = controls.screen_report(store, evidence)
         self.assertEqual(summary['candidate_pair_bounds'][:2], [[0.5, 0.5], [0, 0.5]])
         self.assertEqual(len(summary['complete_paired_families']), 15)
+        self.assertEqual(summary['depth']['candidate'], {'entrant/3/7': 64, 'classical/3/8': 32})

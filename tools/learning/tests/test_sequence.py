@@ -97,6 +97,16 @@ class SequenceTests(unittest.TestCase):
         self.assertEqual(sequence.run(self.program, self.plan)['outcome'], 'review')
         self.assertEqual(self.submissions, ['stage-one'])
 
+    def test_recovered_absence_without_creation_time_charges_full_reservation(self):
+        self.plan.update(cap_usd=1.5, charge_from_cleanup=True)
+        receipt = dict(verified_absent=True, remaining_vms=[], remaining_jobs=[], remaining_disks=[])
+        with patch.object(sequence, 'clean', return_value=receipt):
+            result = sequence.run(self.program, self.plan)
+        self.assertEqual(result['outcome'], 'budget')
+        self.assertEqual(result['spent_usd'], 1)
+        self.assertIsNone(result['completed'][0]['vm_hours_upper'])
+        self.assertEqual(self.submissions, ['stage-one'])
+
     def test_missing_result_cleans_and_retains_failure(self):
         with patch.object(sequence.jobs, 'submit', return_value=dict(state='FAILED')):
             result = sequence.run(self.program, self.plan)

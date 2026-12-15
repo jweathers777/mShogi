@@ -1,15 +1,31 @@
 """Research controls that would silently bias the Chu width study or its paired judge."""
 
+import contextlib
+import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from tools.learning.campaigns import msh1355 as study, msh1355_losses as losses, msh1355_width as width
+from tools.learning.campaign import objects
 from tools.learning.tests.test_lifecycle import MemoryStore
 
 
 class ChuStudy(unittest.TestCase):
+    def test_resume_restores_published_terminal_result_without_cloud_dispatch(self):
+        store = MemoryStore()
+        name = 'msh1355-controls-v1'
+        revision = 'a' * 40
+        summary = dict(outcome='complete', wall_seconds=123.4)
+        objects.save(store, f'sequences/{name}/controller-summary-{revision}.json', summary)
+        with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), patch.object(
+            study.gcp, 'GCSStore', return_value=store
+        ), patch.object(study, 'build', side_effect=AssertionError('unexpected build')), contextlib.redirect_stdout(io.StringIO()):
+            study.run(revision, controls=True)
+            self.assertEqual(json.loads((Path('runs/MSH-135.5') / name / 'outcome.json').read_bytes()), summary)
+
     def test_child_scores_have_original_mover_sign_and_must_exceed_player_work(self):
         def judge(record, depth, nodes, side):
             self.assertEqual(side, 'gote')

@@ -3,7 +3,7 @@ id: doc-7
 title: Chu learned evaluation study results
 type: other
 created_date: '2026-12-15T04:04:00Z'
-updated_date: '2026-12-15T04:10:00Z'
+updated_date: '2026-12-15T08:22:00Z'
 ---
 ## Playing decision
 
@@ -64,7 +64,30 @@ Of 11,808 input rows, 3,748 had no exposure in the fold and 4,738 had fewer than
 
 ## Follow-up and evidence
 
-MSH-135.6 proposes a small paired diagnosis on existing traces. In 29 of 31 candidate losses, the candidate evaluated a choice at ≥0 cp while classical scored its next two turns at ≥500 cp for itself. The first such event occurred at median ply 40 after the opening among those 29 games. A0 showed the same pattern in 30 of its 32 losses. This retrospective screen compares successive positions. Equivalent-depth scores of the same board require a separate check. In candidate family 000 as Gote at ply 10, the scores immediately across the decision were +203 and +590 cp for the respective movers. Pair the played and alternative children at equal completed depths before attributing a mistake. The pilot's diagnosis of 48 losses cost about US$0.097 in VM time. A bounded recheck of existing histories can be priced from that measurement if John authorizes it. No extra games have been allocated.
+MSH-135.6 used the saved width-1,024 games to test the early warning. In the original screen, 29 of 31 candidate losses had a nonnegative learned choice before two consecutive classical replies each scored at least +500 cp for classical. The first instance appeared at median ply 40 after the opening. A0 showed the same pattern in 30 of its 32 losses.
+
+### Paired diagnosis on the saved width-1,024 games
+
+The probe retained both sides of all 16 opening families, including the sole winning game. It selected the first warning through ply 80 in 24 games and used fixed ply 39 or 40 in the other eight. It replayed each full history and compared the played action with the fresh classical depth-7 choice. Two pairs had identical moves and stayed in the denominator. The table gives the median advantage of the classical alternative in cp from the original mover's perspective. Each judge scored both children.
+
+| Positions | Judge | Static | After quiescence | Depth 5 | Depth 7 | Increased nodes | Matched higher-budget depth |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 24 early warnings | Classical | 36 | 59.5 | 92.5 | 74 | 90 | 90 |
+| 24 early warnings | Learned | −25 | −14 | −25.5 | −17 | −23 | −14 |
+| 8 fixed-ply controls | Classical | 0 | 0 | 6.5 | 28.5 | 13.5 | 9.5 |
+| 8 fixed-ply controls | Learned | −40 | −73 | −9 | −51 | −57 | −47.5 |
+
+All roots and children completed the requested depths 5 or 7 where applicable. Every increased-work search of a child exceeded the archived mover's node count. Four times the original nodes gave budgets of 401,408–1,652,224. No budget reached the 5M cap. The four increased-node child searches reached different depths in 28 cases. The matched rerun compared all four at depth 7/8/9/10/11 in 1/4/18/8/1 cases respectively. All 32 pairs were usable. At depth 7, all 24 warning roots and one control still scored nonnegative for the learned mover and negative for that same mover under classical. The counts held at increased work.
+
+In **eight positions from seven families**, classical favored the alternative by at least 100 cp at depths 5 and 7, at increased nodes and at the common achieved depth. All eight came from the warning group, including the winning game. The panel rate was 8/32, with a 95% family-resampled percentile interval of 9.4–40.6% (20,000 draws of 16 families, keeping both sides together). This estimates variation in the selected panel. A classical preference alone cannot prove which move wins.
+
+Among these eight, six learned static evaluations and four learned quiescent evaluations preferred the played move. At the common higher-budget depth the learned evaluator preferred the played move in four, tied in one and preferred the alternative in three. The four contrary preferences spanned three families. Family 007 Gote, ply 64, kept its learned preference at depths 5 and 7 and under both high-budget comparisons despite a 164 cp classical advantage at common depth. Family 003 Sente reversed its learned preference with deeper search (+396 cp). Depth therefore explains some decisions. It does not resolve the replicated disagreement. The normal depth-7 learned root chose the classical alternative in 2/8, versus 1/8 at increased nodes and 2/8 each with half and double score scale. Across all roots the two scale changes altered 12/32 and 16/32 choices. Equal counts on the eight cases do not establish equal choices or improved play.
+
+All rows active in the children had training exposure, with at least 13 occurrences across phases. An added row had zero exposure in the child's occupancy phase in only two of 32 cases, both among the eight. An active row had zero phase exposure in 24/32, including six of eight controls. Globally unseen features cannot explain this panel. Sparse phase coverage remains possible in individual positions.
+
+**Decision.** Stop this diagnostic and keep classical as the default. The paired evidence supports a specific hypothesis about the learned ordering of alternatives. It gives little support for a general score multiplier, a uniform extension of search, or bulk feature coverage as a repair. If a repair experiment is separately approved, the smallest informative test would compare one pairwise-ranking update to the frozen checkpoint on existing training-family labels, with evaluation on disjoint families. Hold these diagnosed histories out of fitting and model selection. As a planning estimate, two seed fits at the prior full-width cost (2 × $0.099), one matched probe (about $0.062) and the existing $0.75 shared allowance total about **$1.01**, before any new labeling, corpus generation or playing screen. This diagnosis estimates disagreement with the frozen judge and establishes no strength gain.
+
+The trace used source `78a7697`, the prior `cefdddf` study image and unchanged finalist `0f1000646d0f`. Two Iowa c3-standard-4 workers cost at most $0.06201 through verified deletion. The conservative total was **$0.81201 of $10**, including build and storage allowance. No active jobs, VMs or disks remained. The task's evidence prefix is `gs://mshogi-experiments-216675633801/runs/MSH-135.6/trace-v1/`. It holds replayable cases, exact paired deltas and the analysis script. The prior generation records and frozen model remain in the durable learning store. [Diagnostic task](../../tasks/msh-135.6%20-%20Diagnose-early-score-disagreements-in-the-saved-Chu-screen.md)
 
 Two Cloud Build images over the frozen pilot used source revisions `5dd08839bcaf62cb6232f261fd17f7453e902124` and `cefdddfda3813ab2996622de89084ae2ce943572`. On Iowa c3-standard-4 the conservative job-to-deletion charges were US$0.539 for audit, historical losses and width fits, then US$0.080 preparation, $4.148 training, $0.116 selection, $0.951 replication, $0.047 confirmation and $0.675 play. With $1.55 shared allowance for both builds, registry, GCS operations and first-month retention, the cumulative estimate is **US$8.105394 of US$20**. Active compute is zero. All nine owned Batch cleanup records verify the absence of jobs, VMs and disks. This source holds 6,259,864,671 bytes in Iowa Standard storage (5.83 GiB, including 5.31 GiB of checkpoint parts). At the published US$0.020/GiB-month, ongoing storage is about **US$0.12/month** at this size. The first month is already in the allowance. [Storage pricing](https://cloud.google.com/storage/pricing)
 

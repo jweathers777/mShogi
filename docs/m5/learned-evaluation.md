@@ -35,9 +35,11 @@ games. Training uses mShogi search and rules-adjudicated game outcomes.
    preliminary screen. At equal training work, a width-1,024 model improved
    held-family move choices in two seeds. At 60+0.6 it won one game and
    lost 31 against classical. Width 64 also recovered much of its score
-   range when the head learned faster. MSH-135.6 proposes a diagnosis of
-   early disagreements in the saved game histories. Corpus expansion, learned
-   self-play and formal qualification each need a separate decision. Qualify
+   range when the head learned faster. MSH-135.6 found a repeatable move-ordering disagreement
+   with classical in saved histories. Additional search and simple score
+   scaling did not resolve it across families. Stop this Chu diagnostic and
+   retain the classical default. A targeted training experiment, corpus
+   expansion, learned self-play and qualification each need a separate decision. Qualify
    the first learned supplier before it produces another generation.
    [Study measurements](../../backlog/docs/learning/doc-7%20-%20Chu-learned-evaluation-study-results.md)
    Measure each candidate against its predecessor at equal time and against

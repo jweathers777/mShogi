@@ -4,7 +4,7 @@ title: Six-Game Learned Evaluation
 status: To Do
 assignee: []
 created_date: '2026-11-08T13:07:00Z'
-updated_date: '2026-12-15T04:06:00Z'
+updated_date: '2026-12-19T20:25:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -55,4 +55,6 @@ John shifted primary research to Chu, then Tenjiku, then prospective Dai Dai and
 MSH-135.2 closed at US$7.87 with three all-loss fits. John requested a diagnostic and controlled architecture proposal using existing assets ahead of new data. MSH-135.5 and doc-6 record that study, an expected US$4.50–15 and a proposed incremental US$20 cap. Paid work awaits approval. Classical Chu remains the default.
 
 The approved MSH-135.5 study has closed its playing screen. Plain width 1,024 beat the matched width-64 control on held-family moves in both seeds, then scored 1/32 against classical at 60+0.6. A0 scored 0/32. The study charged US$8.105394 of US$20, including shared allowances. Hold larger expenditure. MSH-135.6 proposes diagnosis on existing traces. MSH-135.4 carries measurements into a separately authorized Tenjiku pilot. Dai Dai and larger games need named rules, independent fixtures and a playable baseline before training estimates. See doc-7.
+
+MSH-135.7 completed the pairwise-ranking repair. Matched training on 479 archived opening forks did not improve confirmation move choice across two seeds, and reduced accuracy on withheld forks. Stop the repair and retain classical Chu. No playing screen or new training campaign follows. The full report and US$1.0282 ledger are in doc-7.
 <!-- SECTION:NOTES:END -->

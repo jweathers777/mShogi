@@ -35,12 +35,13 @@ games. Training uses mShogi search and rules-adjudicated game outcomes.
    preliminary screen. At equal training work, a width-1,024 model improved
    held-family move choices in two seeds. At 60+0.6 it won one game and
    lost 31 against classical. Width 64 also recovered much of its score
-   range when the head learned faster. MSH-135.6 found a repeatable move-ordering disagreement
-   with classical in saved histories. Additional search and simple score
-   scaling did not resolve it across families. Stop this Chu diagnostic and
-   retain the classical default. A targeted training experiment, corpus
-   expansion, learned self-play and qualification each need a separate decision. Qualify
-   the first learned supplier before it produces another generation.
+   range when the head learned faster. MSH-135.6 found a repeatable disagreement
+   with classical about which move to play. MSH-135.7 trained on 479
+   early-opening move pairs. Adding pairwise ranking left confirmation
+   ordering accuracy within half a percentage point of the matched control
+   in both seeds and reduced accuracy on withheld opening forks. Stop this
+   repair. A new Chu experiment requires a separate decision. Qualify the
+   first learned supplier before it produces another generation.
    [Study measurements](../../backlog/docs/learning/doc-7%20-%20Chu-learned-evaluation-study-results.md)
    Measure each candidate against its predecessor at equal time and against
    frozen classical for regression. Use fresh opening families for each
@@ -251,6 +252,8 @@ omits. Preserve these partitions when combining generations.
 | MSH-135 | Six-Game Learned Evaluation: Chu first, then Tenjiku in the current research program | MSH-306 |
 | MSH-135.2 | Chu Shogi Learned-Evaluation Pilot | MSH-52, MSH-306 |
 | MSH-135.5 | Chu Shogi Learned Evaluation Diagnosis and Architecture Study | MSH-135.2 |
+| MSH-135.6 | Diagnose saved Chu move disagreements | MSH-135.5 |
+| MSH-135.7 | Test pairwise move ranking for Chu Shogi | MSH-135.6 |
 | MSH-135.3 | Chu Shogi Generational Self-Improvement | MSH-135.5 and a formally qualified Chu supplier |
 | MSH-135.4 | Tenjiku Shogi Learned-Evaluation Pilot | MSH-135.5, MSH-53 |
 | MSH-292 | Cross-Game Transfer Learning (research) | Direct game prerequisites when scoped |

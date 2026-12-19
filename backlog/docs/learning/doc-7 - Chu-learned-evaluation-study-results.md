@@ -3,7 +3,7 @@ id: doc-7
 title: Chu learned evaluation study results
 type: other
 created_date: '2026-12-15T04:04:00Z'
-updated_date: '2026-12-15T08:22:00Z'
+updated_date: '2026-12-19T20:24:00Z'
 ---
 ## Playing decision
 
@@ -92,3 +92,49 @@ The trace used source `78a7697`, the prior `cefdddf` study image and unchanged f
 Two Cloud Build images over the frozen pilot used source revisions `5dd08839bcaf62cb6232f261fd17f7453e902124` and `cefdddfda3813ab2996622de89084ae2ce943572`. On Iowa c3-standard-4 the conservative job-to-deletion charges were US$0.539 for audit, historical losses and width fits, then US$0.080 preparation, $4.148 training, $0.116 selection, $0.951 replication, $0.047 confirmation and $0.675 play. With $1.55 shared allowance for both builds, registry, GCS operations and first-month retention, the cumulative estimate is **US$8.105394 of US$20**. Active compute is zero. All nine owned Batch cleanup records verify the absence of jobs, VMs and disks. This source holds 6,259,864,671 bytes in Iowa Standard storage (5.83 GiB, including 5.31 GiB of checkpoint parts). At the published US$0.020/GiB-month, ongoing storage is about **US$0.12/month** at this size. The first month is already in the allowance. [Storage pricing](https://cloud.google.com/storage/pricing)
 
 Within `gs://mshogi-experiments-216675633801/learning/chu/mshogi.chu.jcsa2019.v1/sources/diagnosis-1355-v1/`, start at `controls/closeout.json`. It links the exact finalist export and chunked optimizer checkpoint, all 64 canonical game histories, disagreement cases, two full clock traces, the bank, both source revisions and the final ledger. The model SHA-256 begins `0f1000646d0f`. The model and checkpoint digests were verified. The parent source `pilot-1352-v1/` retains ordered shallow/deep datasets, the calibration labels and all pilot exports. The `sequences/` plans record both container digests and every stage. `controls/fits/`, `controls/development-curves.json.gz`, `controls/width-diagnostics/`, `controls/search-audit.json.gz` and `controls/confirmation.json.gz` hold raw family-level and per-root measurements. For the original game reports, checkpoints for reproducing the campaign and independent native replay, see [the study task](../../tasks/msh-135.5%20-%20Chu-Shogi-Learned-Evaluation-Diagnosis-and-Architecture-Study.md).
+
+## Pairwise move-ranking repair
+
+**Stop this repair and keep classical Chu.** Adding a ranking loss to the frozen width-1,024 model changed confirmation ordering accuracy by **+0.05 percentage points** against matched absolute-only training (95% family interval −0.32 to +0.43). Its timed choices lost **11.8 cp more** to classical search (interval −2.7 to +29.8 cp more). The seeds disagreed on the direction of both effects. The thresholds for a small playing screen were +5 points and 10 cp less loss. Recommended further expenditure is **US$0**. [MSH-135.7 experiment settings and decision criteria](../../tasks/msh-135.7%20-%20Test-pairwise-move-ranking-for-Chu-Shogi.md)
+
+The original 2k and 8k suppliers sometimes played different moves after an identical history. The search budgets and tables used for their two child scores differed. Of 522 first divergences in distinct, finished training-fold families with distinct child inputs, 479 retained both children as packed rows. Only seven pairs had the same archived child depth. None of those gave a 100 cp gap. The pilot calibration had independent scores for at most one child per fork. Repeated-board alternatives inside a single supplier had differing histories, which can change Chu repetition obligations.
+
+Fresh classical searches scored only the two already-recorded children, with fresh tables at 8k and 32k nodes. Within each budget both children were compared at the same completed depth. The 479 training pairs came from the first 0–12 plies after the opening, with at least 86 pieces. In the 32k labels the median absolute gap was 20 cp, 63 pairs tied and only four had gaps of at least 100 cp. The two budgets agreed on a nonzero direction in 265 pairs, disagreed in 114 and tied at one or both budgets in 100. On the 29 withheld opening-family forks the median gap was 28 cp, two tied, and none reached 100 cp. This experiment measured a specific repair trained on dense opening positions. Its labels give little evidence about training on large tactical errors.
+
+The four fits resumed the exact screened 15,625-update Adam state. Each received the same 2,048 extra updates, architecture, absolute scores and game outcomes as its seed-matched partner. The only change was the weight of the soft pairwise loss. Each step sampled 960 of the original 678,474 full-fold rows from 2,711 training families and both children of 32 forks. The final update was fixed in advance. The development, confirmation and withheld fork families were disjoint from ranking training. The old width study had already used the development and confirmation banks. The saved MSH-135.6 positions entered only the retrospective measurement.
+
+### Ordering and actual choices
+
+Each static accuracy gives equal weight to roots within families and then to families. Teacher ties are excluded and a learned tie earns half credit. The depth-three judge supplied 154,223 non-tied confirmation comparisons across 16 families. The balanced subset required both children within 200 cp. Its 792 comparisons occupied only three confirmation families. Timed move loss compares three 600 ms choices per root with the classical reference at matched child depth seven. All 96 choices per model reached that judging depth and passed the pretraining-child overlap check.
+
+| Model | Development accuracy / loss | Confirmation accuracy / loss | Balanced confirmation accuracy | Material inversions on confirmation | Held fork accuracy |
+|---|---:|---:|---:|---:|---:|
+| Frozen | 52.69% / 34.8 cp | 51.00% / 55.5 cp | 64.12% | 52.92% | 68.52% |
+| Seed 135701, absolute only | 52.54% / 42.0 cp | 50.75% / 40.6 cp | 69.15% | 52.84% | 74.07% |
+| Seed 135701, ranking added | 52.64% / 29.8 cp | 50.90% / 65.9 cp | 69.54% | 52.98% | 59.26% |
+| Seed 135702, absolute only | 52.64% / 26.0 cp | 51.27% / 68.7 cp | 69.17% | 52.27% | 77.78% |
+| Seed 135702, ranking added | 52.64% / 39.8 cp | 51.22% / 67.0 cp | 69.28% | 52.60% | 57.41% |
+
+A material inversion means the model strictly preferred the child that classical judged at least 100 cp worse. There were 95,424 such non-tied teacher comparisons before classifying each model's choice. Ranking increased the family-weighted inversion rate by 0.24 points across seeds (95% interval −0.27 to +0.71). In the 96 timed choices per model, ranking lost at least 100 cp against the reference 24 times in each seed. The matched controls did so 15 and 27 times, respectively, and the frozen model 18 times.
+
+Seed 135701 gained 0.14 accuracy points and lost 25.3 cp more per choice on confirmation. Seed 135702 lost 0.05 accuracy points and lost 1.7 cp less. Averaging the two seed contrasts within each family, ordering improved in nine families and worsened in seven. Timed loss improved in four, worsened in eight and tied in four. Against the frozen model, the ranking arms averaged +0.06 points in accuracy (−0.36 to +0.49) and 10.9 cp more loss (−3.0 to +27.1). On the 27 non-tied withheld forks, ranking reduced accuracy by **17.59 points** against the matched controls (−34.26 to −2.78). All intervals resample complete families 10,000 times, keeping the models and seeds paired.
+
+### Absolute scores, inference and retrospective cases
+
+The 7,809 absolute-validation rows cover 32 families. The balanced column uses the 2,328 teacher scores within 200 cp. Calibration error is the sample-weighted absolute difference between predicted probability and observed fractional outcome in ten fixed probability bins. Rates are median single-thread opening/middlegame throughput on Iowa C3.
+
+| Model | MAE / balanced MAE, cp | Blended MSE | Outcome Brier | Calibration error | Opening / middle kN/s |
+|---|---:|---:|---:|---:|---:|
+| Frozen | 372.1 / 174.4 | .01440 | .17383 | .0806 | 139.1 / 121.5 |
+| 135701 absolute | 369.8 / 178.2 | .01435 | .17360 | .0796 | 154.3 / 121.3 |
+| 135701 ranking | 370.1 / 178.4 | .01436 | .17360 | .0805 | 146.9 / 112.7 |
+| 135702 absolute | 369.8 / 178.3 | .01429 | .17340 | .0809 | 142.3 / 119.8 |
+| 135702 ranking | 370.2 / 178.5 | .01431 | .17343 | .0795 | 138.6 / 120.3 |
+
+Held and balanced accuracy stayed within the 5% regression limits. On confirmation, all five models reached median depth seven in the opening and six in the middle. At the reference opening, incremental make/evaluate/undo took 1.09–1.12 µs, versus 10.23–10.27 µs for full refresh. All exports were 23.07 MiB. All five models solved 252/252 elementary positions. On the 55 forcing positions the frozen model solved 53 and the matched arms solved 54 each in seed 135701 and 53 each in seed 135702. In the authored Prince-capture fixture the ranking exports still gave a negative static gain (−118/−119 cp), which became positive after quiescence (+744/+735 cp).
+
+The retrospective used all 32 MSH-135.6 positions, with zero observed child-input overlaps with fit data. Eight cases from seven families had a stable classical preference of at least 100 cp. The frozen model's static scores favored the weaker move in six of eight, as did each absolute-only control. Both ranking models favored it in **all eight**. Each ranking model preferred the classical alternative at the original common search depth in four, preferred the played move in two, and missed the specified depth in two. The absolute-only counts for those three outcomes were 4/2/2 and 4/1/3. Frozen was 3/4/0 with one tie. Across all 32, the ranking models missed the original common depth four and eight times respectively. These censored comparisons and the separate warning/control results are retained. The retrospective gave no consistent repair. The experiment included no competitive games and provides no new playing-strength estimate.
+
+The cost estimate is **US$1.0282 of US$5**. Preparation and comparison used 1.1763 aggregate C3 VM-hours through verified removal, at US$0.2482. The total includes US$0.03 for the capped archive audit and US$0.75 for the build, first-month storage, operations and transfers. The published learning assets occupy about 0.72 GiB, or US$0.014 per month at the prior Iowa Standard rate. Both Batch cleanup records verify that the owned jobs, VMs and disks were removed. All four new exports passed 449 native parity cases each. Learning CI passed on Ubuntu, macOS and Windows. [CI run](https://github.com/jweathers777/mShogi/actions/runs/50530867996)
+
+The durable source is `gs://mshogi-experiments-216675633801/learning/chu/mshogi.chu.jcsa2019.v1/sources/ranking-1357-v1/`. It holds the matched sibling rows and labels, fitted exports and Adam states, per-model evaluations, image and plan. `analysis/decision.json` contains family contrasts, calibration and performance results. `analysis/analyze.py` reproduces them from the closeout's evaluation references and matched-pair data. The read-only audit is preserved under `runs/MSH-135.7/ranking-v1/audit/` in the same bucket.

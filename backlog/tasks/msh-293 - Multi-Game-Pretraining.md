@@ -4,13 +4,16 @@ title: Multi-Game Pretraining
 status: To Do
 assignee: []
 created_date: '2026-11-29T14:02:00Z'
-updated_date: '2026-12-13T15:38:00Z'
+updated_date: '2026-12-20T21:42:00Z'
 labels:
   - model:large
   - effort:max
 dependencies: []
+references:
+  - MSH-292.1
 documentation:
   - docs/m5/learned-evaluation.md
+  - docs/m5/cross-game-learning.md
 priority: low
 ordinal: 277000
 ---
@@ -18,7 +21,7 @@ ordinal: 277000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Test whether pretraining on several mShogi games improves game-specific learning while keeping separate native inference for each game. A well-supported negative result is valid. This optional study is deferred behind same-game Chu and Tenjiku iteration. Add the direct game prerequisites when a study is scoped.
+Test whether pretraining on several mShogi games improves game-specific learning while keeping separate native inference for each game. A well-supported negative result is valid. John advanced the joint design with MSH-292 ahead of the Chu curriculum. Implementation and experiments await separate approval.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -34,5 +37,5 @@ Test whether pretraining on several mShogi games improves game-specific learning
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Optional research, deferred behind same-game Chu and Tenjiku iteration. Once an experiment is selected, record only its direct game prerequisites.
+MSH-292.1 includes this design. MSH-293.1 proposes a rules-only generalization test with Chu held out. Any later value study must compare joint, sequential and independent learning, include total costs and test equal-time strength. No shared production model or campaign is approved.
 <!-- SECTION:NOTES:END -->

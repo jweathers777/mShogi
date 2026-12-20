@@ -11,8 +11,11 @@ knowledge from its own engines. The long-term goal is to develop engines that
 can exceed documented human strategic expertise in comparatively unexplored
 games. Training uses mShogi search and rules-adjudicated game outcomes.
 
-- **Bootstrap.** The accepted classical engine of a game gives the first
-  training knowledge.
+- **Bootstrap.** The accepted classical engine supplied the first training
+  knowledge in Chess, Standard Shogi and Chu. Track that ancestry through
+  later outcomes, search, sampling and transferred parameters. A separate
+  independent study must use rules and independently learned experience
+  throughout its source and target lineages.
 - **Better knowledge.** Deeper mShogi search, actual game outcomes and
   iterative self-play are the candidate sources of progressively better
   training knowledge. The program measures which sources help.
@@ -53,11 +56,22 @@ research path on new natural opening families. [Corpus and curriculum design](tr
    frozen classical for regression. Use fresh opening families for each
    qualification. Record learned strategic patterns and reproducible
    positions for later assessment alongside playing strength.
-   MSH-135.8 proposes a small comparison of extra ordinary games with a mixture
-   of ordinary positions, branches and constructed diagrams. First establish
-   whether independent continuations finish often enough and predict outcomes
-   on new ordinary games. Implementation and compute await separate approval.
-   [Proposed Chu pilot and costs](training-curriculum.md#first-chu-experiment-for-approval)
+
+   **Next decision.** John advanced the joint [cross-game learning
+   design](cross-game-learning.md) ahead of the MSH-135.8 curriculum.
+   Consider the no-fit MSH-292.2 probe of Chess 64M and Standard Shogi 2M
+   on archived Chu positions first. If mapped features retain useful
+   variation, compare their effect on training against independent Chu
+   training, scrambled mappings and matched continued work. A result on
+   the historical data measures transfer with classical ancestry.
+
+   MSH-135.9 through MSH-135.11 stay deferred. If released, validate
+   independent returns before buying the [two-arm corpus comparison](training-curriculum.md#first-chu-experiment-for-approval).
+   Test source-guided proposals separately from the policy that supplies
+   outcomes. Consider the [shared rules representation](cross-game-learning.md#c-learn-a-representation-of-actions-and-their-effects)
+   on withheld abilities before any joint value training. Keep a separate
+   native evaluator per game. Each implementation and experiment requires
+   further approval.
 3. **Tenjiku Shogi.** Use the Chu measurements to scope a separately approved
    pilot for a named Tenjiku profile. Measure how fire effects and multiple
    captures change the active features, update cost and training coverage.
@@ -66,8 +80,9 @@ research path on new natural opening families. [Corpus and curriculum design](tr
    long-term research targets, with Taikyoku conditional. The selected rules profile, playable baseline and product scope
    require separate decisions. See [the larger-variant roadmap](../design.md#6-future-direction-larger-historical-shogi-variants).
 
-Standard Shogi S2, Tori and Xiangqi learned research, transfer and multi-game
-pretraining have lower priority than same-game Chu and Tenjiku iteration.
+Standard Shogi S2, Tori and Xiangqi learned research remain lower priority.
+The transfer design uses the existing Chess and Standard Shogi assets.
+It does not reopen either training campaign.
 Each substantial experimental campaign and formal test needs its own approval.
 
 ## Architecture direction
@@ -213,7 +228,9 @@ omits. Preserve these partitions when combining generations.
   Concatenate the mover's 64 lanes followed by the other 64. One linear
   128-to-1 head produces centipawns. There are 49,345 parameters.
 - Train in PyTorch. Export the first-layer weights and biases as signed
-  16-bit integers scaled by 127. Sum in 32 bits and clip lanes to [0,127]
+  16-bit integers scaled by 127. The initial reference used 32-bit sums.
+  [Format 2](learned-stack.md#network) uses checked 16-bit accumulators.
+  Clip lanes to [0,127]
   only at readout. Export head weights in signed 16 bits at 64 units per
   centipawn and its bias in signed 32 bits at 8,128 units per centipawn.
   Add the bias and integer dot product in 64 bits, divide by 8,128 and
@@ -266,13 +283,18 @@ omits. Preserve these partitions when combining generations.
 | MSH-135.6 | Diagnose saved Chu move disagreements | MSH-135.5 |
 | MSH-135.7 | Test pairwise move ranking for Chu Shogi | MSH-135.6 |
 | MSH-135.8 | [Design informative Chu and larger-variant training corpora and curricula](training-curriculum.md) | MSH-135.7 |
-| MSH-135.9 | Build Chu position samplers and independent outcome labeling, awaiting approval | MSH-135.8 |
-| MSH-135.10 | Compare two Chu corpora on fresh natural families, awaiting approval | MSH-135.9 |
-| MSH-135.11 | Attribute a replicated gain and test presentation order, conditional on the pilot and approval | MSH-135.10 |
+| MSH-135.9 | Build Chu position samplers and independent outcome labeling, deferred | MSH-135.8 |
+| MSH-135.10 | Test label feasibility and compare two Chu corpora on fresh natural families, deferred | MSH-135.9 |
+| MSH-135.11 | Attribute a gain and test presentation order, deferred and conditional on natural transfer | MSH-135.10 |
 | MSH-135.3 | Chu Shogi Generational Self-Improvement | MSH-135.5 and a formally qualified Chu supplier |
 | MSH-135.4 | Tenjiku Shogi Learned-Evaluation Pilot | MSH-135.5, MSH-53 |
-| MSH-292 | Cross-Game Transfer Learning (research) | Direct game prerequisites when scoped |
-| MSH-293 | Multi-Game Pretraining (research) | Direct game prerequisites when scoped |
+| MSH-292 | Cross-Game Transfer Learning, open research question | Direct prerequisites per comparison |
+| MSH-292.1 | [Joint design for transfer and multi-game pretraining](cross-game-learning.md) | Historical evidence |
+| MSH-292.2 | [Probe Chess and Shogi features on archived Chu positions](../../backlog/tasks/msh-292.2%20-%20Probe-Chess-and-Shogi-features-on-archived-Chu-positions.md), proposed first | MSH-292.1, MSH-55.6, MSH-135.1, MSH-135.5 |
+| MSH-292.3 | [Test transferred initialization on the existing Chu fold](../../backlog/tasks/msh-292.3%20-%20Test-transferred-initialization-on-the-existing-Chu-fold.md), proposed | MSH-292.2 |
+| MSH-292.4 | [Isolate transfer effects on Chu sampling and continuation](../../backlog/tasks/msh-292.4%20-%20Isolate-transfer-effects-on-Chu-sampling-and-continuation.md), proposed | MSH-292.2, MSH-135.9 |
+| MSH-293 | Multi-Game Pretraining, open research question | Direct prerequisites per comparison |
+| MSH-293.1 | [Test rule representations on withheld Chu abilities](../../backlog/tasks/msh-293.1%20-%20Test-rule-representations-on-withheld-Chu-abilities.md), proposed | MSH-292.1 |
 
 MSH-55 is an M5 closure obligation (MSH-56). MSH-135, MSH-292 and MSH-293 are
 not M5 closure or release prerequisites. Policy/value search (MSH-59) is a

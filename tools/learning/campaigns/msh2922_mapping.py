@@ -1,4 +1,5 @@
 """Read-only Chu projections of the selected plain integer networks."""
+
 from pathlib import Path
 import json
 
@@ -24,15 +25,26 @@ def piece_map(game):
     Shogi Gold aliases need the original kind and promoted state to resolve.
     """
     fixtures = {f['id']: f for f in json.loads(FIXTURES.read_text())['fixtures']}
-    faces = ORIGINAL + [fixtures['CHU-PROMOTE-' + p + '-YES']['expected']['movement_face']
-                        for p in PROMOTABLE] + ['Ln', 'Ln']
+    faces = (
+        ORIGINAL
+        + [fixtures['CHU-PROMOTE-' + p + '-YES']['expected']['movement_face'] for p in PROMOTABLE]
+        + ['Ln', 'Ln']
+    )
     donor = {'b': (set(), DIAG), 'r': (set(), ORTH)}
     if game == 'chess':
         donor['q'] = (set(), ALL)
         names = chess.KINDS
     else:
-        donor.update({'+r': (DIAG, ORTH), '+b': (ORTH, DIAG), 'l': (set(), FWD),
-                      'p': (FWD, set()), 's': (FWD | DIAG, set()), 'g': (ALL - {(-1, 1), (1, 1)}, set())})
+        donor.update(
+            {
+                '+r': (DIAG, ORTH),
+                '+b': (ORTH, DIAG),
+                'l': (set(), FWD),
+                'p': (FWD, set()),
+                's': (FWD | DIAG, set()),
+                'g': (ALL - {(-1, 1), (1, 1)}, set()),
+            }
+        )
         names = shogi.FACES
     mapped = {}
     groups = {}
@@ -46,7 +58,7 @@ def piece_map(game):
         # Some fixtures omit one-step offsets already covered by a ray.
         matches = [p for p, (s, r) in donor.items() if (steps - rays, rays) == (s - r, r)]
         if matches:
-            p, = matches
+            (p,) = matches
             if p == 'g' and i >= 21:
                 if PROMOTABLE[i - 21] != 'P':
                     continue
@@ -67,9 +79,14 @@ def squares(game, nearest=False, reflect=False):
     if nearest:
         return [(np.rint(y).astype(int) * n + np.rint(x).astype(int), np.ones(144))]
     a, b = np.floor(x).astype(int), np.floor(y).astype(int)
-    return [(np.minimum(b + j, n - 1) * n + np.minimum(a + i, n - 1),
-             (x - a if i else 1 - x + a) * (y - b if j else 1 - y + b))
-            for i in range(2) for j in range(2)]
+    return [
+        (
+            np.minimum(b + j, n - 1) * n + np.minimum(a + i, n - 1),
+            (x - a if i else 1 - x + a) * (y - b if j else 1 - y + b),
+        )
+        for i in range(2)
+        for j in range(2)
+    ]
 
 
 def half_away(a):
@@ -89,7 +106,7 @@ def project(raw, game, control='mapped', nearest=False, reflect=False, common=Fa
     coords = squares(game, nearest, reflect)
     faces = 6 if game == 'chess' else 14
     n = 8 if game == 'chess' else 9
-    table = p['rows'][:2 * faces * n * n * 64].reshape(2, faces, n * n, 64)
+    table = p['rows'][: 2 * faces * n * n * 64].reshape(2, faces, n * n, 64)
     for k, face in mapped.items():
         for indices, w in coords:
             lut[:, k] += table[:, face, indices] * w[:, None]
@@ -131,8 +148,12 @@ def widening(raw, cases):
     copies = 1024 // w
     head = parts['head'].reshape(2, w, 1)
     q, rem = np.divmod(head, copies)
-    wide = dict(parts, rows=np.repeat(parts['rows'].reshape(-1, w), copies, axis=1),
-                bias=np.repeat(parts['bias'], copies), head=q + (np.arange(copies) < rem))
+    wide = dict(
+        parts,
+        rows=np.repeat(parts['rows'].reshape(-1, w), copies, axis=1),
+        bias=np.repeat(parts['bias'], copies),
+        head=q + (np.arange(copies) < rem),
+    )
     data = template.encode(dict(shape, width=w * copies), profile, feature, wide)
     expected = template.integer_scores(raw, cases)
     if expected != template.integer_scores(data, cases):
@@ -145,7 +166,9 @@ def fixture_checks():
     row = np.zeros(1, chu.DTYPE)
     for item in setup:
         x, y = item['at']
-        row['board'][0, (y - 1) * 12 + 12 - x] = 1 + ORIGINAL.index(item['piece']) + 41 * (item['side'] == 'gote')
+        row['board'][0, (y - 1) * 12 + 12 - x] = (
+            1 + ORIGINAL.index(item['piece']) + 41 * (item['side'] == 'gote')
+        )
     assert np.count_nonzero(row['board']) == 92
     assert len(piece_map('chess')[0]) == 6
     for game, expected in [('chess', 10), ('shogi', 52)]:
@@ -163,7 +186,9 @@ def fixture_checks():
     rotated['side'] = 1
     enc = [chu.inputs(x, chu.PIECE_SQUARE, 1)[0][0] for x in (row, rotated)]
     assert np.array_equal(np.sort(enc[0]), np.sort(enc[1]))
-    cases = [(a, b, k) for (a, b), k in [chess.encode_fen(f, chess.PIECE_SQUARE, 1) for f in chess.FIXTURE_FENS]]
+    cases = [
+        (a, b, k) for (a, b), k in [chess.encode_fen(f, chess.PIECE_SQUARE, 1) for f in chess.FIXTURE_FENS]
+    ]
     out = {}
     for path in sorted((ROOT / 'desktop/src-tauri/models').glob('*.nnue')):
         raw = path.read_bytes()

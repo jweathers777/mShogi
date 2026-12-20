@@ -110,8 +110,11 @@ def project(raw, game, control='mapped', nearest=False, reflect=False, common=Fa
     elif control == 'spatial':
         lut = lut[:, :, rng.permutation(144)]
     elif control == 'random':
-        # Reassign learned output coefficients independently within each view.
-        p['head'] = np.stack([rng.permutation(h) for h in p['head'].reshape(2, 64)]).ravel()
+        # Independent random readout with the same per-perspective mean and spread.
+        head = p['head'].reshape(2, 64)
+        draws = rng.normal(size=head.shape)
+        draws = (draws - draws.mean(1)[:, None]) / draws.std(1)[:, None]
+        p['head'] = half_away(draws * head.std(1)[:, None] + head.mean(1)[:, None]).ravel()
     elif control != 'mapped':
         raise ValueError(control)
     floating = lut.reshape(-1, 64)

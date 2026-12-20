@@ -23,6 +23,12 @@ games. Training uses mShogi search and rules-adjudicated game outcomes.
 - **External engines** can measure or diagnose. No training step may need an
   external engine as a teacher.
 
+For corpus research, the sampler may choose configurations and legal alternatives
+that a competent player rarely visits. Train absolute values from computed
+evidence. Human material values, promotion preferences and exchange rules cannot
+supply the answers. Compare inherited classical knowledge with a rules-only
+research path on new natural opening families. [Corpus and curriculum design](training-curriculum.md)
+
 ## Research order
 
 1. **Chess.** The 64M evaluator passed classical regression and formally qualified
@@ -47,12 +53,17 @@ games. Training uses mShogi search and rules-adjudicated game outcomes.
    frozen classical for regression. Use fresh opening families for each
    qualification. Record learned strategic patterns and reproducible
    positions for later assessment alongside playing strength.
+   MSH-135.8 proposes a small comparison of extra ordinary games with a mixture
+   of ordinary positions, branches and constructed diagrams. First establish
+   whether independent continuations finish often enough and predict outcomes
+   on new ordinary games. Implementation and compute await separate approval.
+   [Proposed Chu pilot and costs](training-curriculum.md#first-chu-experiment-for-approval)
 3. **Tenjiku Shogi.** Use the Chu measurements to scope a separately approved
    pilot for a named Tenjiku profile. Measure how fire effects and multiple
    captures change the active features, update cost and training coverage.
    Select Tenjiku's architecture and training schedule from its own evidence.
-4. **Dai Dai Shogi and larger variants.** Treat these as long-term research
-   targets. The selected rules profile, playable baseline and product scope
+4. **Dai, Dai Dai, Maka Dai Dai, Tai and Taikyoku Shogi.** Treat these as
+   long-term research targets, with Taikyoku conditional. The selected rules profile, playable baseline and product scope
    require separate decisions. See [the larger-variant roadmap](../design.md#6-future-direction-larger-historical-shogi-variants).
 
 Standard Shogi S2, Tori and Xiangqi learned research, transfer and multi-game
@@ -254,6 +265,10 @@ omits. Preserve these partitions when combining generations.
 | MSH-135.5 | Chu Shogi Learned Evaluation Diagnosis and Architecture Study | MSH-135.2 |
 | MSH-135.6 | Diagnose saved Chu move disagreements | MSH-135.5 |
 | MSH-135.7 | Test pairwise move ranking for Chu Shogi | MSH-135.6 |
+| MSH-135.8 | [Design informative Chu and larger-variant training corpora and curricula](training-curriculum.md) | MSH-135.7 |
+| MSH-135.9 | Build Chu position samplers and independent outcome labeling, awaiting approval | MSH-135.8 |
+| MSH-135.10 | Compare two Chu corpora on fresh natural families, awaiting approval | MSH-135.9 |
+| MSH-135.11 | Attribute a replicated gain and test presentation order, conditional on the pilot and approval | MSH-135.10 |
 | MSH-135.3 | Chu Shogi Generational Self-Improvement | MSH-135.5 and a formally qualified Chu supplier |
 | MSH-135.4 | Tenjiku Shogi Learned-Evaluation Pilot | MSH-135.5, MSH-53 |
 | MSH-292 | Cross-Game Transfer Learning (research) | Direct game prerequisites when scoped |

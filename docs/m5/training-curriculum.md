@@ -4,8 +4,9 @@
 ahead of MSH-135.9 through MSH-135.11. The pilot below remains the reference
 design for the corpus question. Its implementation and both experiments
 remain To Do until separately approved. The [proposed order](cross-game-learning.md#order-for-a-decision)
-starts with existing Chu evidence. Source-guided selection, exploration and
-return policies each need their own comparison.
+now proposes testing Standard Shogi initialization on the existing Chu fold.
+The archive probe found weak guidance from the inherited output heads. Independent
+labels remain a prerequisite for testing source-guided selection or continuation.
 
 **Recommendation.** Test whether adding a mixture of legal branches and constructed positions improves absolute evaluation on games that start normally. Give extra ordinary games the same opportunity. Judge the first Chu comparison on new opening families with outcomes generated independently of the position selector. If the returns are too sparse, biased by unfinished play or too expensive, investigate the target before buying more positions. Keep the frozen classical Chu engine as the playing reference and default. This is a research proposal. Implementation, compute and playing tests each require their own approved scope.
 

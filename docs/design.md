@@ -248,6 +248,10 @@ learn from knowledge that the learned engines generate. External engines are
 measurement tools, not training teachers. See the
 [learned-evaluation program](m5/learned-evaluation.md).
 
+Cross-game research measures transfer in offline probes on native target positions.
+Classical Chu remains the default. The next proposed comparison tests initialization
+from Standard Shogi on the archived Chu fold. [Cross-game research design](m5/cross-game-learning.md#order-for-a-decision)
+
 ### A-09. Pre-release internal compatibility
 
 mShogi is an unreleased rewrite (MSH-115, 2026-10-30). Internal Rust APIs, IPC,

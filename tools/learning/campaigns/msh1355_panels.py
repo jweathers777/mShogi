@@ -288,9 +288,9 @@ def speed(path):
     return dict(runs=reports, counters=counters)
 
 
-def tactics(model):
+def tactics(model, suites=('tactics', 'forcing')):
     summaries = {}
-    for name in ('tactics', 'forcing'):
+    for name in suites:
         inputs = json.loads((ROOT / 'tools/strength/data' / f'chu-{name}-v1.json').read_text())['positions']
         cases = [c for c in inputs if c['split'] == 'development']
         answers = probe(model, [dict(record=c['record'], depth=5, nodes=500000) for c in cases])

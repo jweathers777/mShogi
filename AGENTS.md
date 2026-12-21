@@ -38,11 +38,12 @@ must be able to start the next task without chat history and without help.
 - Commit checkpoints and handoffs locally on the task branch. Push a task
   branch only when a required step needs the commit on the remote, such as a
   GitHub Actions check. Push `main` after integration.
-- Make engineering decisions yourself. Use measurements to decide. Do not write
-  option papers or wait for John on an engineering choice.
+- Make engineering decisions yourself. Use measurements to decide. Recommend a
+  specific design when comparing research budgets. Do not wait for John on
+  routine engineering choices.
 - Ask John only about: game rules or product behavior, approval of paid
-  experiments or changes to their scope or cap, destructive Git operations (history rewrite, force-push, deletion of a
-  branch that is not yours), and work outside the task.
+  experiments or changes to their scope or cap, destructive Git operations
+  (history rewrite, force-push, deletion of a branch that is not yours), and work outside the task.
 - How to ask John:
   - If John is active in your conversation, ask him there. Record the question
     and his answer in the task notes.
@@ -158,7 +159,8 @@ and the checkpoint rules below.
   use a unique job ID, the originating decision owner’s chat UUID and a durable
   checkpoint. Verify `armed: true` before ending the turn. Read the shared guide at
   `~/.local/share/codex-operator/README.md`. This applies to workers and coordinators.
-- When only computation remains, both coordinator and worker end their turns. Deterministic software handles
+- When only computation remains, both coordinator and worker end their turns.
+  Deterministic software handles
   monitoring, approved transitions, retrieval, validation, budget checks and
   cleanup. Route one completion callback to the originating decision owner.
   Never poll through a model, repeat waits, renew timeouts or schedule model
@@ -214,9 +216,10 @@ and the checkpoint rules below.
   shorten a limit to fit a self-chosen schedule.
 - Respect approved scope, cost limits, scientific stops and any SPRT parameters. Do not add
   protocol freezes, sentinels, rendezvous waits, receipt files, per-allocation
-  cost bounds, allocation counts or other process. "No score-based selection"
-  is the only result-integrity rule.
-- If a run fails because of a setting, correct the setting and run again. Keep
+  cost bounds or allocation counts as routine paperwork. Never select
+  results by score. Apply the approved sampling and stopping rules.
+- If a run fails because of a setting, correct it and rerun affected work
+  within the approved scope and remaining budget. Keep
   the failed run in the notes in one line. Do not treat a wrong setting as a
   result.
 - If the engine or the harness causes the failure (for example no move, or a

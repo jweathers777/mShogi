@@ -57,7 +57,7 @@ research path on new natural opening families. [Corpus and curriculum design](tr
    qualification. Record learned strategic patterns and reproducible
    positions for later assessment alongside playing strength.
 
-   **Next decision.** MSH-292.3 stopped the Standard Shogi initialization after twelve historical fits. Integrated outcome loss moved by less than 0.2% against scratch in either direction. All five fresh-head conditions reached the common development error at the same measured step in both seeds. The previously trained Chu reference met it before adaptation. Keep classical Chu as the default. Consider MSH-293.1 for rules generalization before any guidance experiment. Both parent research questions remain open.
+   **Next decision.** MSH-292.3 stopped the Standard Shogi initialization after twelve historical fits. Integrated outcome loss moved by less than 0.2% against scratch in either direction. All five fresh-head conditions reached the common development error at the same measured step in both seeds. The previously trained Chu reference met it before adaptation. Keep classical Chu as the default. Consider the [four-seed mechanics study in MSH-293.1](rule-generalization.md) before guidance. The proposed $20 ceiling awaits approval. Both parent research questions remain open.
    [Initialization results](../../backlog/docs/learning/doc-9%20-%20Shogi-initialization-on-the-archived-Chu-fold.md) · [Experimental design](cross-game-learning.md#order-for-a-decision)
 
    MSH-135.9 through MSH-135.11 stay deferred. If released, validate
@@ -378,7 +378,7 @@ research assets and reusable code.
   choice has the best supported path to stronger play at equal thinking time.
   The earlier estimate is cost context for one possible configuration.
 - Each paid experiment, substantial campaign and formal qualification needs
-  an owner-approved proposal: estimated cost, feasibility arithmetic, expected
+  a proposal approved by John with estimated cost, feasibility arithmetic, expected
   benefit and stopping criteria. Do not divide a campaign into smaller tasks
   or runs to avoid this approval. Propose a higher cap when the evidence gives
   a credible path to practical gains that needs more compute. Follow the

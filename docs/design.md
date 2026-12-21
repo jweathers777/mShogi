@@ -416,7 +416,7 @@ platform verification.
 | D-06 | Done | M0/M1 sequencing. |
 | D-07 | Open per game | Disputed historical rules, versioned conventions and full conformance criteria are resolved per game before affected behavior is implemented or conformance is claimed. |
 | D-08 | Implementer choice | Public API/ABI, board and action encodings, trait hierarchy and wire/save schemas: implement only the needed stable semantic contracts. |
-| D-09 | Accepted, 2026-11-18 | Engine strength follows the per-game classical [strength program](m5/strength-roadmap.md), then the [learned-evaluation program](m5/learned-evaluation.md) (MSH-55, MSH-135). Fast predecessor game tests have standing authorization; long campaigns and rating studies need approval. |
+| D-09 | Accepted, 2026-11-18 | Engine strength follows the per-game classical [strength program](m5/strength-roadmap.md), then the [learned-evaluation program](m5/learned-evaluation.md) (MSH-55, MSH-135). Standing permission covers free fast predecessor tests. Paid experiments, long campaigns and rating studies require [owner approval](../AGENTS.md#research-budgeting). |
 | D-10 | Deferred | Release licensing, redistribution, minimum OS policy, signing and updates (MSH-58). Preserve existing notices; resolve before copying restricted dependencies or distributing releases. |
 | D-11 | Accepted, 2026-10-24 | Chess match semantics: optional core claims with a recorded unattended auto-claim policy, FEN-limited known history, explicit unscored mating uncertainty, untimed and increment clocks, ordered replayable match events, evaluation adjudication disabled. See [match v1](rules/chess-match-v1.md). |
 | D-12 | Done | Standard Shogi first, then Xiangqi, Tori, Chu and Tenjiku. |

@@ -222,7 +222,9 @@ in seconds. Include any prior task compute in `estimated_compute_before_usd`. Su
 `cloud-submit --manifest M --config C --image IMAGE@sha256:DIGEST --job strength-NAME --out DIR`.
 Use the project Batch configuration with one machine type, a reviewed hourly
 rate, up to eight concurrent workers and zero retries. The controller reserves
-the remaining maximum compute against the US$10 cap, waits for completion and
+the remaining maximum compute against its internal US$10 compute limit.
+Apply the [approved total budget](experiments.md#planning-and-supervision)
+separately, including all other costs, before dispatch. The controller waits and
 verifies that the job, VMs and disks are gone. It retains the manifests, output
 and receipts. Record costs and the GCS prefix in the Backlog task.
 

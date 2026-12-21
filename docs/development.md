@@ -4,7 +4,9 @@ How to build, test and check mShogi. The checks each change needs are in
 [AGENTS.md](../AGENTS.md#checks). Desktop development is in
 [desktop/README.md](../desktop/README.md).
 Model and reasoning-setting recommendations are in
-[agent selection](agent-selection.md).
+[agent selection](agent-selection.md). For computational research see the
+[budget policy](../AGENTS.md#research-budgeting) and
+[operating procedure](m5/experiments.md#planning-and-supervision).
 
 ## Setup
 

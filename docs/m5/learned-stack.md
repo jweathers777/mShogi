@@ -298,6 +298,10 @@ in [`tools/learning/campaign/`](../../tools/learning/campaign/):
 
 ### Unattended execution
 
+Apply the [shared budget and supervision rules](experiments.md#planning-and-supervision).
+Verify the registered thread belongs to the originating decision owner when
+a worker launches the command.
+
 In a Codex chat, `submit`, `wait` and `sequence` automatically register the
 command with `~/.local/bin/codex-computation` before returning. A missing
 installation stops launch. The child executes the whole command, then sends one

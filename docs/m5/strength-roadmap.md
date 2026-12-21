@@ -79,7 +79,8 @@ Each step is one bounded task. Skip a step only with a recorded reason.
   decide the real game.
 - A shared-core change must keep the tests of every game on the core passing.
   Switch a technique off for a game where it is clearly worse.
-- Fast predecessor game tests have standing authorization. A campaign of
+- Standing permission covers free fast predecessor tests only. Every paid
+  experiment needs [John’s approval](../../AGENTS.md#research-budgeting). A campaign of
   several hours or a rating study against external engines needs approval.
   Long runs go to the cloud (`tools/experiments/gcp.py`); see AGENTS.md.
 

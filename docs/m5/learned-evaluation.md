@@ -78,7 +78,7 @@ research path on new natural opening families. [Corpus and curriculum design](tr
 Standard Shogi S2, Tori and Xiangqi learned research remain lower priority.
 The transfer design uses the existing Chess and Standard Shogi assets.
 It does not reopen either training campaign.
-Each substantial experimental campaign and formal test needs its own approval.
+Obtain [owner approval](../../AGENTS.md#research-budgeting) for each paid experiment, substantial campaign and formal test.
 
 ## Architecture direction
 
@@ -377,7 +377,7 @@ research assets and reusable code.
   change the recommendation. Include unfavorable results and explain which
   choice has the best supported path to stronger play at equal thinking time.
   The earlier estimate is cost context for one possible configuration.
-- A substantial training campaign and each formal strength qualification need
+- Each paid experiment, substantial campaign and formal qualification needs
   an owner-approved proposal: estimated cost, feasibility arithmetic, expected
   benefit and stopping criteria. Do not divide a campaign into smaller tasks
   or runs to avoid this approval. Propose a higher cap when the evidence gives

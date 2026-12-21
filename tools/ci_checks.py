@@ -109,6 +109,15 @@ def plan(kind, event_name, event, paths=None):
 
 
 class PolicyTests(unittest.TestCase):
+    def test_permanent_research_instructions(self):
+        root = Path(__file__).resolve().parents[1]
+        instructions = " ".join((root / "AGENTS.md").read_text(encoding="utf-8").split())
+        for marker in ("## Research budgeting", "Default planning ceilings",
+                       "Paid experiments require John's explicit approval",
+                       "codex-computation", "armed: true", "codex-computation ack"):
+            self.assertIn(marker, instructions, msg=f"Check permanent instructions for {marker}")
+        self.assertIn("@AGENTS.md", (root / "CLAUDE.md").read_text(encoding="utf-8"))
+
     def test_documentation_finishes_without_product_campaign(self):
         self.assertEqual(affected(["docs/m5/report.md", "backlog/tasks/msh-1.md", "AGENTS.md"]),
                          (False, False))

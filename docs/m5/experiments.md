@@ -11,6 +11,29 @@ offers, accepted claims and ordered match commands for replay. When the
 experiment uses a Fischer clock, the runner records the balances and elapsed
 time for each step separately.
 
+## Planning and supervision
+
+For every research area use the [project budgeting policy](../../AGENTS.md#research-budgeting).
+A $5 study that resolves the decision can cost less overall than several $1
+pilots with new engineering and model turns each time. Compare the smallest
+credible study with the extra precision, coverage or training time available
+for modest additional spend. Report independent units and repeat the cost
+estimate for a slow or low-yield case. Include one-time and recurring costs.
+
+Record John's approval before any paid experiment. Include bounded validation,
+preapproved conditional stages, failure recovery and cleanup in one plan.
+A controller default, budget alert or remaining balance grants no authority.
+Use the tighter of the applicable tool limits and the approved remaining
+budget. If the tooling cannot enforce the plan, resolve that before launch.
+
+Use the [unattended procedure](../../AGENTS.md#heavy-compute-and-run-data)
+for local and cloud jobs. The checkpoint must identify inputs, approved work,
+budget, outputs and the next decision. Automate supervision, spending checks,
+evidence retrieval and validation, stage decisions and cleanup. Confirm one
+armed callback to the originating decision owner. End coordinator and worker
+turns while only computation remains. Queue acceptance alone does not confirm
+delivery. Use the installed operator guide to reconcile uncertain outcomes.
+
 ## Running and replaying
 
 Build with the pinned stable toolchain, recording source, clean/dirty status,

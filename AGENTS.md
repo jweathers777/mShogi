@@ -40,8 +40,8 @@ must be able to start the next task without chat history and without help.
   GitHub Actions check. Push `main` after integration.
 - Make engineering decisions yourself. Use measurements to decide. Do not write
   option papers or wait for John on an engineering choice.
-- Ask John only about: game rules or product behavior, spending above the cap
-  below, destructive Git operations (history rewrite, force-push, deletion of a
+- Ask John only about: game rules or product behavior, approval of paid
+  experiments or changes to their scope or cap, destructive Git operations (history rewrite, force-push, deletion of a
   branch that is not yours), and work outside the task.
 - How to ask John:
   - If John is active in your conversation, ask him there. Record the question
@@ -99,7 +99,7 @@ Also, by type of change:
   approximations and distinguish them from unintended rules divergence.
 - **Engine strength:** run the blunder suite and an SPRT match against the
   frozen predecessor at a fast time control. This match has standing
-  authorization. Keep a change only when it wins, or when it is neutral and
+  authorization only when it incurs no charges. Keep a change only when it wins, or when it is neutral and
   makes the code simpler. Faster search is not stronger play. Node counts
   and PVs do not have to stay the same.
 - **Platform-sensitive code** (processes, files and persistence, Tauri,
@@ -113,15 +113,58 @@ Use the heavy-compute rules below when checks need substantial resources.
 Report what passed, what failed and what did not run. Do not mark a task Done
 while a required check is unresolved.
 
+## Research budgeting
+
+This policy applies to all computational research across mShogi, including
+diagnostics and competitive tests. It applies to every coordinator, worker,
+tool and chat. Minimize the total cost of obtaining a useful answer. Include
+compute, retrieval, storage, infrastructure, engineering time, ChatGPT and
+Codex capacity, elapsed time and the risk of repeating inconclusive work.
+
+1. Define the decision and the experiment that can answer it. Justify coverage,
+   controls, independent sample size, statistical power and duration.
+2. Estimate work, elapsed time and costs. State the assumptions and uncertainty.
+3. Remove waste while preserving the quality of the evidence.
+4. Identify modest increases in spend that would materially improve the answer.
+5. Recommend the best overall balance. Prefer one coherent campaign with
+   conditional stages and deterministic stops when this saves repeated design,
+   implementation and supervision. Avoid both undersized and excessive studies.
+6. Propose a hard total cap with contingency. State what can stop early.
+
+| Default planning ceilings | US dollars |
+|---|---:|
+| Diagnostic investigation | $5 |
+| Small training experiment | $10 |
+| Substantial architecture experiment | $25 |
+| Competitive evaluation campaign | $30 |
+| Major research campaign | Cost and propose individually |
+
+These guidelines confer no spending authority and set no spending target.
+Use a smaller or larger proposal when justified. Never force a study into a
+category or cut useful work just to fit a guideline.
+
+Paid experiments require John's explicit approval of scope and hard cap
+before the first charge. Record that decision in Backlog. An existing approval
+covers its stated stages across chats. Unused funds cannot expand scope.
+Count cumulative charges across all workers, including failed attempts,
+retries, builds, storage, transfer, validation and cleanup. State retention
+costs and their time horizon separately. Bound approved work in software even
+when the coordinator is offline. Follow the [campaign guidance](docs/m5/experiments.md#planning-and-supervision)
+and the checkpoint rules below.
+
 ## Heavy compute and run data
 
 - Launch unattended computations through `~/.local/bin/codex-computation` and
-  confirm its callback is armed before ending the turn. Read the shared guide at
+  use a unique job ID, the originating decision owner’s chat UUID and a durable
+  checkpoint. Verify `armed: true` before ending the turn. Read the shared guide at
   `~/.local/share/codex-operator/README.md`. This applies to workers and coordinators.
-- When only computation remains, end the turn. Deterministic software handles
+- When only computation remains, both coordinator and worker end their turns. Deterministic software handles
   monitoring, approved transitions, retrieval, validation, budget checks and
   cleanup. Route one completion callback to the originating decision owner.
-  Do not renew model waits or run recurring model status checks.
+  Never poll through a model, repeat waits, renew timeouts or schedule model
+  prompts to keep a job alive. On delivery, read the outcome, acknowledge
+  with `codex-computation ack ID` and decide the next action. Reconcile
+  interruptions and uncertain delivery before retrying.
 - Keep the shared launcher and its tests as maintained operator source. Cleanup
   of experiments or documentation must preserve it. Verify actual idle-chat
   resumption after a client upgrade or launcher migration.
@@ -132,7 +175,6 @@ while a required check is unresolved.
 - Build container images with Google Cloud Build (`gcloud builds submit
   --tag <Artifact Registry path>`), and pin them by `@sha256:` digest. Do not
   run Docker Desktop or `docker build` on John's Mac.
-- Spending cap: up to US$10 per task without asking. Ask John before more.
 - After each completed batch or other normal checkpoint, compare actual or
   conservatively estimated spend, the cost of active work, and the cost of
   the next useful unit of work with the approved cap. If the task may run out
@@ -167,10 +209,10 @@ while a required check is unresolved.
   earlier runs or arithmetic, show that each game can finish within its node,
   clock, ply, wall and job limits, and give the projected cost. Do not start a
   run that this check cannot pass.
-- Use the tool defaults and the method of the earlier games (for example
-  Tori and Chu). Add a limit only when data shows that it is needed. Do not
+- Start with the tool defaults and the method of the earlier games (for example
+  Tori and Chu). Use measured limits and conservative bounds for approved work. Do not
   shorten a limit to fit a self-chosen schedule.
-- The only fixed gates are the spending cap and the SPRT parameters. Do not add
+- Respect approved scope, cost limits, scientific stops and any SPRT parameters. Do not add
   protocol freezes, sentinels, rendezvous waits, receipt files, per-allocation
   cost bounds, allocation counts or other process. "No score-based selection"
   is the only result-integrity rule.
@@ -301,7 +343,7 @@ classical techniques, as a baseline for later learned evaluation. See
 `docs/m5/strength-roadmap.md`. Games after Xiangqi use no external opponents.
 Texel tuning of evaluation weights is allowed. Learned (neural-network)
 evaluation follows the learned-evaluation program in
-`docs/m5/learned-evaluation.md`, Chess first (MSH-55). A substantial training
+`docs/m5/learned-evaluation.md`, Chess first (MSH-55). Every paid experiment, substantial training
 campaign or formal strength qualification needs a proposal that John approves.
 
 ## Code defaults

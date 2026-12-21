@@ -3,7 +3,7 @@ id: doc-9
 title: Shogi initialization on the archived Chu fold
 type: other
 created_date: '2026-12-21T13:10:00Z'
-updated_date: '2026-12-21T13:14:00Z'
+updated_date: '2026-12-21T13:15:00Z'
 ---
 ## Decision
 
@@ -15,7 +15,7 @@ Classical Chu stays the playing default. The incumbent learned from 16 million C
 
 On the exact 7,809 validation rows from 32 opening families, the inherited Shogi head assigned a mean of .5941 to winners and .4380 to losers. Resampling whole families 10,000 times gave a 95% interval of +.0169 to +.2882 for the +.1561 gap. The piece scramble predicted .5919/.4377 (gap +.1543), spatial .5576/.3821 (+.1755), and random output .5070/.5351 (−.0282). The paired intervals for the mapped gap minus these controls were −.0859 to +.0904, −.0615 to +.0242 and +.0196 to +.3398. The trained readout carried a signal about historical outcomes. Both wrong maps retained it. Broad features shared by these conditions could account for the signal; the evidence does not attribute it to correct piece or square correspondence.
 
-The corresponding Brier losses were .2873, .2830, .2498 and .2732, versus .2500 for a half-point forecast. The mapped head's lowest/highest bins predicted .038/.958 for observed .252/.657. It distinguished eventual winners and losers while making overconfident forecasts. Both the Shogi donor and the Chu historical targets descend from classical policies. The donor learned from a 2M-row prefix, 32 epochs, search scores and game outcomes. The native Chu reference was the 15,625-update finalist. See DOC-8 for generation identities, search depths, dataset filters and the separate qualified Chess lineage.
+The corresponding Brier losses were .2873, .2830, .2498 and .2732, versus .2500 for a half-point forecast. The mapped head's lowest/highest bins predicted .038/.958 for observed .252/.657. It distinguished eventual winners and losers while making overconfident forecasts. Both the Shogi donor and the Chu historical targets descend from classical policies. The donor learned from a 2M-row prefix with classical search scores and game outcomes. Its split contained 1,968,849 training rows, 31,136 validation rows and 15 excluded input duplicates. Across 32 epochs it received 63,003,168 prior Shogi training exposures. The native Chu reference was the 15,625-update finalist. See DOC-8 for generation identities, search depths, dataset filters and the separate qualified Chess lineage.
 
 ## Fixed comparison
 

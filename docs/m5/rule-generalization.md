@@ -91,8 +91,12 @@ tests whether separate practice on such primitives helps.
   where admitted. In recommended, 120k Chu proposals give up to 15k
   contexts. Allocate 3,750 enriched contexts per test, targeting at least
   400 distinct families for each of the six B combinations and each
-  supported critical category. Explicitly pair open and blocked paths and
-  changed victim or royal counts. Reserve one quarter of Chu queries
+  supported critical category. Give each B combination 625 contexts.
+  Use 400 independent base layouts per combination. Within each layout
+  propose both clear and blocked paths where possible. Use up to 225
+  additional contexts per combination for paired changes to occupancy,
+  victims or royal counts. Keep both layouts in one family. Count overlapping
+  categories separately without claiming more independent samples. Reserve one quarter of Chu queries
   for a separate, unaltered sample from eligible archived positions with the
   fixed proposal law. Split the rest equally across A, B and C by design.
   Retain every attempted query, including rejected proposals. On the enriched
@@ -129,9 +133,11 @@ A separate pooled identity-only arm uses opaque local names and an unknown
 token on Chu. A cheap majority baseline, count-matched contrasts and renamed
 instances check shortcuts. Exact native replay is the oracle. Seen source
 mechanics on unseen source families are the positive control. Use separate, fixed
-source test layouts in the final development pass for this check, reserved
-from model selection. Allocate one quarter of each development bank to these
-layouts. Keep prediction counts within the table by scoring them only once.
+source test layouts for this check. Reserve one quarter of the source
+development query budget for disjoint test families. Only the other three
+quarters inform duration. Once the endpoint is fixed, including when there is
+no extension, score the reserved source test once before opening Chu.
+This fits within the final pass allowance.
 Budget any repeated encodings or ablations inside the designated passes.
 
 ## Alternatives and cost
@@ -152,11 +158,11 @@ sanity checks within the designated source budgets.
 | Exposures per condition and seed | 100 | 384, up to 512 | 640, up to 768 |
 | Total training exposures at maximum | 400 | 14,336 | 41,472 |
 | Development passes / final Chu passes per model | 2 / 1 | 5 / 1 | 6 / 1 |
-| Predictions at maximum, including independent copies | 280 | 5,120 | 22,176 |
+| Predictions at maximum, including independent copies | 280 | 5,760 | 22,176 |
 | Engineering, one developer | 1–3 weeks | 3–5 weeks | 5–8 weeks |
-| Aggregate VM-hours | 0.98–5.84 | 8.03–65.27 | 21.27–181.67 |
-| Elapsed compute incl. setup, excluding queue | 1–6 h on one VM | about 3–22 h on up to four | about 7–60 h on up to four |
-| Cloud estimate / proposed hard ceiling | $0.96–1.99 / **$3** | $3.20–15.28 / **$20** | $6.99–40.84 / **$50** |
+| Aggregate VM-hours | 0.98–5.84 | 8.12–66.16 | 21.27–181.67 |
+| Elapsed compute incl. setup, excluding queue | 1–6 h on one VM | about 3–23 h on up to four | about 7–60 h on up to four |
+| Cloud estimate / proposed hard ceiling | $0.96–1.99 / **$3** | $3.22–15.46 / **$20** | $6.99–40.84 / **$50** |
 | Follow-up risk | High even after success. No seed replication or relational contrast. | Low for the initial mechanics decision if cells fill. Value still needs a new study. | Lower for primitive coverage. Synthetic-to-real mismatch and value remain open. |
 
 Minimal splits enriched slots between A and the slider union, leaving C
@@ -183,7 +189,10 @@ identify the missing primitives.
 Use the [earlier sensitivity assumptions](cross-game-learning.md#planning-prices-in-us-dollars)
 of 20–200 queries/s and 100–1,000 training examples/s per Iowa C3-4.
 Assume 200–2,000 predictions/s including decoding. These rates are unmeasured.
-For recommended, 960k/20 + 14.336M/100 + 5.12M/200 seconds gives 60.27
+In recommended the seven conditions include two independent pairs, so
+budget nine evaluations per seed. Four seeds × nine × (five passes of 8k
+plus 120k Chu proposals) gives a ceiling of 5.76M predictions.
+For recommended, 960k/20 + 14.336M/100 + 5.76M/200 seconds gives 61.16
 slow-case VM-hours. Add 2–5 VM-hours for startup, caching and analysis
 (0.5–1 minimal, 4–9 expanded). Cost at $0.211/hour including disk plus
 $1.50 shared ($0.75 minimal, $2.50 expanded) for build, operations, transfer
@@ -210,7 +219,7 @@ extend **all** arms once by 128k when affordable. Otherwise stop at the common
 endpoint. If still improving, mark convergence unresolved. A denied extension also leaves duration unresolved. Score the sealed
 target once after fixing the endpoint. Stop on leakage, oracle disagreement
 or failed scrambling. Require at least 90% balanced legality and 90% exact
-legal effects on familiar source development for the principal shared and
+legal effects on the reserved source test for the principal shared and
 independent models. Failure leaves transfer unresolved.
 
 ### Decision rule
@@ -241,7 +250,12 @@ legal effects in A, B and each supported critical category including C, with
 no drop exceeding five points against independent on any such category.
 Report unspecified C rules outside this verdict and limit claims accordingly.
 A critical failure replicated by the same seed majority stops that encoder.
-If no qualified B combinations survive the support audit, stop before fitting. If the upper confidence
+Before fitting, lock the support audit and publish all exclusions. Keep
+each ineligible B cell as a C diagnostic within its own allocation. Require
+the slider union for minimal and at least three supported B combinations
+including two different kinds of union for either larger study. Otherwise
+stop as inconclusive. Compute the B mean over that locked set only and
+limit any advance to the tested capabilities. If the upper confidence
 bound excludes a five-point gain against either control, stop for insufficient
 practical benefit. Separate ceiling effects when all models already succeed.
 Treat underfilled required cells, seed conflict, inadequate precision and

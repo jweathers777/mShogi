@@ -1,11 +1,11 @@
 ---
 id: MSH-311
 title: Revise research budgeting and design the Chu rules generalization study
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-21T20:53:00Z'
-updated_date: '2026-12-21T21:00:00Z'
+updated_date: '2026-12-21T21:07:00Z'
 labels:
   - model:large
   - effort:high
@@ -23,10 +23,10 @@ Apply John's revised budgeting and supervision policy throughout mShogi. Reasses
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Reconcile permanent instructions, shared procedures and safeguards for research cost, paid approval and unattended work. Check that the instructions remain discoverable.
-- [ ] #2 Use previous learning records to distinguish budget limits from scope and evidence. Preserve completed findings.
-- [ ] #3 Compare three costed designs for generalization across environments, combinations and unfamiliar rules. Recommend a specific bounded design and decide whether to include a value extension.
-- [ ] #4 Update MSH-293.1 and the research roadmap, keep experiments pending, and verify documentation, Backlog and applicable CI.
+- [x] #1 Reconcile permanent instructions, shared procedures and safeguards for research cost, paid approval and unattended work. Check that the instructions remain discoverable.
+- [x] #2 Use previous learning records to distinguish budget limits from scope and evidence. Preserve completed findings.
+- [x] #3 Compare three costed designs for generalization across environments, combinations and unfamiliar rules. Recommend a specific bounded design and decide whether to include a value extension.
+- [x] #4 Update MSH-293.1 and the research roadmap, keep experiments pending, and verify documentation, Backlog and applicable CI.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -46,3 +46,9 @@ MSH-135.8 priced a conservative 640-attempt feasibility stage because independen
 
 Branch codex/msh-311-research-policy. Proposed the four-seed, two-architecture study and updated the open tasks and roadmap. Next verify links, shared checks and public CI, then integrate. Use the existing NVM npm for the cross-platform runner check because Homebrew npm aborted.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Replaced the standing allowance with owner approval for paid work, decision-based planning ceilings and unattended supervision. Added an instruction check. The retrospective found no cap-truncated result in the reviewed comparisons. Recommend the four-seed MSH-293.1 rules-only design at US$3.22–15.46 with US$20 proposed cap, including up to 5.76M predictions. No paid work, training or research implementation. All experiments remain pending approval. Changed-path checks (30 tests), 242 local links and anchors, Backlog doctor and CI 50897927442 passed. The final budget and sampling clarifications changed only documentation and Backlog.
+<!-- SECTION:FINAL_SUMMARY:END -->

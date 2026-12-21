@@ -3,9 +3,11 @@ id: doc-8
 title: Frozen Chess and Shogi features on archived Chu positions
 type: other
 created_date: '2026-12-20T22:42:00Z'
-updated_date: '2026-12-20T22:44:00Z'
+updated_date: '2026-12-21T13:14:00Z'
 ---
 ## Decision
+
+**Subsequent result.** MSH-292.3 ran the recommended comparison. Both seeds reached the fixed development error at the same observed exposure as scratch and both correspondence controls. Stop the tested initialization. The proposal and evidence below record the decision after the frozen probe. [Twelve-fit result](doc-9%20-%20Shogi-initialization-on-the-archived-Chu-fold.md)
 
 Test **Standard Shogi features with a fresh Chu head** first if John approves MSH-292.3. Shogi recognized movement on 1,227 of 3,068 judged legal moves, passed the target accumulator bound, and distinguished 98.9% of sibling pairs that changed its inputs. Its inherited scores were poorly calibrated and scarcely more accurate than scrambled mappings on the full decision panel. The hidden rows justify a controlled initialization experiment. The evidence gives no reason to put the Shogi readout in control of Chu play.
 

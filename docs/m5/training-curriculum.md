@@ -4,7 +4,8 @@
 ahead of MSH-135.9 through MSH-135.11. The pilot below remains the reference
 design for the corpus question. Its implementation and both experiments
 remain To Do until separately approved. The [proposed order](cross-game-learning.md#order-for-a-decision)
-now proposes testing Standard Shogi initialization on the existing Chu fold.
+now puts a held rule-effects test first. Standard Shogi initialization on the existing Chu fold
+failed to save target exposures at the fixed development error. [Initialization results](../../backlog/docs/learning/doc-9%20-%20Shogi-initialization-on-the-archived-Chu-fold.md)
 The archive probe found weak guidance from the inherited output heads. Independent
 labels remain a prerequisite for testing source-guided selection or continuation.
 

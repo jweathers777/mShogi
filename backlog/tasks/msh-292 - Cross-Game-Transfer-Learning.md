@@ -4,7 +4,7 @@ title: Cross-Game Transfer Learning
 status: To Do
 assignee: []
 created_date: '2026-11-29T14:02:00Z'
-updated_date: '2026-12-20T21:42:00Z'
+updated_date: '2026-12-21T13:14:00Z'
 labels:
   - model:large
   - effort:max
@@ -12,6 +12,7 @@ dependencies: []
 documentation:
   - docs/m5/learned-evaluation.md
   - docs/m5/cross-game-learning.md
+  - doc-9
 priority: medium
 ordinal: 276000
 ---
@@ -36,4 +37,6 @@ Test whether a model trained for one mShogi game improves the data efficiency or
 
 <!-- SECTION:NOTES:BEGIN -->
 MSH-292.1 covers design only. Consider MSH-292.2 first on the Chess 64M and Standard Shogi 2M exports and archived Chu evidence. MSH-292.3 tests initialization. MSH-292.4 separates sampling, exploration and return policies. All current donors have classical ancestry. The design has no playing result or spending authority.
+
+MSH-292.3 stopped bilinear Shogi initialization on the historical Chu fold. Integrated held Brier versus scratch changed by +0.07% and −0.18%; all fresh starts first crossed the fixed error at 524,288 exposures. Twelve short fits do not settle convergence, natural generalization or playing strength. Keep this parent open. DOC-9 records the independent MSH-293.1 proposal, followed conditionally by MSH-135.9, MSH-292.4 and MSH-135.10–11.
 <!-- SECTION:NOTES:END -->

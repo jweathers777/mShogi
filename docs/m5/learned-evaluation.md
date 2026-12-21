@@ -57,8 +57,8 @@ research path on new natural opening families. [Corpus and curriculum design](tr
    qualification. Record learned strategic patterns and reproducible
    positions for later assessment alongside playing strength.
 
-   **Next decision.** MSH-292.2 found that the Standard Shogi 2M input rows fit the Chu accumulator and responded to 40% of judged legal moves. Its inherited output head had higher historical outcome error than frozen Chu and a constant. Chess 64M covered 14% of moves and required unlabelled adjustment to fit the target bound. Consider a Shogi-only MSH-292.3 initialization test with a fresh head and paired scratch, scrambled and random-mask controls. MSH-293.1 can test withheld rule effects independently, before the deferred MSH-292.4 guidance experiment. Both parent research questions remain open.
-   [Archive probe](../../backlog/docs/learning/doc-8%20-%20Frozen-Chess-and-Shogi-features-on-archived-Chu-positions.md) · [Experimental design](cross-game-learning.md#order-for-a-decision)
+   **Next decision.** MSH-292.3 stopped the Standard Shogi initialization after twelve historical fits. Integrated outcome loss moved by less than 0.2% against scratch in either direction. All five fresh-head conditions reached the common development error at the same measured step in both seeds. The previously trained Chu reference met it before adaptation. Keep classical Chu as the default. Consider MSH-293.1 for rules generalization before any guidance experiment. Both parent research questions remain open.
+   [Initialization results](../../backlog/docs/learning/doc-9%20-%20Shogi-initialization-on-the-archived-Chu-fold.md) · [Experimental design](cross-game-learning.md#order-for-a-decision)
 
    MSH-135.9 through MSH-135.11 stay deferred. If released, validate
    independent returns before buying the [two-arm corpus comparison](training-curriculum.md#first-chu-experiment-for-approval).
@@ -286,7 +286,7 @@ omits. Preserve these partitions when combining generations.
 | MSH-292 | Cross-Game Transfer Learning, open research question | Direct prerequisites per comparison |
 | MSH-292.1 | [Joint design for transfer and multi-game pretraining](cross-game-learning.md) | Historical evidence |
 | MSH-292.2 | [Probe Chess and Shogi features on archived Chu positions](../../backlog/tasks/msh-292.2%20-%20Probe-Chess-and-Shogi-features-on-archived-Chu-positions.md), completed archive probe | MSH-292.1, MSH-55.6, MSH-135.1, MSH-135.5 |
-| MSH-292.3 | [Test transferred initialization on the existing Chu fold](../../backlog/tasks/msh-292.3%20-%20Test-transferred-initialization-on-the-existing-Chu-fold.md), proposed | MSH-292.2 |
+| MSH-292.3 | [Test transferred initialization on the existing Chu fold](../../backlog/tasks/msh-292.3%20-%20Test-transferred-initialization-on-the-existing-Chu-fold.md), completed; stop this initialization | MSH-292.2 |
 | MSH-292.4 | [Isolate transfer effects on Chu sampling and continuation](../../backlog/tasks/msh-292.4%20-%20Isolate-transfer-effects-on-Chu-sampling-and-continuation.md), proposed | MSH-292.2, MSH-135.9 |
 | MSH-293 | Multi-Game Pretraining, open research question | Direct prerequisites per comparison |
 | MSH-293.1 | [Test rule representations on withheld Chu abilities](../../backlog/tasks/msh-293.1%20-%20Test-rule-representations-on-withheld-Chu-abilities.md), proposed | MSH-292.1 |

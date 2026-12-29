@@ -1,10 +1,10 @@
 //! Read history-preserving Chu research requests as JSON Lines. Each search starts with a fresh table.
-use mshogi_core::chu::{Game, GameCommand, GameRecord, GameRequest};
+use mshogi_core::chu::{Base, Game, GameCommand, GameRecord, GameRequest, Piece, Side, Square};
 use mshogi_search::{
     alphabeta::{self, SearchPosition, study::Settings, timing::TimeBudget},
     chu::{
-        self,
-        model::{ChuModel, packed_board},
+        self, eval,
+        model::{ChuModel, cell, packed_board},
         position::ChuPosition,
     },
     root,
@@ -168,8 +168,32 @@ fn probe(row: &Value, model: Option<&ChuModel>) -> Result<Value, Error> {
     )
 }
 
+/// Mover-owned placement for all 41 packed Chu identities, including both protected Lions.
+fn classical_table() -> Value {
+    let mut scores = vec![vec![0; 144]; 41];
+    for base in Base::ALL {
+        for promoted in [false, true] {
+            let Some(piece) = Piece::new(Side::Sente, base, promoted) else {
+                continue;
+            };
+            for at in Square::all() {
+                let score = eval::DEFAULT[eval::index(piece.face())] + eval::placement(piece, at);
+                scores[usize::from(cell(piece, false) - 1)][at.index()] = score;
+                if piece.is_lion() {
+                    scores[usize::from(cell(piece, true) - 1)][at.index()] = score;
+                }
+            }
+        }
+    }
+    json!({"placement": scores, "tempo": eval::DEFAULT[eval::COUNT - 1]})
+}
+
 fn main() -> Result<(), Error> {
     let path = std::env::args().nth(1).ok_or("model path or classical")?;
+    if path == "--classical-table" {
+        println!("{}", classical_table());
+        return Ok(());
+    }
     let model = if path == "classical" {
         None
     } else {

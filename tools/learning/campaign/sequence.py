@@ -165,6 +165,9 @@ def execute(program, plan, store, evidence, base):
             spent += result.get('charged_usd', result['reserve_usd'])
             report.update(spent_usd=spent, active_usd=plan['active_usd'])
             report['completed'].append(result)
+            on_checkpoint = getattr(program, 'on_checkpoint', None)
+            if on_checkpoint is not None:
+                on_checkpoint(store, plan, report)
             if not result['continue_approved'] or stage['review_after']:
                 report['outcome'] = 'review'
                 break

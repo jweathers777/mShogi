@@ -64,9 +64,9 @@ OPERATIONS.update(
 )
 
 
-def build(revision, work, controls=False):
+def build(revision, work, controls=False, tag_prefix='msh1355', campaign_tools=False):
     """Keep the original native engines and compile only the optional instrumented judge."""
-    tag = PILOT_IMAGE.split('@')[0] + ':msh1355-' + revision[:12]
+    tag = PILOT_IMAGE.split('@')[0] + ':' + tag_prefix + '-' + revision[:12]
     if controls:
         with tempfile.TemporaryFile() as archive:
             subprocess.run(['git', 'archive', revision], stdout=archive, check=True)
@@ -93,6 +93,8 @@ def build(revision, work, controls=False):
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(subprocess.check_output(['git', 'show', revision + ':' + path]))
         dockerfile = 'FROM ' + PILOT_IMAGE + '\nCOPY tools/ tools/\nCOPY docs/ docs/\n'
+    if campaign_tools:
+        dockerfile += 'COPY tools/learning/campaign/ tools/learning/campaign/\n'
     (work / 'Dockerfile').write_text(dockerfile)
     result = json.loads(
         subprocess.check_output(

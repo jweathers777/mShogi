@@ -4,7 +4,7 @@ title: Multi-Game Pretraining
 status: To Do
 assignee: []
 created_date: '2026-11-29T14:02:00Z'
-updated_date: '2026-12-21T20:59:00Z'
+updated_date: '2026-12-29T17:31:00Z'
 labels:
   - model:large
   - effort:max
@@ -41,4 +41,6 @@ Test whether pretraining on several mShogi games improves game-specific learning
 MSH-292.1 includes this design. MSH-293.1 proposes a rules-only generalization test with Chu held out. Any later value study must compare joint, sequential and independent learning, include total costs and test equal-time strength. No shared production model or campaign is approved.
 
 MSH-311 recommends MSH-293.1 as a rules-only study before any value transfer proposal. Approval is pending. Separate native evaluators remain in scope for the parent.
+
+John prioritized MSH-135.12 on December 29. Test the training hypotheses in DOC-10 before reconsidering MSH-293.1. Preserve the earlier results for the tested recipes. The long-term goal is independent learning beyond the classical evaluator.
 <!-- SECTION:NOTES:END -->

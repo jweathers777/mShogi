@@ -12,7 +12,7 @@ The raw Chess import exceeded the Chu accumulator limit. Matching unlabelled tra
 
 For the longer term, learn what actions do, then learn what those changes predict about game outcomes. Use a small shared encoder outside search. Specialize or distil into a separate native evaluator for each game. A direct test of this idea withholds an entire movement combination. A successful test of legality alone would justify no claim about value. There is no evidence yet that the cost per competent new game falls as we add games.
 
-**Next decision.** Consider [MSH-293.1 for rules generalization](rule-generalization.md). Reserve whole abilities and contexts, and test exact effects against independent and scrambled controls. An independent return labeler in MSH-135.9 still comes before MSH-292.4 guidance. Keep both the ordinary-versus-mixture experiment and conditional curriculum comparison deferred.
+**Next decision.** Investigate independent Chu training in [MSH-135.12](learned-evaluation.md) first. The short transfer test measured the effect of this import under the original training settings. A weak target learner can limit the benefit of a useful donor. Defer [MSH-293.1](rule-generalization.md), guidance and the curriculum comparisons.
 
 ## What can cross the game boundary?
 
@@ -316,6 +316,6 @@ The rules and graph rates are sensitivity cases. Time a small fixture batch firs
 ### Order for a decision
 
 1. Stop the tested Shogi initialization. Both correspondence controls retained historical outcome discrimination with the inherited head. With a fresh head and paired target training, no condition saved a measured exposure interval. Keep Chess as a future candidate for a separately motivated comparison.
-2. Consider MSH-293.1 independently. Prediction of exact consequences on unseen movement combinations and contexts could justify proposing a shared value study. Stop if it requires a fixed name dictionary, misses decisive rare effects or fails to beat independent and scrambled controls. Seek approval for the [recommended rules study](rule-generalization.md) under a $20 hard cap. Defer value learning until a useful representation and suitable labels exist.
+2. Reassess the [rules study](rule-generalization.md) after MSH-135.12. Prediction of exact consequences on unseen movement combinations and contexts could justify proposing a shared value study. Stop if it requires a fixed name dictionary, misses decisive rare effects or fails to beat independent and scrambled controls. The proposed $20 cap requires approval. Defer joint value learning until a useful representation and suitable labels exist.
 3. If independent value or guidance becomes the priority, consider MSH-135.9 next. Require affordable, sufficiently complete independent returns before MSH-292.4 selection or continuation. Keep MSH-135.10 deferred for a fresh ordinary-versus-mixture comparison and MSH-135.11 conditional on a natural gain.
 4. Keep MSH-292 and MSH-293 open. A study of the first 13.1% of the historical Chu training budget establishes neither later convergence nor equal-time strength. A new generation, qualification, default change or another game needs separate approval.

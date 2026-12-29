@@ -1,6 +1,7 @@
 # Can an encoder apply rules in a game it has never seen?
 
-**MSH-293.1 proposal. No implementation or spending is approved.** Recommend
+**MSH-293.1 deferred pending MSH-135.12.** The [Chu training investigation](learned-evaluation.md)
+comes first. Implementation and spending require a new decision. The proposal recommends
 the middle design below, with a **US$20 hard cap** for one conditional
 rules-only campaign. Keep [MSH-293](../../backlog/tasks/msh-293%20-%20Multi-Game-Pretraining.md)
 open for value, specialization, cost per game and equal-time play.

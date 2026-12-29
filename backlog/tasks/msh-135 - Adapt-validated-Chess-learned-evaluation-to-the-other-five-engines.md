@@ -4,7 +4,7 @@ title: Six-Game Learned Evaluation
 status: To Do
 assignee: []
 created_date: '2026-11-08T13:07:00Z'
-updated_date: '2026-12-20T21:42:00Z'
+updated_date: '2026-12-29T17:31:00Z'
 labels:
   - model:large
   - effort:xhigh
@@ -60,4 +60,6 @@ The approved MSH-135.5 study has closed its playing screen. Plain width 1,024 be
 MSH-135.7 completed the pairwise-ranking repair. Matched training on 479 archived opening forks did not improve confirmation move choice across two seeds, and reduced accuracy on withheld forks. Stop the repair and retain classical Chu. No playing screen or new training campaign follows. The full report and US$1.0282 ledger are in doc-7.
 
 John advanced the MSH-292 and MSH-293 design investigation ahead of the MSH-135.8 curriculum. MSH-135.9 through MSH-135.11 stay deferred until separately approved. The design recommends probing existing donors on archived Chu data first, then checking independent return feasibility before any corpus fit. Keep classical Chu as default.
+
+John prioritized MSH-135.12 on December 29. Test the training hypotheses in DOC-10 before reconsidering MSH-293.1. Preserve the earlier results for the tested recipes. The long-term goal is independent learning beyond the classical evaluator.
 <!-- SECTION:NOTES:END -->

@@ -57,7 +57,21 @@ research path on new natural opening families. [Corpus and curriculum design](tr
    qualification. Record learned strategic patterns and reproducible
    positions for later assessment alongside playing strength.
 
-   **Next decision.** MSH-292.3 stopped the Standard Shogi initialization after twelve historical fits. Integrated outcome loss moved by less than 0.2% against scratch in either direction. All five fresh-head conditions reached the common development error at the same measured step in both seeds. The previously trained Chu reference met it before adaptation. Keep classical Chu as the default. Consider the [four-seed mechanics study in MSH-293.1](rule-generalization.md) before guidance. The proposed $20 ceiling awaits approval. Both parent research questions remain open.
+   **Next decision.** MSH-135.12 tests the [independent review](../../backlog/docs/learning/doc-10%20-%20Independent-review-of-the-mShogi-learning-research.md)
+   on the archived Chu data. Separate the effects of output units, sharing
+   across squares and the mix of teacher scores and game results. The earlier
+   eightfold head rate expanded the score range. Its move-choice advantage
+   remained uncertain. A multiplier after training preserves static move
+   order. Changing the training scale can change that order.
+
+   Compare models on the same held families. Check how well each recovers
+   known values, orders alternatives and plays in native search. A good fit
+   to shallow search can reproduce the classical evaluator. To establish
+   independent knowledge, test predictions beyond that teacher against
+   independent evidence. Defer [MSH-293.1](rule-generalization.md) until
+   after this investigation. Paid work requires separate approval.
+
+   MSH-292.3 stopped the Standard Shogi initialization after twelve historical fits. Integrated outcome loss moved by less than 0.2% against scratch in either direction. All five fresh-head conditions reached the common development error at the same measured step in both seeds. The previously trained Chu reference met it before adaptation. Both parent research questions remain open.
    [Initialization results](../../backlog/docs/learning/doc-9%20-%20Shogi-initialization-on-the-archived-Chu-fold.md) · [Experimental design](cross-game-learning.md#order-for-a-decision)
 
    MSH-135.9 through MSH-135.11 stay deferred. If released, validate
@@ -277,6 +291,7 @@ omits. Preserve these partitions when combining generations.
 | MSH-135.5 | Chu Shogi Learned Evaluation Diagnosis and Architecture Study | MSH-135.2 |
 | MSH-135.6 | Diagnose saved Chu move disagreements | MSH-135.5 |
 | MSH-135.7 | Test pairwise move ranking for Chu Shogi | MSH-135.6 |
+| MSH-135.12 | [Reproduce Chu learned evaluation and isolate training failures](../../backlog/tasks/msh-135.12%20-%20Reproduce-Chu-learned-evaluation-and-isolate-training-failures.md), current priority | MSH-135.7 |
 | MSH-135.8 | [Design informative Chu and larger-variant training corpora and curricula](training-curriculum.md) | MSH-135.7 |
 | MSH-135.9 | Build Chu position samplers and independent outcome labeling, deferred | MSH-135.8 |
 | MSH-135.10 | Test label feasibility and compare two Chu corpora on fresh natural families, deferred | MSH-135.9 |
@@ -289,7 +304,7 @@ omits. Preserve these partitions when combining generations.
 | MSH-292.3 | [Test transferred initialization on the existing Chu fold](../../backlog/tasks/msh-292.3%20-%20Test-transferred-initialization-on-the-existing-Chu-fold.md), completed; stop this initialization | MSH-292.2 |
 | MSH-292.4 | [Isolate transfer effects on Chu sampling and continuation](../../backlog/tasks/msh-292.4%20-%20Isolate-transfer-effects-on-Chu-sampling-and-continuation.md), proposed | MSH-292.2, MSH-135.9 |
 | MSH-293 | Multi-Game Pretraining, open research question | Direct prerequisites per comparison |
-| MSH-293.1 | [Test rule representations on withheld Chu abilities](../../backlog/tasks/msh-293.1%20-%20Test-rule-representations-on-withheld-Chu-abilities.md), proposed | MSH-292.1 |
+| MSH-293.1 | [Test rule representations on withheld Chu abilities](../../backlog/tasks/msh-293.1%20-%20Test-rule-representations-on-withheld-Chu-abilities.md), deferred | MSH-292.1, MSH-135.12 |
 
 MSH-55 is an M5 closure obligation (MSH-56). MSH-135, MSH-292 and MSH-293 are
 not M5 closure or release prerequisites. Policy/value search (MSH-59) is a

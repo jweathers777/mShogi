@@ -57,19 +57,24 @@ research path on new natural opening families. [Corpus and curriculum design](tr
    qualification. Record learned strategic patterns and reproducible
    positions for later assessment alongside playing strength.
 
-   **Next decision.** MSH-135.12 tests the [independent review](../../backlog/docs/learning/doc-10%20-%20Independent-review-of-the-mShogi-learning-research.md)
-   on the archived Chu data. Separate the effects of output units, sharing
-   across squares and the mix of teacher scores and game results. The earlier
-   eightfold head rate expanded the score range. Its move-choice advantage
-   remained uncertain. A multiplier after training preserves static move
-   order. Changing the training scale can change that order.
+   MSH-135.12 refitted the archived data with a corrected output rate,
+   shared piece weights and a robust loss on the shallow teacher score.
+   Correcting the rate reduced broad error but worsened balanced error with
+   the historical outcome blend. Removing the blend improved both measures
+   of teacher agreement. Sharing had a smaller effect that depended on the
+   rate and target. Two compact native models scored 84/96 and 89/96 against
+   the old finalist on 48 fresh color-paired families. Against classical
+   they scored 21/48 and 24/48 on another 24 families. The 95% family
+   intervals were 31–56% and 38–60%. Classical remains the default.
+   [Review](../../backlog/docs/learning/doc-10%20-%20Independent-review-of-the-mShogi-learning-research.md) · [Refit and game results](../../backlog/docs/learning/doc-11%20-%20Chu-refit-reproduction-and-playing-experiment.md)
 
-   Compare models on the same held families. Check how well each recovers
-   known values, orders alternatives and plays in native search. A good fit
-   to shallow search can reproduce the classical evaluator. To establish
-   independent knowledge, test predictions beyond that teacher against
-   independent evidence. Defer [MSH-293.1](rule-generalization.md) until
-   after this investigation. Paid work requires separate approval.
+   **Next decision.** The proposed confirmation freezes the first-listed
+   seed and tests it against classical on 192 new paired families at 60+0.6.
+   John must approve scope and cost. A favorable development result can
+   justify a formal superiority test or a matched test of deeper-search or
+   outcome targets. The current students and source games inherit classical
+   knowledge. Independent learning requires a rules-only source and policy.
+   [MSH-293.1](rule-generalization.md) remains deferred.
 
    MSH-292.3 stopped the Standard Shogi initialization after twelve historical fits. Integrated outcome loss moved by less than 0.2% against scratch in either direction. All five fresh-head conditions reached the common development error at the same measured step in both seeds. The previously trained Chu reference met it before adaptation. Both parent research questions remain open.
    [Initialization results](../../backlog/docs/learning/doc-9%20-%20Shogi-initialization-on-the-archived-Chu-fold.md) · [Experimental design](cross-game-learning.md#order-for-a-decision)
@@ -291,7 +296,7 @@ omits. Preserve these partitions when combining generations.
 | MSH-135.5 | Chu Shogi Learned Evaluation Diagnosis and Architecture Study | MSH-135.2 |
 | MSH-135.6 | Diagnose saved Chu move disagreements | MSH-135.5 |
 | MSH-135.7 | Test pairwise move ranking for Chu Shogi | MSH-135.6 |
-| MSH-135.12 | [Reproduce Chu learned evaluation and isolate training failures](../../backlog/tasks/msh-135.12%20-%20Reproduce-Chu-learned-evaluation-and-isolate-training-failures.md), current priority | MSH-135.7 |
+| MSH-135.12 | [Reproduce Chu learned evaluation and isolate training failures](../../backlog/tasks/msh-135.12%20-%20Reproduce-Chu-learned-evaluation-and-isolate-training-failures.md), archived refit and equal-time screens | MSH-135.7 |
 | MSH-135.8 | [Design informative Chu and larger-variant training corpora and curricula](training-curriculum.md) | MSH-135.7 |
 | MSH-135.9 | Build Chu position samplers and independent outcome labeling, deferred | MSH-135.8 |
 | MSH-135.10 | Test label feasibility and compare two Chu corpora on fresh natural families, deferred | MSH-135.9 |

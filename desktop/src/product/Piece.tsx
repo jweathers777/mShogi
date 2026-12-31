@@ -1,5 +1,15 @@
 import "./pieces.css";
-import { pieces as chuFaces } from "../../../docs/m4/chu/profile.json";
+import { pieces as chuPieces } from "../../../docs/m4/chu/profile.json";
+import type { ChuFace } from "../wire.generated";
+
+// Chu snapshots identify artwork by name. Its adopted piece table uses codes.
+export const chuFaceNames: Record<string, ChuFace> = {
+  P: "Pawn", GB: "GoBetween", L: "Lance", RC: "ReverseChariot", Cu: "Copper", Si: "Silver", G: "Gold",
+  FL: "Leopard", BT: "Tiger", DE: "Elephant", K: "King", Ki: "Kirin", Ph: "Phoenix", SM: "SideMover",
+  VM: "VerticalMover", R: "Rook", B: "Bishop", DH: "DragonHorse", DK: "DragonKing", Ln: "Lion",
+  FK: "FreeKing", WH: "WhiteHorse", W: "Whale", FS: "FlyingStag", Pr: "Prince", FO: "FlyingOx",
+  FB: "FreeBoar", SE: "SoaringEagle", HF: "HornedFalcon",
+};
 
 // Decoration only: one pentagonal tile for the four shogi-family games, with
 // each game's traditional face lettering. Data supplies face, promotion
@@ -12,15 +22,7 @@ const faces: Record<PieceGame, Record<string, string>> = {
   shogi: { king: "玉将", rook: "飛車", bishop: "角行", gold: "金将", silver: "銀将", knight: "桂馬", lance: "香車", pawn: "歩兵" },
   // The selected profile T02 names.
   tori: { Ph: "鵬", Fa: "鷹", Ea: "鵰", Cr: "鶴", Pt: "雉", LQ: "左鶉", RQ: "右鶉", Sw: "燕", Go: "鴈" },
-  chu: {
-    Pawn: "歩兵", GoBetween: "仲人", Lance: "香車", ReverseChariot: "反車",
-    Copper: "銅将", Silver: "銀将", Gold: "金将", Leopard: "猛豹", Tiger: "盲虎",
-    Elephant: "酔象", King: "玉将", Kirin: "麒麟", Phoenix: "鳳凰",
-    SideMover: "横行", VerticalMover: "竪行", Rook: "飛車", Bishop: "角行",
-    DragonHorse: "龍馬", DragonKing: "龍王", Lion: "獅子", FreeKing: "奔王",
-    WhiteHorse: "白駒", Whale: "鯨鯢", FlyingStag: "飛鹿", Prince: "太子",
-    FlyingOx: "飛牛", FreeBoar: "奔猪", SoaringEagle: "飛鷲", HornedFalcon: "角鷹",
-  },
+  chu: Object.fromEntries(chuPieces.map(row => [chuFaceNames[row.face]!, row.kanji])),
   tenjiku: {
     K: "玉将", FiD: "火鬼", GGn: "大将", VGn: "副将", RGn: "飛将", BGn: "角将",
     LHk: "獅鷹", Ln: "獅子", WBf: "水牛", FEg: "奔鷲", FK: "奔王", HT: "四天王",
@@ -45,8 +47,7 @@ const shapes = {
 };
 const shogiPromoted: Record<string, string> = { rook: "龍王", bishop: "龍馬", silver: "成銀", knight: "成桂", lance: "成香", pawn: "と金" };
 function lettering(game: PieceGame, face: string, promoted: boolean, first: boolean) {
-  // Board snapshots name Chu faces; the promotion table identifies them by code.
-  if (!Object.hasOwn(faces[game], face)) return game === "chu" ? chuFaces.find(row => row.face === face)?.kanji ?? null : null;
+  if (!Object.hasOwn(faces[game], face)) return null;
   if (game === "shogi" && promoted && Object.hasOwn(shogiPromoted, face)) return shogiPromoted[face]!;
   if (game === "shogi" && face === "king" && !first) return "王将";
   return faces[game][face]!;

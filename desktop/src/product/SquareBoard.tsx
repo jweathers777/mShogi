@@ -6,7 +6,7 @@ import type { PromotionPreview } from "./pieceMovement";
 import { MovementGuide } from "./MovementGuide";
 import { GameFrame } from "./GameFrame";
 import { HandTray } from "./HandTray";
-import { Piece } from "./Piece";
+import { chuFaceNames, Piece } from "./Piece";
 
 import "./large-board.css";
 
@@ -36,7 +36,10 @@ export function SquareBoard({ snapshot, disabled, onPlay, onInspect, inspectionD
     }
     if (game === "chu" || game === "tenjiku") {
       const identity = identities.find(identity => identity.square === piece.square);
-      return identity && <Piece game={game} face={preview?.face ?? identity.face} base={identity.piece.base} promoted={promoted} rotated={rotated} />;
+      if (!identity) return null;
+      const previewFace = preview && (game === "chu" ? chuFaceNames[preview.face] : preview.face);
+      return <Piece game={game} face={previewFace ?? identity.face} base={identity.piece.base}
+        promoted={preview !== undefined || identity.piece.promoted} rotated={rotated} />;
     }
   }
 

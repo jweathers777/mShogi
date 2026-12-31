@@ -59,7 +59,7 @@ export function MovementGuide({ selected, ...props }: GuideProps & { selected: s
 }
 
 function GuideCard({ snapshot, piece, renderPiece, onCancel }: GuideProps & { piece: GamePiece }) {
-  const title = useId(), grid = useId(), diagramId = useId();
+  const title = useId(), grid = useId(), descriptionId = useId();
   const [flipped, setFlipped] = useState(false);
   const [choice, setChoice] = useState(0);
   const current = pieceMovement(snapshot, piece);
@@ -82,9 +82,10 @@ function GuideCard({ snapshot, piece, renderPiece, onCancel }: GuideProps & { pi
   const label = piece.label.replace(`${piece.square}, ${side.label} `, "");
   const currentName = current.name ?? label.charAt(0).toUpperCase() + label.slice(1);
   const name = preview?.name ?? currentName;
+  const description = `${name} movement pattern. ` + marks.map(kind =>
+    `${markLabels[kind]}: ${pattern[kind]!.map(([x,y]) => offsetDescription(kind, [x*direction, y*direction])).join(", ")}.`).join(" ");
   const diagram = (
-    <svg id={diagramId} className="movement-diagram" role="img" aria-label={`${name} movement pattern. ` + marks.map(kind =>
-      `${markLabels[kind]}: ${pattern[kind]!.map(([x,y]) => offsetDescription(kind, [x*direction, y*direction])).join(", ")}.`).join(" ")}
+    <svg className="movement-diagram" role="img" aria-label={description}
       viewBox={`${-span/2} ${-span/2} ${span} ${span}`}>
       <defs><pattern id={grid} x="-.5" y="-.5" width="1" height="1" patternUnits="userSpaceOnUse">
         <path d="M0 1V0H1" fill="none" stroke="#ad9374" strokeWidth=".044" /></pattern></defs>
@@ -104,7 +105,7 @@ function GuideCard({ snapshot, piece, renderPiece, onCancel }: GuideProps & { pi
     <h2 id={title} aria-live="polite">{name}</h2>
     <p className="movement-position">{side.label} · {piece.square} <span>Forward {rotated ? "↓" : "↑"}</span></p>
     <div className="movement-body">
-      {target ? <button className="movement-flip" type="button" aria-describedby={diagramId}
+      {target ? <button className="movement-flip" type="button" aria-describedby={descriptionId}
         aria-label={preview ? `Back to ${currentName} movement` : `Preview promotion to ${target.name}`}
         onClick={event => {
           // WebKit can leave focus on the document body after a pointer click.
@@ -118,6 +119,7 @@ function GuideCard({ snapshot, piece, renderPiece, onCancel }: GuideProps & { pi
         <svg viewBox="-.5 -.5 1 1" aria-hidden="true" className="movement-key"><SymbolMark kind={kind} /></svg>
         {markLabels[kind]}</li>)}</ul>
     </div>
+    {target && <span hidden id={descriptionId}>{description}</span>}
     {promotions.length > 1 && <label className="movement-choices">Preview promotion
       <select value={choice} onChange={event => {
         setChoice(Number(event.currentTarget.value));

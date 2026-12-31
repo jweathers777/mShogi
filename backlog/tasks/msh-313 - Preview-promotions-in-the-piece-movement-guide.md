@@ -1,11 +1,11 @@
 ---
 id: MSH-313
 title: Preview promotions in the piece movement guide
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-31T20:57:00Z'
-updated_date: '2026-12-31T21:03:00Z'
+updated_date: '2026-12-31T21:05:00Z'
 labels:
   - model:large
   - effort:high
@@ -25,10 +25,10 @@ When learning Chu Shogi and the other games, a player needs to see what a piece 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Selecting or inspecting a promotable board piece names its promotion even when it is blocked or outside the zone. Clicking the diagram previews the new name, artwork, movement, legend and notes with the same orientation and rules profile. Clicking again restores the current form.
-- [ ] #2 The guide covers each available promotion in Chu, Tenjiku, Standard Shogi, Tori and Chess. It offers no further promotion for already promoted or non-promoting pieces, including Xiangqi.
-- [ ] #3 The control is discoverable and keyboard accessible. A preview never changes the game, selection, route, markers or promotion choices. It resets on another selection or cancellation, and Escape still works.
-- [ ] #4 The guide stays compact at 760×650. Check the interaction on a blocked Chu piece and special promoted forms, add regression tests and update the play guide.
+- [x] #1 Selecting or inspecting a promotable board piece names its promotion even when it is blocked or outside the zone. Clicking the diagram previews the new name, artwork, movement, legend and notes with the same orientation and rules profile. Clicking again restores the current form.
+- [x] #2 The guide covers each available promotion in Chu, Tenjiku, Standard Shogi, Tori and Chess. It offers no further promotion for already promoted or non-promoting pieces, including Xiangqi.
+- [x] #3 The control is discoverable and keyboard accessible. A preview never changes the game, selection, route, markers or promotion choices. It resets on another selection or cancellation, and Escape still works.
+- [x] #4 The guide stays compact at 760×650. Check the interaction on a blocked Chu piece and special promoted forms, add regression tests and update the play guide.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -44,3 +44,9 @@ When learning Chu Shogi and the other games, a player needs to see what a piece 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented the diagram flip and Chess selector on codex/msh-313-promotion-preview. At 760×650, verified the blocked Chu Lance, Muller Free Eagle, and Chess Knight previews in the production frontend. Checked unchanged board markers, no game commands, keyboard and pointer Escape, and the movement description on the button in the browser accessibility tree. Next: final checks and integration.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The diagram flips between the selected piece and its promotion, including the promoted tile, movement and special notes. Chess pawns can preview all four choices. Verified a blocked Chu opening Lance, both Tenjiku profiles, a partial Lion route, and the separate Chess promotion dialog. At 760×650 the board and preview fit. Pointer, keyboard and accessibility-tree checks passed. The production build, wire and TypeScript checks, all 586 frontend tests, and Backlog doctor passed.
+<!-- SECTION:FINAL_SUMMARY:END -->

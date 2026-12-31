@@ -211,7 +211,10 @@ three target systems.
   supplies game-specific side and piece terms; a shared formatter owns the
   surrounding words. Non-actionable inspection, distinct hollow markers,
   accessible read-only announcements and keyboard/Escape behavior stay
-  required.
+  required. Selecting or inspecting a board piece also shows its general movement
+  diagram in the sidebar, including when it has no destinations. Use the current
+  face, rules profile and board orientation. Explain special moves beside the
+  diagram. The shared board selection controls its lifetime.
 - **Pieces** (MSH-42): traditional, variant-appropriate kanji are the default
   for every shogi-family game, using the variant's own glyphs and
   bundled licensed glyph assets. Bird artwork may stay as an inactive

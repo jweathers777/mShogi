@@ -172,6 +172,19 @@ depth, nodes and principal variation when available. A score uses the active
 game's units. The [execution contract](../docs/desktop/internal-execution-v4.md)
 defines the search and result admission.
 
+## Learning how a piece moves
+
+Click a board piece, or focus it with the arrow keys and press Enter or Space.
+**Piece movement** shows its general pattern in the sidebar, even when the
+piece is surrounded. The center tile marks its starting square. Forward points
+the same way as on the board. For an ordinary slide, stop before a friendly
+piece or capture the first enemy. The symbol key and notes explain jumps,
+capture conditions and moves with more than one step.
+
+The marks on the main board show the moves available in the displayed position.
+Hollow inspection marks let you explore a piece without playing a move.
+Select another piece to see its pattern or press Escape to clear the selection.
+
 ## Saving and inspecting games
 
 The [document format](../docs/desktop/document-v1.md) records the game,

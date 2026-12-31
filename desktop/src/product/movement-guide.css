@@ -1,0 +1,14 @@
+.movement-slot:empty { display: none; }
+.game-shell .movement-guide { border-top: 2px solid #aebf94; }
+.movement-guide .movement-heading { margin: 0 0 4px; font-size: 11px; font-weight: 600; color: var(--shell-accent); }
+.game-shell .shell-card.movement-guide h2 { font-size: 19px; line-height: 1.18; margin: 0; }
+.movement-position { display: flex; justify-content: space-between; gap: 6px; margin: 5px 0 11px; color: var(--shell-muted); font-size: 12px; }
+.movement-position span { white-space: nowrap; }
+.movement-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(68px, 1fr); align-items: center; gap: 12px; }
+.movement-diagram { display: block; width: 100%; max-width: 154px; border-radius: 4px; background: #e8d5b5; border: 1px solid #ac977a; }
+.movement-marks, .movement-key { color: #22534b; fill: #e8d5b5; stroke: currentColor; stroke-width: .095; stroke-linecap: round; stroke-linejoin: round; }
+.movement-body ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px; }
+.movement-body li { display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.25; }
+.movement-key { width: 18px; height: 18px; flex: none; border-radius: 3px; background: #e8d5b5; }
+.movement-guide .movement-note { font-size: 12px; line-height: 1.45; color: var(--shell-text); margin: 11px 0 0; }
+.movement-origin-glyph { font: 86px Georgia, serif; fill: #1d2926; }

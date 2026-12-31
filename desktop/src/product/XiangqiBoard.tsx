@@ -6,6 +6,7 @@ import { gridNeighbor, useBoardChoiceController } from "../interaction/useBoardC
 import { BoardFooter, CompletionDialog, pointLabel } from "../BoardControls";
 
 import { bottomSide } from "../sessionState";
+import { MovementGuide } from "./MovementGuide";
 import { GameFrame } from "./GameFrame";
 import { CompletedActionCue } from "../CompletedActionCue";
 import "../movement-inspection.css";
@@ -96,7 +97,11 @@ export function XiangqiBoard({ snapshot, disabled, onPlay, onInspect, inspection
     </svg>
     <CompletionDialog interaction={interaction} promotion={false} />
   </div>;
-  return <GameFrame className="xiangqi-stage" snapshot={snapshot} board={board} help={<BoardFooter interaction={interaction} disabled={disabled} />}
+  const red = snapshot.sides.find(side => side.id.side === "red")!.key;
+  const movementGuide = <MovementGuide snapshot={snapshot} selected={selected} renderPiece={piece =>
+    <g><circle cx="50" cy="50" r="44" fill="#faecca" stroke="#98774c" strokeWidth="4" />
+      <text x="50" y="75" textAnchor="middle" fontSize="76" fill={piece.owner === red ? "#992e23" : "#232728"}>{xiangqiGlyph(piece.kind, piece.owner === red)}</text></g>} />;
+  return <GameFrame movementGuide={movementGuide} className="xiangqi-stage" snapshot={snapshot} board={board} help={<BoardFooter interaction={interaction} disabled={disabled} />}
     onFocusCapture={interaction.onFocusCapture}
     onBlurCapture={interaction.onBlurCapture} />;
 }

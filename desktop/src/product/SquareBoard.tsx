@@ -2,6 +2,7 @@ import type { CompletedActionGeometry, GamePiece, GameSnapshot, HandPiece, Side,
 import type { InspectMovement } from "./movementInspection";
 import { Board } from "../Board";
 import { bottomSide } from "../sessionState";
+import { MovementGuide } from "./MovementGuide";
 import { GameFrame } from "./GameFrame";
 import { HandTray } from "./HandTray";
 import { Piece } from "./Piece";
@@ -26,6 +27,7 @@ export function SquareBoard({ snapshot, disabled, onPlay, onInspect, inspectionD
   const identities = game === "chu" ? snapshot.chu.selected.identities : game === "tenjiku" ? snapshot.tenjiku.selected.identities : [];
 
   function renderTile(piece: GamePiece, rotated: boolean) {
+    if (game === "chess") return <text className="movement-origin-glyph" x="50" y="79" textAnchor="middle">{chessGlyphs[piece.kind]}</text>;
     if (game === "shogi" || game === "tori") {
       return <g transform="translate(5 3) scale(.9)"><Piece game={game} face={piece.kind} promoted={piece.promoted} rotated={rotated} first={piece.owner === firstOwner} /></g>;
     }
@@ -50,7 +52,7 @@ export function SquareBoard({ snapshot, disabled, onPlay, onInspect, inspectionD
       let framed = <div className="board-wrap"><div className="board-fit">{board}</div></div>;
       if (surface === "shogi") framed = <div className={`shogi-board-frame${game === "tori" ? " tori-board-frame" : ""}`}>{board}</div>;
       if (surface === "large") framed = <div className={`large-board-frame ${game}-board-frame`}>{framed}</div>;
-      return <GameFrame snapshot={snapshot} help={footer} onFocusCapture={interaction.onFocusCapture} onBlurCapture={interaction.onBlurCapture}
+      return <GameFrame snapshot={snapshot} help={footer} movementGuide={<MovementGuide snapshot={snapshot} selected={interaction.selected} renderPiece={renderTile} />} onFocusCapture={interaction.onFocusCapture} onBlurCapture={interaction.onBlurCapture}
         className={hasTrays ? `shogi-stage${game === "tori" ? " tori-stage" : ""}` : ""}
         board={framed} upperContent={tray(top, topHand)} lowerContent={tray(bottom, bottomHand)} />;
     }} />;

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { MovementGuideSlot } from "./MovementGuide";
 import type { FocusEvent, FocusEventHandler, ReactNode, Ref } from "react";
 import { gameHeader, type GameKind } from "../games";
 import { revealInViewport } from "../interaction/focus";
@@ -86,6 +88,7 @@ export function ApplicationShell({ game, runtime, document, actions, heading, bo
   blocked?: boolean; historical?: boolean; attributes?: Record<string, string | number | boolean>;
   onFocusCapture?: FocusEventHandler<HTMLElement>;
 }) {
+  const [movementSlot, setMovementSlot] = useState<HTMLDivElement | null>(null);
   return <main className={`game-shell shell-${game} ${game === "chess" ? "application" : "shogi-application"}`} data-theme="mshogi-dark" data-historical={historical} {...attributes} onFocusCapture={onFocusCapture}>
     <div className="shell-content" inert={blocked}>
       <header className="shell-header app-header shogi-header">
@@ -93,8 +96,9 @@ export function ApplicationShell({ game, runtime, document, actions, heading, bo
         <div className="shell-document document-card" aria-label="Game file">{document}</div><div className="product-file-actions shell-file-actions">{actions}</div>
       </header>
       <div className="shell-workspace workspace shogi-workspace">
-        <section className="shell-board-panel board-panel shogi-play" aria-label={historical ? game === "shogi" ? "Historical shogi position" : "Historical position" : game === "shogi" ? "Live shogi game" : "Live game"}>{heading}<div className="shell-position-notice">{positionNotice}</div>{board}</section>
+        <section className="shell-board-panel board-panel shogi-play" aria-label={historical ? game === "shogi" ? "Historical shogi position" : "Historical position" : game === "shogi" ? "Live shogi game" : "Live game"}>{heading}<div className="shell-position-notice">{positionNotice}</div><MovementGuideSlot.Provider value={movementSlot}>{board}</MovementGuideSlot.Provider></section>
         <aside className="shell-sidebar sidebar shogi-sidebar" aria-label="Game controls and inspection" onFocusCapture={revealSidebarFocus}>
+          <div className="movement-slot" ref={setMovementSlot} />
           <div className="shell-notices">{notices}</div>
           <section className="shell-card shell-analysis" data-shell-section="analysis"><h2 className="shell-section-title">Analysis</h2>{analysis}</section>
           <section className="shell-card shell-actions" data-shell-section="actions"><h2 className="shell-section-title">Game Actions</h2>{gameActions}</section>

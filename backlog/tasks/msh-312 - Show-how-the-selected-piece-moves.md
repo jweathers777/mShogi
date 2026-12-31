@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-12-31T20:05:00Z'
-updated_date: '2026-12-31T20:06:00Z'
+updated_date: '2026-12-31T20:13:00Z'
 labels:
   - model:large
   - effort:high
@@ -30,3 +30,17 @@ A player learning a game needs to see how a piece can move even if other pieces 
 - [ ] #3 Existing legal and read-only markers, status, keyboard selection, Escape, capture and compound actions still work. The guide follows changes of selection and clears with it.
 - [ ] #4 The whole board remains visible at the minimum desktop size. Verify layout and interaction, including a blocked Chu opening piece, and add regression coverage and user documentation.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Read the selected square from the shared choice controller and display its guide at the top of the sidebar.
+2. Use the adopted Chu and Tenjiku piece tables, current faces and board orientation. Add movement descriptions for the other four games and profile-specific special actions.
+3. Test selection, diagrams, special pieces, orientation and clearing. Inspect the minimum-window layout, update the desktop guide and run the selected checks.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented the sidebar guide on codex/msh-312-movement-guide. Verified the production frontend with a Rust-generated Chu opening and the Tenjiku Lion Hawk. At 760×650 the entire board and guide fit, including after scrolling to Moves. The blocked 12l Lance had zero destinations, retained keyboard focus and cleared with Escape. Next: run final checks and integrate.
+<!-- SECTION:NOTES:END -->

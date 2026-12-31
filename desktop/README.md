@@ -181,6 +181,12 @@ the same way as on the board. For an ordinary slide, stop before a friendly
 piece or capture the first enemy. The symbol key and notes explain jumps,
 capture conditions and moves with more than one step.
 
+When a piece can promote, the diagram shows **Promotes to** and the new piece’s
+name. Click the diagram, or focus it and press Enter or Space, to see the
+promoted tile and its movement. Click again to return. For a Chess pawn, use
+**Preview promotion** to compare the queen, rook, bishop and knight. You can
+preview a promotion even before a piece reaches the promotion zone.
+
 The marks on the main board show the moves available in the displayed position.
 Hollow inspection marks let you explore a piece without playing a move.
 Select another piece to see its pattern or press Escape to clear the selection.

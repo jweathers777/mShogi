@@ -11,4 +11,14 @@
 .movement-body li { display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.25; }
 .movement-key { width: 18px; height: 18px; flex: none; border-radius: 3px; background: #e8d5b5; }
 .movement-guide .movement-note { font-size: 12px; line-height: 1.45; color: var(--shell-text); margin: 11px 0 0; }
-.movement-origin-glyph { font: 86px Georgia, serif; fill: #1d2926; }
+.game-shell button.movement-flip {
+  width: 100%; max-width: 154px; padding: 0; text-align: left; color: var(--shell-text);
+  background: #294039; border: 1px solid #6c8373; border-radius: 5px;
+}
+.movement-flip .movement-diagram { border: 0; border-radius: 4px 4px 0 0; }
+.movement-flip-caption { display: flex; align-items: center; gap: 7px; padding: 5px 7px; font-size: 11px; line-height: 1.2; font-weight: 400; }
+.movement-flip-caption > [aria-hidden] { color: var(--shell-accent); font-size: 16px; }
+.movement-flip-caption strong { display: block; font-size: 12px; }
+.game-shell button.movement-flip:hover { background: #375045; border-color: var(--shell-accent); }
+.game-shell .movement-choices { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 12px; margin-top: 10px; }
+.game-shell .movement-choices select { padding: 3px 4px; background: #13252a; border: 1px solid #56716f; border-radius: 4px; color: var(--shell-text); font: inherit; }

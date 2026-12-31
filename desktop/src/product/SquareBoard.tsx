@@ -2,6 +2,7 @@ import type { CompletedActionGeometry, GamePiece, GameSnapshot, HandPiece, Side,
 import type { InspectMovement } from "./movementInspection";
 import { Board } from "../Board";
 import { bottomSide } from "../sessionState";
+import type { PromotionPreview } from "./pieceMovement";
 import { MovementGuide } from "./MovementGuide";
 import { GameFrame } from "./GameFrame";
 import { HandTray } from "./HandTray";
@@ -26,14 +27,16 @@ export function SquareBoard({ snapshot, disabled, onPlay, onInspect, inspectionD
   const topHand = hands(top.key), bottomHand = hands(bottom.key);
   const identities = game === "chu" ? snapshot.chu.selected.identities : game === "tenjiku" ? snapshot.tenjiku.selected.identities : [];
 
-  function renderTile(piece: GamePiece, rotated: boolean) {
-    if (game === "chess") return <text className="movement-origin-glyph" x="50" y="79" textAnchor="middle">{chessGlyphs[piece.kind]}</text>;
+  function renderTile(piece: GamePiece, rotated: boolean, preview?: PromotionPreview) {
+    const face = preview?.face ?? piece.kind;
+    const promoted = preview !== undefined || piece.promoted;
+    if (game === "chess") return <text className={`piece movement-origin-glyph ${piece.owner === firstOwner ? "first-owner" : "second-owner"}`} x="50" y="79" textAnchor="middle">{chessGlyphs[face]}</text>;
     if (game === "shogi" || game === "tori") {
-      return <g transform="translate(5 3) scale(.9)"><Piece game={game} face={piece.kind} promoted={piece.promoted} rotated={rotated} first={piece.owner === firstOwner} /></g>;
+      return <g transform="translate(5 3) scale(.9)"><Piece game={game} face={face} promoted={promoted} rotated={rotated} first={piece.owner === firstOwner} /></g>;
     }
     if (game === "chu" || game === "tenjiku") {
       const identity = identities.find(identity => identity.square === piece.square);
-      return identity && <Piece game={game} face={identity.face} base={identity.piece.base} promoted={identity.piece.promoted} rotated={rotated} />;
+      return identity && <Piece game={game} face={preview?.face ?? identity.face} base={identity.piece.base} promoted={promoted} rotated={rotated} />;
     }
   }
 
@@ -52,7 +55,7 @@ export function SquareBoard({ snapshot, disabled, onPlay, onInspect, inspectionD
       let framed = <div className="board-wrap"><div className="board-fit">{board}</div></div>;
       if (surface === "shogi") framed = <div className={`shogi-board-frame${game === "tori" ? " tori-board-frame" : ""}`}>{board}</div>;
       if (surface === "large") framed = <div className={`large-board-frame ${game}-board-frame`}>{framed}</div>;
-      return <GameFrame snapshot={snapshot} help={footer} movementGuide={<MovementGuide snapshot={snapshot} selected={interaction.selected} renderPiece={renderTile} />} onFocusCapture={interaction.onFocusCapture} onBlurCapture={interaction.onBlurCapture}
+      return <GameFrame snapshot={snapshot} help={footer} movementGuide={<MovementGuide snapshot={snapshot} selected={interaction.completions.length ? null : interaction.selected} onCancel={interaction.cancel} renderPiece={renderTile} />} onFocusCapture={interaction.onFocusCapture} onBlurCapture={interaction.onBlurCapture}
         className={hasTrays ? `shogi-stage${game === "tori" ? " tori-stage" : ""}` : ""}
         board={framed} upperContent={tray(top, topHand)} lowerContent={tray(bottom, bottomHand)} />;
     }} />;

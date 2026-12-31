@@ -201,7 +201,7 @@ p {
 .square.target.dark .square-fill {
   fill: #96ad79;
 }
-.square .piece {
+.square .piece, .movement-origin-glyph {
   font-family:
     "Arial Unicode MS", "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", serif;
   font-size: 79px;

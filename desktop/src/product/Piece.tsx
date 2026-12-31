@@ -1,4 +1,5 @@
 import "./pieces.css";
+import { pieces as chuFaces } from "../../../docs/m4/chu/profile.json";
 
 // Decoration only: one pentagonal tile for the four shogi-family games, with
 // each game's traditional face lettering. Data supplies face, promotion
@@ -44,7 +45,8 @@ const shapes = {
 };
 const shogiPromoted: Record<string, string> = { rook: "龍王", bishop: "龍馬", silver: "成銀", knight: "成桂", lance: "成香", pawn: "と金" };
 function lettering(game: PieceGame, face: string, promoted: boolean, first: boolean) {
-  if (!Object.hasOwn(faces[game], face)) return null;
+  // Board snapshots name Chu faces; the promotion table identifies them by code.
+  if (!Object.hasOwn(faces[game], face)) return game === "chu" ? chuFaces.find(row => row.face === face)?.kanji ?? null : null;
   if (game === "shogi" && promoted && Object.hasOwn(shogiPromoted, face)) return shogiPromoted[face]!;
   if (game === "shogi" && face === "king" && !first) return "王将";
   return faces[game][face]!;

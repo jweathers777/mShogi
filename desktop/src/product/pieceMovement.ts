@@ -1,5 +1,5 @@
 import { pieces as chuPieces, promotion as chuPromotion } from "../../../docs/m4/chu/profile.json";
-import { pieces as tenjikuPieces } from "../../../docs/m4/tenjiku/profile.json";
+import { pieces as tenjikuPieces, promotion as tenjikuPromotion } from "../../../docs/m4/tenjiku/profile.json";
 import type { GamePiece, GameSnapshot } from "../sessionTypes";
 import { rulesProfiles } from "../wire.generated";
 
@@ -63,9 +63,10 @@ function lionPower(directions: Offset[], fullLion: boolean): Pattern {
   };
 }
 
-function chuPattern(piece: GamePiece): Pattern | undefined {
-  const promotions: Record<string, string> = chuPromotion;
-  const face = piece.promoted ? promotions[piece.kind] : piece.kind;
+const chuPromotions: Record<string, string> = chuPromotion;
+const tenjikuPromotions: Record<string, string> = tenjikuPromotion;
+
+function chuPattern(face: string | undefined): Pattern | undefined {
   const row = chuPieces.find(entry => entry.face === face);
   if (!row) return;
   const pattern: Pattern = { name: row.english, step: offsets(row.step_offsets), jump: offsets(row.jump_offsets), slide: offsets(row.ray_directions) };
@@ -108,20 +109,61 @@ function tenjikuPattern(face: string, muller: boolean): Pattern | undefined {
   }
 }
 
+function promotedShogi(kind: string): Pattern | undefined {
+  switch (kind) {
+    case "rook": return { name: "Dragon", ...rook, step: diagonals };
+    case "bishop": return { name: "Horse", ...bishop, step: straight };
+    case "pawn": return { name: "Tokin", ...gold, note: "The promoted pawn moves like a gold general." };
+    case "lance": case "knight": case "silver":
+      return { name: `Promoted ${kind}`, ...gold, note: "This promoted piece moves like a gold general." };
+  }
+}
+
 export function pieceMovement(snapshot: GameSnapshot, piece: GamePiece): Pattern | undefined {
   switch (snapshot.game) {
     case "chess": return chess[piece.kind];
     case "xiangqi": return xiangqi[piece.kind];
     case "tori": return tori[piece.kind];
     case "shogi":
-      if (!piece.promoted) return shogi[piece.kind];
-      if (piece.kind === "rook") return { ...rook, step: diagonals };
-      if (piece.kind === "bishop") return { ...bishop, step: straight };
-      return { ...gold, note: "This promoted piece moves like a gold general." };
-    case "chu": return chuPattern(piece);
+      return piece.promoted ? promotedShogi(piece.kind) : shogi[piece.kind];
+    case "chu": return chuPattern(piece.promoted ? chuPromotions[piece.kind] : piece.kind);
     case "tenjiku": {
       const identity = snapshot.tenjiku.selected.identities.find(item => item.square === piece.square);
       return identity && tenjikuPattern(identity.face, snapshot.profile === rulesProfiles.TenjikuMullerCompletedV1);
     }
+  }
+}
+
+// A diagram face is display data only. Promotion eligibility on the current move
+// belongs to the rules. Look up future forms even when the piece is blocked.
+export interface PromotionPreview { face: string; name: string; pattern: Pattern }
+
+export function promotionPreviews(snapshot: GameSnapshot, piece: GamePiece): PromotionPreview[] {
+  if (piece.promoted) return [];
+  switch (snapshot.game) {
+    case "chu": {
+      const face = chuPromotions[piece.kind];
+      const pattern = chuPattern(face);
+      return face && pattern?.name ? [{ face, name: pattern.name, pattern }] : [];
+    }
+    case "tenjiku": {
+      const face = tenjikuPromotions[piece.kind];
+      if (!face) return [];
+      const pattern = tenjikuPattern(face, snapshot.profile === rulesProfiles.TenjikuMullerCompletedV1);
+      return pattern?.name ? [{ face, name: pattern.name, pattern }] : [];
+    }
+    case "shogi": {
+      const pattern = promotedShogi(piece.kind);
+      return pattern?.name ? [{ face: piece.kind, name: pattern.name, pattern }] : [];
+    }
+    case "tori":
+      if (piece.kind === "Fa") return [{ face: "Ea", name: "Eagle", pattern: tori.Ea! }];
+      if (piece.kind === "Sw") return [{ face: "Go", name: "Goose", pattern: tori.Go! }];
+      return [];
+    case "chess":
+      return piece.kind === "pawn" ? ["queen", "rook", "bishop", "knight"].map(face => ({
+        face, name: face.charAt(0).toUpperCase() + face.slice(1), pattern: chess[face]!,
+      })) : [];
+    case "xiangqi": return [];
   }
 }

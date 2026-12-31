@@ -98,7 +98,7 @@ export function XiangqiBoard({ snapshot, disabled, onPlay, onInspect, inspection
     <CompletionDialog interaction={interaction} promotion={false} />
   </div>;
   const red = snapshot.sides.find(side => side.id.side === "red")!.key;
-  const movementGuide = <MovementGuide snapshot={snapshot} selected={selected} renderPiece={piece =>
+  const movementGuide = <MovementGuide snapshot={snapshot} selected={selected} onCancel={interaction.cancel} renderPiece={piece =>
     <g><circle cx="50" cy="50" r="44" fill="#faecca" stroke="#98774c" strokeWidth="4" />
       <text x="50" y="75" textAnchor="middle" fontSize="76" fill={piece.owner === red ? "#992e23" : "#232728"}>{xiangqiGlyph(piece.kind, piece.owner === red)}</text></g>} />;
   return <GameFrame movementGuide={movementGuide} className="xiangqi-stage" snapshot={snapshot} board={board} help={<BoardFooter interaction={interaction} disabled={disabled} />}

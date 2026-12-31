@@ -1,8 +1,8 @@
-import { createContext, useContext, useId, useLayoutEffect, type ReactNode } from "react";
+import { createContext, useContext, useId, useLayoutEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { GamePiece, GameSnapshot } from "../sessionTypes";
 import { bottomSide } from "../sessionState";
-import { markLabels, pieceMovement, type Mark, type Offset } from "./pieceMovement";
+import { markLabels, pieceMovement, promotionPreviews, type Mark, type Offset, type PromotionPreview } from "./pieceMovement";
 import "./movement-guide.css";
 
 // A physical slot only. The choice controller still owns the selected square.
@@ -40,19 +40,34 @@ function offsetDescription(kind: Mark, [x, y]: Offset) {
   return [x && `${Math.abs(x)} ${x > 0 ? "right" : "left"}`, y && `${Math.abs(y)} ${y > 0 ? "down" : "up"}`].filter(Boolean).join(" and ");
 }
 
-export function MovementGuide({ snapshot, selected, renderPiece }: {
-  snapshot: GameSnapshot; selected: string | null; renderPiece: (piece: GamePiece, rotated: boolean) => ReactNode;
-}) {
+interface GuideProps {
+  snapshot: GameSnapshot;
+  onCancel: () => void;
+  renderPiece: (piece: GamePiece, rotated: boolean, preview?: PromotionPreview) => ReactNode;
+}
+
+export function MovementGuide({ selected, ...props }: GuideProps & { selected: string | null }) {
   const slot = useContext(MovementGuideSlot);
-  const title = useId(), grid = useId();
-  const piece = snapshot.pieces.find(item => item.square === selected);
+  const piece = props.snapshot.pieces.find(item => item.square === selected);
   useLayoutEffect(() => {
     // Show a new selection even when the player previously scrolled to Moves.
     if (piece && slot?.parentElement) slot.parentElement.scrollTop = 0;
   }, [piece?.square, slot]);
   if (!piece) return null;
-  const pattern = pieceMovement(snapshot, piece);
-  if (!pattern) return null;
+  const card = <GuideCard key={piece.square} {...props} piece={piece} />;
+  return slot ? createPortal(card, slot) : card;
+}
+
+function GuideCard({ snapshot, piece, renderPiece, onCancel }: GuideProps & { piece: GamePiece }) {
+  const title = useId(), grid = useId(), diagramId = useId();
+  const [flipped, setFlipped] = useState(false);
+  const [choice, setChoice] = useState(0);
+  const current = pieceMovement(snapshot, piece);
+  if (!current) return null;
+  const promotions = promotionPreviews(snapshot, piece);
+  const target = promotions[choice];
+  const preview = flipped ? target : undefined;
+  const pattern = preview?.pattern ?? current;
   const side = snapshot.sides.find(item => item.key === piece.owner)!;
   const rotated = side.key !== bottomSide(snapshot).key;
   const direction = rotated ? -1 : 1;
@@ -65,30 +80,52 @@ export function MovementGuide({ snapshot, selected, renderPiece }: {
   const span = 2*radius + 1;
   // The snapshot's accessible label also identifies promoted Tori and Shogi pieces.
   const label = piece.label.replace(`${piece.square}, ${side.label} `, "");
-  const name = pattern.name ?? label.charAt(0).toUpperCase() + label.slice(1);
-  const card = <section className="shell-card movement-guide" aria-labelledby={title}>
-    <p className="movement-heading">Piece movement</p>
-    <h2 id={title}>{name}</h2>
+  const currentName = current.name ?? label.charAt(0).toUpperCase() + label.slice(1);
+  const name = preview?.name ?? currentName;
+  const diagram = (
+    <svg id={diagramId} className="movement-diagram" role="img" aria-label={`${name} movement pattern. ` + marks.map(kind =>
+      `${markLabels[kind]}: ${pattern[kind]!.map(([x,y]) => offsetDescription(kind, [x*direction, y*direction])).join(", ")}.`).join(" ")}
+      viewBox={`${-span/2} ${-span/2} ${span} ${span}`}>
+      <defs><pattern id={grid} x="-.5" y="-.5" width="1" height="1" patternUnits="userSpaceOnUse">
+        <path d="M0 1V0H1" fill="none" stroke="#ad9374" strokeWidth=".044" /></pattern></defs>
+      <rect x={-span/2} y={-span/2} width={span} height={span} fill={`url(#${grid})`} />
+      <g transform={rotated ? "rotate(180)" : undefined} className="movement-marks">
+        {drawOrder.map(kind => <g key={kind} data-mark={kind}>
+          {pattern[kind]!.map(([x,y]) => <g key={`${x},${y}`}>{markAt(kind, x, y, radius)}</g>)}
+        </g>)}
+      </g>
+      <g transform="translate(-.46 -.46) scale(.0092)">{renderPiece(piece, rotated, preview)}</g>
+    </svg>
+  );
+  return <section className="shell-card movement-guide" aria-labelledby={title} onKeyDown={event => {
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onCancel(); }
+  }}>
+    <p className="movement-heading">{preview ? "Promotion preview" : "Piece movement"}</p>
+    <h2 id={title} aria-live="polite">{name}</h2>
     <p className="movement-position">{side.label} · {piece.square} <span>Forward {rotated ? "↓" : "↑"}</span></p>
     <div className="movement-body">
-      <svg className="movement-diagram" role="img" aria-label={`${name} movement pattern. ` + marks.map(kind =>
-        `${markLabels[kind]}: ${pattern[kind]!.map(([x,y]) => offsetDescription(kind, [x*direction, y*direction])).join(", ")}.`).join(" ")}
-        viewBox={`${-span/2} ${-span/2} ${span} ${span}`}>
-        <defs><pattern id={grid} x="-.5" y="-.5" width="1" height="1" patternUnits="userSpaceOnUse">
-          <path d="M0 1V0H1" fill="none" stroke="#ad9374" strokeWidth=".044" /></pattern></defs>
-        <rect x={-span/2} y={-span/2} width={span} height={span} fill={`url(#${grid})`} />
-        <g transform={rotated ? "rotate(180)" : undefined} className="movement-marks">
-          {drawOrder.map(kind => <g key={kind} data-mark={kind}>
-            {pattern[kind]!.map(([x,y]) => <g key={`${x},${y}`}>{markAt(kind, x, y, radius)}</g>)}
-          </g>)}
-        </g>
-        <g transform="translate(-.46 -.46) scale(.0092)">{renderPiece(piece, rotated)}</g>
-      </svg>
+      {target ? <button className="movement-flip" type="button" aria-describedby={diagramId}
+        aria-label={preview ? `Back to ${currentName} movement` : `Preview promotion to ${target.name}`}
+        onClick={event => {
+          // WebKit can leave focus on the document body after a pointer click.
+          event.currentTarget.focus({ preventScroll: true });
+          setFlipped(!flipped);
+        }}>
+        {diagram}<span className="movement-flip-caption"><span aria-hidden="true">⇄</span>
+          <span>{preview ? "Back to" : "Promotes to"}<strong>{preview ? currentName : target.name}</strong></span></span>
+      </button> : diagram}
       <ul aria-label="Diagram symbols">{marks.map(kind => <li key={kind}>
         <svg viewBox="-.5 -.5 1 1" aria-hidden="true" className="movement-key"><SymbolMark kind={kind} /></svg>
         {markLabels[kind]}</li>)}</ul>
     </div>
+    {promotions.length > 1 && <label className="movement-choices">Preview promotion
+      <select value={choice} onChange={event => {
+        setChoice(Number(event.currentTarget.value));
+        setFlipped(true);
+      }}>
+        {promotions.map((option, index) => <option key={option.face} value={index}>{option.name}</option>)}
+      </select>
+    </label>}
     {pattern.note && <p className="movement-note">{pattern.note}</p>}
   </section>;
-  return slot ? createPortal(card, slot) : card;
 }

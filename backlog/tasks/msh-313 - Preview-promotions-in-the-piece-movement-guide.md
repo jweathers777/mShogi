@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-12-31T20:57:00Z'
-updated_date: '2026-12-31T20:58:00Z'
+updated_date: '2026-12-31T21:03:00Z'
 labels:
   - model:large
   - effort:high
@@ -30,3 +30,17 @@ When learning Chu Shogi and the other games, a player needs to see what a piece 
 - [ ] #3 The control is discoverable and keyboard accessible. A preview never changes the game, selection, route, markers or promotion choices. It resets on another selection or cancellation, and Escape still works.
 - [ ] #4 The guide stays compact at 760×650. Check the interaction on a blocked Chu piece and special promoted forms, add regression tests and update the play guide.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Read the selected piece’s base identity and use the adopted promotion tables to build preview artwork and movement from the same guide as the current face.
+2. Add a labeled flip button to the diagram and a four-choice preview selector for Chess pawns. Keep preview state in the card, clear it with selection, and return Escape to the board controller.
+3. Test promotion coverage, profile differences, read-only and playable interactions, layout at 760×650, and document the controls.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented the diagram flip and Chess selector on codex/msh-313-promotion-preview. At 760×650, verified the blocked Chu Lance, Muller Free Eagle, and Chess Knight previews in the production frontend. Checked unchanged board markers, no game commands, keyboard and pointer Escape, and the movement description on the button in the browser accessibility tree. Next: final checks and integration.
+<!-- SECTION:NOTES:END -->
